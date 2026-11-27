@@ -1,6 +1,8 @@
 import Foundation
 
 struct IntakePipeline: Sendable {
+    typealias ProgressHandler = @Sendable (IntakeSnapshot) async -> Void
+
     private let store: ActionStore
     private let extractor: any TextExtracting
     private let understandingEngine: any UnderstandingEngine
@@ -15,7 +17,10 @@ struct IntakePipeline: Sendable {
         self.understandingEngine = understandingEngine
     }
 
-    nonisolated func startIntake(from source: Source) async throws -> ReviewOutcome {
+    nonisolated func startIntake(
+        from source: Source,
+        progress: @escaping ProgressHandler = { _ in }
+    ) async throws -> ReviewOutcome {
         let trimmedText = source.text?.trimmingCharacters(in: .whitespacesAndNewlines)
         let hasText = trimmedText?.isEmpty == false
         let hasImage = source.imageData != nil
@@ -28,9 +33,11 @@ struct IntakePipeline: Sendable {
             sourceType: source.type,
             imageData: source.imageData
         )
+        await progress(snapshot)
 
-        _ = try await store.updateIntake(id: snapshot.id, processingState: .extracting)
-        let afterExtraction = try await runExtraction(intakeID: snapshot.id, source: source)
+        let extracting = try await store.updateIntake(id: snapshot.id, processingState: .extracting)
+        await progress(extracting)
+        let afterExtraction = try await runExtraction(intakeID: snapshot.id, source: source, progress: progress)
 
         if afterExtraction.processingState == .failed {
             return ReviewOutcome(snapshot: afterExtraction, drafts: [])
@@ -40,10 +47,13 @@ struct IntakePipeline: Sendable {
             throw PipelineError.invalidInput
         }
 
-        return try await runUnderstanding(intakeID: afterExtraction.id, text: text)
+        return try await runUnderstanding(intakeID: afterExtraction.id, text: text, progress: progress)
     }
 
-    nonisolated func continueUnderstanding(intakeID: UUID) async throws -> ReviewOutcome {
+    nonisolated func continueUnderstanding(
+        intakeID: UUID,
+        progress: @escaping ProgressHandler = { _ in }
+    ) async throws -> ReviewOutcome {
         guard let intake = try await store.snapshot(for: intakeID) else {
             throw PipelineError.intakeNotFound
         }
@@ -52,7 +62,7 @@ struct IntakePipeline: Sendable {
             throw PipelineError.invalidRetry
         }
 
-        return try await runUnderstanding(intakeID: intakeID, text: text)
+        return try await runUnderstanding(intakeID: intakeID, text: text, progress: progress)
     }
 
     nonisolated func loadDrafts(for intakeID: UUID) async throws -> [ActionDraftSnapshot] {
@@ -90,7 +100,10 @@ struct IntakePipeline: Sendable {
         return recovered
     }
 
-    nonisolated func retryUnderstanding(intakeID: UUID) async throws -> ReviewOutcome {
+    nonisolated func retryUnderstanding(
+        intakeID: UUID,
+        progress: @escaping ProgressHandler = { _ in }
+    ) async throws -> ReviewOutcome {
         guard let intake = try await store.snapshot(for: intakeID) else {
             throw PipelineError.intakeNotFound
         }
@@ -101,17 +114,21 @@ struct IntakePipeline: Sendable {
             throw PipelineError.invalidRetry
         }
 
-        _ = try await store.updateIntake(
+        let resumed = try await store.updateIntake(
             id: intakeID,
             processingState: .understanding,
             failedStage: .some(nil),
             failureReason: .some(nil)
         )
+        await progress(resumed)
 
-        return try await runUnderstanding(intakeID: intakeID, text: text)
+        return try await runUnderstanding(intakeID: intakeID, text: text, progress: progress)
     }
 
-    nonisolated func retryDraftGeneration(intakeID: UUID) async throws -> ReviewOutcome {
+    nonisolated func retryDraftGeneration(
+        intakeID: UUID,
+        progress: @escaping ProgressHandler = { _ in }
+    ) async throws -> ReviewOutcome {
         guard let intake = try await store.snapshot(for: intakeID) else {
             throw PipelineError.intakeNotFound
         }
@@ -122,17 +139,21 @@ struct IntakePipeline: Sendable {
             throw PipelineError.invalidRetry
         }
 
-        _ = try await store.updateIntake(
+        let resumed = try await store.updateIntake(
             id: intakeID,
-            processingState: .generatingDrafts,
+            processingState: .understanding,
             failedStage: .some(nil),
             failureReason: .some(nil)
         )
+        await progress(resumed)
 
-        return try await runUnderstanding(intakeID: intakeID, text: text)
+        return try await runUnderstanding(intakeID: intakeID, text: text, progress: progress)
     }
 
-    nonisolated func retryExtraction(intakeID: UUID) async throws -> ReviewOutcome {
+    nonisolated func retryExtraction(
+        intakeID: UUID,
+        progress: @escaping ProgressHandler = { _ in }
+    ) async throws -> ReviewOutcome {
         guard let intake = try await store.snapshot(for: intakeID) else {
             throw PipelineError.intakeNotFound
         }
@@ -141,15 +162,16 @@ struct IntakePipeline: Sendable {
             throw PipelineError.invalidRetry
         }
 
-        _ = try await store.updateIntake(
+        let retrying = try await store.updateIntake(
             id: intakeID,
             processingState: .extracting,
             failedStage: .some(nil),
             failureReason: .some(nil)
         )
+        await progress(retrying)
 
         let source = try await sourceForRetry(intake: intake)
-        let afterExtraction = try await runExtraction(intakeID: intakeID, source: source)
+        let afterExtraction = try await runExtraction(intakeID: intakeID, source: source, progress: progress)
 
         if afterExtraction.processingState == .failed {
             return ReviewOutcome(snapshot: afterExtraction, drafts: [])
@@ -159,10 +181,14 @@ struct IntakePipeline: Sendable {
             throw PipelineError.invalidRetry
         }
 
-        return try await runUnderstanding(intakeID: intakeID, text: text)
+        return try await runUnderstanding(intakeID: intakeID, text: text, progress: progress)
     }
 
-    nonisolated func applyManualText(intakeID: UUID, text: String) async throws -> ReviewOutcome {
+    nonisolated func applyManualText(
+        intakeID: UUID,
+        text: String,
+        progress: @escaping ProgressHandler = { _ in }
+    ) async throws -> ReviewOutcome {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
             throw PipelineError.invalidInput
@@ -174,7 +200,7 @@ struct IntakePipeline: Sendable {
 
         await store.deleteTemporaryImage(fileName: intake.temporaryImageRef)
 
-        _ = try await store.updateIntake(
+        let updated = try await store.updateIntake(
             id: intakeID,
             processingState: .understanding,
             extractedText: .some(trimmed),
@@ -182,8 +208,9 @@ struct IntakePipeline: Sendable {
             failedStage: .some(nil),
             failureReason: .some(nil)
         )
+        await progress(updated)
 
-        return try await runUnderstanding(intakeID: intakeID, text: trimmed)
+        return try await runUnderstanding(intakeID: intakeID, text: trimmed, progress: progress)
     }
 
     nonisolated func updateDraft(_ draft: ActionDraftSnapshot) async throws -> ActionDraftSnapshot {
@@ -252,13 +279,22 @@ struct IntakePipeline: Sendable {
         return snapshot
     }
 
-    nonisolated private func runUnderstanding(intakeID: UUID, text: String) async throws -> ReviewOutcome {
-        _ = try await store.updateIntake(id: intakeID, processingState: .understanding)
+    nonisolated private func runUnderstanding(
+        intakeID: UUID,
+        text: String,
+        progress: @escaping ProgressHandler
+    ) async throws -> ReviewOutcome {
+        let understanding = try await store.updateIntake(id: intakeID, processingState: .understanding)
+        await progress(understanding)
 
         do {
             let result = try await understandingEngine.understand(text)
             let filtered = UserActionableFilter.filter(result.intents)
-            return try await runDraftGeneration(intakeID: intakeID, filteredIntents: filtered)
+            return try await runDraftGeneration(
+                intakeID: intakeID,
+                filteredIntents: filtered,
+                progress: progress
+            )
         } catch {
             let failureReason = Self.failureReason(for: error)
             let snapshot = try await store.updateIntake(
@@ -267,15 +303,18 @@ struct IntakePipeline: Sendable {
                 failedStage: .some(.understanding),
                 failureReason: .some(failureReason)
             )
+            await progress(snapshot)
             return ReviewOutcome(snapshot: snapshot, drafts: [])
         }
     }
 
     nonisolated private func runDraftGeneration(
         intakeID: UUID,
-        filteredIntents: [Intent]
+        filteredIntents: [Intent],
+        progress: @escaping ProgressHandler
     ) async throws -> ReviewOutcome {
-        _ = try await store.updateIntake(id: intakeID, processingState: .generatingDrafts)
+        let generatingDrafts = try await store.updateIntake(id: intakeID, processingState: .generatingDrafts)
+        await progress(generatingDrafts)
 
         do {
             let referenceDate = Date.now
@@ -289,6 +328,7 @@ struct IntakePipeline: Sendable {
                 failedStage: .some(nil),
                 failureReason: .some(nil)
             )
+            await progress(snapshot)
 
             return ReviewOutcome(snapshot: snapshot, drafts: persisted)
         } catch {
@@ -298,6 +338,7 @@ struct IntakePipeline: Sendable {
                 failedStage: .some(.draftGeneration),
                 failureReason: .some(.draftGenerationFailed)
             )
+            await progress(snapshot)
             return ReviewOutcome(snapshot: snapshot, drafts: [])
         }
     }
@@ -316,7 +357,11 @@ struct IntakePipeline: Sendable {
         return .aiExtractionFailed
     }
 
-    nonisolated private func runExtraction(intakeID: UUID, source: Source) async throws -> IntakeSnapshot {
+    nonisolated private func runExtraction(
+        intakeID: UUID,
+        source: Source,
+        progress: @escaping ProgressHandler
+    ) async throws -> IntakeSnapshot {
         do {
             let resolvedSource = try await resolvedSource(source: source, intakeID: intakeID)
             let extracted = try await extractor.extract(from: resolvedSource)
@@ -324,7 +369,7 @@ struct IntakePipeline: Sendable {
             let current = try await store.snapshot(for: intakeID)
             await store.deleteTemporaryImage(fileName: current?.temporaryImageRef)
 
-            return try await store.updateIntake(
+            let snapshot = try await store.updateIntake(
                 id: intakeID,
                 processingState: .understanding,
                 extractedText: .some(extracted.text),
@@ -332,6 +377,8 @@ struct IntakePipeline: Sendable {
                 failedStage: .some(nil),
                 failureReason: .some(nil)
             )
+            await progress(snapshot)
+            return snapshot
         } catch {
             let failureReason: FailureReason
             if let extractionError = error as? ExtractionError {
@@ -345,12 +392,14 @@ struct IntakePipeline: Sendable {
                 failureReason = .ocrFailed
             }
 
-            return try await store.updateIntake(
+            let snapshot = try await store.updateIntake(
                 id: intakeID,
                 processingState: .failed,
                 failedStage: .some(.extraction),
                 failureReason: .some(failureReason)
             )
+            await progress(snapshot)
+            return snapshot
         }
     }
 

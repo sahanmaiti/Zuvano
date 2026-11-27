@@ -16,6 +16,7 @@ enum AppFlow: Equatable {
 @MainActor
 final class AppFlowCoordinator {
     var flow: AppFlow = .home
+    var isCelebrating = false
     var activeIntake: IntakeSnapshot?
     var drafts: [ActionDraftSnapshot] = []
     var isWorking = false
@@ -28,6 +29,7 @@ final class AppFlowCoordinator {
     var lastExecutionAnnouncement: String?
     var dismissedFailedDraftIDs: Set<UUID> = []
 
+    let recentStore: RecentActionStore
     private let pipeline: IntakePipeline
     private let store: ActionStore
     private let executionService: DraftExecutionService
@@ -50,18 +52,21 @@ final class AppFlowCoordinator {
         self.pipeline = IntakePipeline(store: store)
         self.executionService = DraftExecutionService()
         self.handoffStore = ShareHandoffStore()
+        self.recentStore = RecentActionStore()
     }
 
     init(
         pipeline: IntakePipeline,
         store: ActionStore,
         executionService: DraftExecutionService,
-        handoffStore: ShareHandoffStore = ShareHandoffStore()
+        handoffStore: ShareHandoffStore = ShareHandoffStore(),
+        recentStore: RecentActionStore = RecentActionStore()
     ) {
         self.pipeline = pipeline
         self.store = store
         self.executionService = executionService
         self.handoffStore = handoffStore
+        self.recentStore = recentStore
     }
 
     var canFinishReview: Bool {
@@ -178,7 +183,10 @@ final class AppFlowCoordinator {
 
         let task = Task { @MainActor [self] in
             do {
-                let outcome = try await self.pipeline.startIntake(from: source)
+                let outcome = try await self.pipeline.startIntake(
+                    from: source,
+                    progress: self.processingProgressHandler(for: epoch)
+                )
                 guard self.intakeEpoch == epoch else {
                     try? await self.pipeline.discard(intakeID: outcome.snapshot.id)
                     return
@@ -224,7 +232,10 @@ final class AppFlowCoordinator {
             self.isWorking = true
             self.flow = .processing
             do {
-                let outcome = try await self.pipeline.retryUnderstanding(intakeID: intakeID)
+                let outcome = try await self.pipeline.retryUnderstanding(
+                    intakeID: intakeID,
+                    progress: self.processingProgressHandler(for: epoch)
+                )
                 guard self.intakeEpoch == epoch else {
                     try? await self.pipeline.discard(intakeID: outcome.snapshot.id)
                     return
@@ -252,7 +263,10 @@ final class AppFlowCoordinator {
             self.isWorking = true
             self.flow = .processing
             do {
-                let outcome = try await self.pipeline.retryDraftGeneration(intakeID: intakeID)
+                let outcome = try await self.pipeline.retryDraftGeneration(
+                    intakeID: intakeID,
+                    progress: self.processingProgressHandler(for: epoch)
+                )
                 guard self.intakeEpoch == epoch else {
                     try? await self.pipeline.discard(intakeID: outcome.snapshot.id)
                     return
@@ -280,7 +294,10 @@ final class AppFlowCoordinator {
             self.isWorking = true
             self.flow = .processing
             do {
-                let outcome = try await self.pipeline.retryExtraction(intakeID: intakeID)
+                let outcome = try await self.pipeline.retryExtraction(
+                    intakeID: intakeID,
+                    progress: self.processingProgressHandler(for: epoch)
+                )
                 guard self.intakeEpoch == epoch else {
                     try? await self.pipeline.discard(intakeID: outcome.snapshot.id)
                     return
@@ -308,7 +325,11 @@ final class AppFlowCoordinator {
             self.isWorking = true
             self.flow = .processing
             do {
-                let outcome = try await self.pipeline.applyManualText(intakeID: intakeID, text: text)
+                let outcome = try await self.pipeline.applyManualText(
+                    intakeID: intakeID,
+                    text: text,
+                    progress: self.processingProgressHandler(for: epoch)
+                )
                 guard self.intakeEpoch == epoch else {
                     try? await self.pipeline.discard(intakeID: outcome.snapshot.id)
                     return
@@ -469,6 +490,7 @@ final class AppFlowCoordinator {
         deniedPermissionKinds = []
         dismissedFailedDraftIDs = []
         isWorking = false
+        isCelebrating = false
         flow = .home
     }
 
@@ -713,6 +735,21 @@ final class AppFlowCoordinator {
         await task.value
     }
 
+    /// Bridges durable pipeline stages into the main-actor state SwiftUI observes.
+    /// The epoch check prevents a discarded or superseded intake from repainting the screen.
+    private func processingProgressHandler(for epoch: Int) -> IntakePipeline.ProgressHandler {
+        { [weak self] snapshot in
+            await self?.applyProcessingProgress(snapshot, for: epoch)
+        }
+    }
+
+    private func applyProcessingProgress(_ snapshot: IntakeSnapshot, for epoch: Int) {
+        guard intakeEpoch == epoch else { return }
+        activeIntake = snapshot
+        isCelebrating = false
+        flow = .processing
+    }
+
     private func purgeSupersededIntakes() async {
         guard let snapshots = try? await store.fetchActiveSnapshots() else { return }
         for snapshot in snapshots {
@@ -731,6 +768,7 @@ final class AppFlowCoordinator {
 
     private func announceSuccess(for draft: ActionDraftSnapshot) {
         ZuvanoHaptics.success()
+        recentStore.record(draft)
         let destination = draft.actionKind == .calendarEvent ? "Calendar" : "Reminders"
         let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
         lastExecutionAnnouncement = "Added \(title) to \(destination)."
@@ -750,7 +788,10 @@ final class AppFlowCoordinator {
                 self.isWorking = true
                 self.flow = .processing
                 do {
-                    let outcome = try await self.pipeline.continueUnderstanding(intakeID: snapshot.id)
+                    let outcome = try await self.pipeline.continueUnderstanding(
+                        intakeID: snapshot.id,
+                        progress: self.processingProgressHandler(for: epoch)
+                    )
                     guard self.intakeEpoch == epoch else {
                         try? await self.pipeline.discard(intakeID: outcome.snapshot.id)
                         return
@@ -782,13 +823,36 @@ final class AppFlowCoordinator {
     }
 
     private func applyOutcome(_ outcome: ReviewOutcome) {
-        if flow == .processing && outcome.snapshot.processingState == .readyForReview {
+        let wasProcessing = flow == .processing
+        let reachedReview = outcome.snapshot.processingState == .readyForReview
+        if wasProcessing && reachedReview {
             ZuvanoHaptics.selection()
         }
         activeIntake = outcome.snapshot
         drafts = outcome.drafts
         refreshDeniedPermissions()
-        route(for: outcome.snapshot)
+
+        // Play the brief "All set!" celebration before revealing found items.
+        if wasProcessing && reachedReview && !outcome.drafts.isEmpty {
+            celebrateThenRoute(for: outcome.snapshot)
+        } else {
+            route(for: outcome.snapshot)
+        }
+    }
+
+    private func celebrateThenRoute(for snapshot: IntakeSnapshot) {
+        let epoch = intakeEpoch
+        isCelebrating = true
+        ZuvanoHaptics.success()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(1100))
+            guard self.intakeEpoch == epoch, self.flow == .processing else {
+                self.isCelebrating = false
+                return
+            }
+            self.isCelebrating = false
+            self.route(for: snapshot)
+        }
     }
 
     private func route(for snapshot: IntakeSnapshot) {

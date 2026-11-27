@@ -5,9 +5,9 @@ import UniformTypeIdentifiers
 /// Visible system paste control. iOS only authorizes clipboard access when this control
 /// is fully on-screen, unobscured, and the actual tap target.
 ///
-/// Idle colors match the other Home `.bordered` actions. When the pasteboard reports
-/// strings (`hasStrings` only — contents are never read), the control is recreated
-/// filled accent with a white label. Configuration is never mutated after attach.
+/// Idle colors stay neutral. When the pasteboard reports strings (`hasStrings` only —
+/// contents are never read), the control is recreated with the active fill.
+/// Configuration is never mutated after attach.
 struct ZuvanoPasteControl: View {
     let onPaste: @MainActor (String) -> Void
 
@@ -66,13 +66,14 @@ final class PasteHostView: UIView {
 
         let configuration = UIPasteControl.Configuration()
         configuration.displayMode = .iconAndLabel
-        configuration.cornerStyle = .large
+        configuration.cornerStyle = .fixed
+        configuration.cornerRadius = ZuvanoRadius.button
         if hasClipboardText {
-            configuration.baseBackgroundColor = .tintColor
-            configuration.baseForegroundColor = .white
+            configuration.baseBackgroundColor = UIColor(ZuvanoColors.pasteActiveBackground)
+            configuration.baseForegroundColor = UIColor(ZuvanoColors.pasteActiveForeground)
         } else {
             configuration.baseBackgroundColor = .systemGray5
-            configuration.baseForegroundColor = .tintColor
+            configuration.baseForegroundColor = .label
         }
 
         pasteControl = UIPasteControl(configuration: configuration)

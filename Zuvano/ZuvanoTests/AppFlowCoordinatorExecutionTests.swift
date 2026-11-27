@@ -224,6 +224,36 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(active.isEmpty)
     }
 
+    @Test @MainActor func processingStagePublishesBeforeUnderstandingCompletes() async throws {
+        let container = try ModelContainer(
+            for: IntakeRecord.self, ActionDraftRecord.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let store = ActionStore(modelContainer: container)
+        let gate = UnderstandingGate()
+        let pipeline = IntakePipeline(
+            store: store,
+            extractor: PassthroughTextExtractor(),
+            understandingEngine: BlockingUnderstandingEngine(gate: gate)
+        )
+        let coordinator = makeCoordinatorWithPipeline(
+            pipeline: pipeline,
+            store: store,
+            executionService: DraftExecutionService(store: MockEventKitExecutionStore())
+        )
+
+        async let processing: Void = coordinator.startIntake(
+            from: .pastedText("Remind me to call Sam tomorrow.")
+        )
+        await gate.waitUntilUnderstandingStarts()
+
+        #expect(coordinator.flow == .processing)
+        #expect(coordinator.activeIntake?.processingState == .understanding)
+
+        await gate.release()
+        await processing
+    }
+
     @Test @MainActor func failedShareHandoffRecoversExistingIntake() async throws {
         let container = try ModelContainer(
             for: IntakeRecord.self, ActionDraftRecord.self,
@@ -419,5 +449,45 @@ private struct SlowUnderstandingEngine: UnderstandingEngine {
     nonisolated func understand(_ text: String) async throws -> UnderstandingResult {
         try await Task.sleep(nanoseconds: delayNanoseconds)
         return try await FallbackUnderstandingEngine().understand(text)
+    }
+}
+
+private actor UnderstandingGate {
+    private var understandingStarted = false
+    private var isReleased = false
+    private var startWaiter: CheckedContinuation<Void, Never>?
+    private var releaseWaiter: CheckedContinuation<Void, Never>?
+
+    func waitUntilUnderstandingStarts() async {
+        guard !understandingStarted else { return }
+        await withCheckedContinuation { startWaiter = $0 }
+    }
+
+    func markUnderstandingStarted() {
+        understandingStarted = true
+        startWaiter?.resume()
+        startWaiter = nil
+    }
+
+    func waitForRelease() async {
+        guard !isReleased else { return }
+        await withCheckedContinuation { releaseWaiter = $0 }
+    }
+
+    func release() {
+        isReleased = true
+        releaseWaiter?.resume()
+        releaseWaiter = nil
+    }
+}
+
+private struct BlockingUnderstandingEngine: UnderstandingEngine {
+    let gate: UnderstandingGate
+
+    func understand(_ text: String) async throws -> UnderstandingResult {
+        _ = text
+        await gate.markUnderstandingStarted()
+        await gate.waitForRelease()
+        return UnderstandingResult(intents: [], engine: .fallback)
     }
 }

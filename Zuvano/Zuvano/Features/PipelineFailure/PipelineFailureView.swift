@@ -9,57 +9,80 @@ struct PipelineFailureView: View {
     @State private var showDiscardConfirmation = false
 
     var body: some View {
-        ContentUnavailableView {
-            Label(failureTitle, systemImage: "exclamationmark.triangle")
-        } description: {
-            Text(failureDescription)
-                .zuvanoMetaStyle()
-        } actions: {
-            VStack(spacing: ZuvanoSpacing.actionStack) {
+        VStack(spacing: 0) {
+            Spacer()
+
+            ZuvanoIllustration(
+                primarySymbol: "text.bubble.fill",
+                badgeSymbol: "exclamationmark",
+                badgeColors: [Color(.systemPink), ZuvanoColors.error]
+            )
+            .padding(.bottom, 28)
+
+            VStack(spacing: 12) {
+                Text(failureTitle)
+                    .font(.largeTitle.bold())
+                    .foregroundStyle(ZuvanoColors.primaryText)
+                    .multilineTextAlignment(.center)
+
+                Text(failureDescription)
+                    .font(.body)
+                    .foregroundStyle(ZuvanoColors.secondaryText)
+                    .multilineTextAlignment(.center)
+
+                Text("This might be due to an unclear image, unsupported format, or transcription error.")
+                    .font(.subheadline)
+                    .foregroundStyle(ZuvanoColors.tertiaryText)
+                    .multilineTextAlignment(.center)
+            }
+            .padding(.horizontal, 28)
+
+            Spacer()
+
+            VStack(spacing: 10) {
                 if showsRetry {
-                    Button("Try Again", action: onRetry)
-                        .buttonStyle(.borderedProminent)
-                        .tint(ZuvanoColors.accent)
-                        .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
+                    Button("Try Again", systemImage: "arrow.clockwise", action: onRetry)
+                        .buttonStyle(ZuvanoPrimaryButtonStyle())
                         .accessibilityHint(retryAccessibilityHint)
                 }
 
                 if showsManualTextEntry {
-                    Button("Enter Text", action: onEnterText)
-                        .buttonStyle(.bordered)
-                        .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
+                    Button("Enter Text Manually", systemImage: "square.and.pencil", action: onEnterText)
+                        .buttonStyle(ZuvanoSecondaryButtonStyle())
                         .accessibilityHint("Type the conversation text manually.")
                 }
 
-                Button("Discard", role: .destructive) {
+                Button("Discard", systemImage: "trash", role: .destructive) {
                     showDiscardConfirmation = true
                 }
-                .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
+                .buttonStyle(ZuvanoSecondaryButtonStyle(role: .destructive))
             }
-            .padding(.top, ZuvanoSpacing.footnoteTop)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+        }
+        .padding(.top, 40)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .zuvanoContentBackground()
+        .toolbar(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .top) {
+            ZuvanoTopBar(onBack: { showDiscardConfirmation = true })
         }
         .discardConversationConfirmation(
             isPresented: $showDiscardConfirmation,
             cancelTitle: "Keep",
             onDiscard: onDiscard
         )
-        .padding(.horizontal)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .zuvanoContentBackground()
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
     }
 
     private var failureTitle: String {
         if intake.failureReason == .interrupted {
             return "Processing was interrupted"
         }
-
         switch intake.failedStage {
         case .extraction:
             return "Couldn't read the screenshot"
         case .understanding, .draftGeneration:
-            return "Couldn't prepare actions"
+            return "Couldn't process this conversation"
         case .none:
             return "That content can't be used"
         }
@@ -67,19 +90,15 @@ struct PipelineFailureView: View {
 
     private var failureDescription: String {
         if intake.failureReason == .interrupted {
-            if showsManualTextEntry {
-                return "Try again when you're ready, enter the text manually, or discard this conversation."
-            }
-            return "Try again when you're ready, or discard this conversation."
+            return "We stopped before finishing. Try again when you're ready, or discard this conversation."
         }
-
         switch intake.failedStage {
         case .extraction:
-            return "Try again, enter the text manually, or discard this conversation."
+            return "We ran into an issue reading this screenshot."
         case .understanding, .draftGeneration:
-            return "Try again or discard this conversation."
+            return "We ran into an issue while trying to extract events, tasks and reminders from this content."
         case .none:
-            return "Try something else or discard this conversation."
+            return "We couldn't use this content."
         }
     }
 
@@ -105,73 +124,9 @@ struct PipelineFailureView: View {
             }
             return "Retries reading the content."
         case .understanding, .draftGeneration:
-            return "Retries preparing actions."
+            return "Retries processing the conversation."
         case .none:
             return ""
         }
     }
-}
-
-#Preview("OCR Failure") {
-    NavigationStack {
-        PipelineFailureView(
-            intake: IntakeSnapshot(
-                id: UUID(),
-                sourceType: .image,
-                extractedText: nil,
-                temporaryImageRef: "sample.img",
-                processingState: .failed,
-                failedStage: .extraction,
-                failureReason: .ocrFailed,
-                createdAt: .now,
-                updatedAt: .now
-            ),
-            onRetry: {},
-            onEnterText: {},
-            onDiscard: {}
-        )
-    }
-}
-
-#Preview("Understanding Failure") {
-    NavigationStack {
-        PipelineFailureView(
-            intake: IntakeSnapshot(
-                id: UUID(),
-                sourceType: .text,
-                extractedText: "Sample conversation text.",
-                temporaryImageRef: nil,
-                processingState: .failed,
-                failedStage: .understanding,
-                failureReason: .interrupted,
-                createdAt: .now,
-                updatedAt: .now
-            ),
-            onRetry: {},
-            onEnterText: {},
-            onDiscard: {}
-        )
-    }
-}
-
-#Preview("Dark") {
-    NavigationStack {
-        PipelineFailureView(
-            intake: IntakeSnapshot(
-                id: UUID(),
-                sourceType: .image,
-                extractedText: nil,
-                temporaryImageRef: "sample.img",
-                processingState: .failed,
-                failedStage: .extraction,
-                failureReason: .ocrFailed,
-                createdAt: .now,
-                updatedAt: .now
-            ),
-            onRetry: {},
-            onEnterText: {},
-            onDiscard: {}
-        )
-    }
-    .preferredColorScheme(.dark)
 }
