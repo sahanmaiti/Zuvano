@@ -1,0 +1,20 @@
+wrapped|image|R~documents+bring~thu@19:00|Remind me to bring the\ndocuments tomorrow at 7 PM.
+dots|image|M~theater~fri@18:30|Let's meet at the theater\nFriday at 6:30 p.m.
+jitter|share-image|R~meter+read~fri@all|Reminder to self\nRemind me to read the meter Friday.
+glyph|text|M~lea~fri@19:00|Let’s meet Léa Friday at 7 PM.
+badglyph|text|M~lobby~?|Let's meet in the lobby Friday at 7:O0 PM.
+blank|image|-| 
+rotated|image|R~tax+file~mon@all|Remind me to file my tax return Monday.
+abbrev|image|M~dentist~thu@09:30|Dentist appointment confirmed\nThu at 9:30 AM
+timestamp|image|R~umbrella+bring~thu@all|9:42 PM\nMe: Remind me to bring an umbrella tomorrow.\nDelivered
+harvest|text|R~harvest+weigh~fri@all|Remind me to weigh the harvest\nFriday.
+noisy|image|T~lanyard+pack~-|11:42  LTE  85%\nDon't forget to pack your lanyard.\nTap to reply
+cropped|text|M~meeting~?|Meeting with Theo Friday at
+extracted|text|M~aria~fri@13:00|Let's meet Aria Friday at 1 PM.\nScreenshot saved.
+unicode|image|R~visa+check~thu@all|Remind me to check my visa status tomorrow.
+ocrdate|text|M~finn~?|Let's meet Finn on 2026-1I-27 at 7 PM.
+clippednote|text|-|...tomorrow 7:30 pm\nSent from my phone
+chip|share-image|R~router+reset~fri@all|Reminder to self: Remind me to reset the router Friday.
+sloped|image|M~kelly~sun@14:00|Let's meet Kelly Sunday at 2 PM.
+receiptimg|image|-|CAFE ZEN\nTOTAL 12.48\nNOV 24 2026 18:30\nThank you!
+counter|image|R~flour+weigh~thu@all|Remind me tomorrow to weigh the flour.

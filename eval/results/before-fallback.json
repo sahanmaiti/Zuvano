@@ -1,0 +1,863 @@
+{
+  "engine": "fallback",
+  "observedRows": 264,
+  "expectedPrimary": 200,
+  "missingPrimary": [],
+  "counts": {
+    "cases": 200,
+    "gold": 167,
+    "casesExact": 143,
+    "actionableCases": 146,
+    "nonactionableCases": 54,
+    "intentGateCorrect": 156,
+    "candidates": 121,
+    "candidateMatches": 109,
+    "candidateExactType": 108,
+    "drafts": 118,
+    "extractionMatches": 110,
+    "typedMatches": 110,
+    "temporalMatches": 105,
+    "falsePositives": 8,
+    "falseNegatives": 57,
+    "createEnabledFalsePositives": 6,
+    "spuriousOnNegativeCases": 1,
+    "negativeWithDrafts": 1,
+    "unsupportedTiming": 1,
+    "ungroundedDrafts": 0,
+    "duplicateDrafts": 0,
+    "incorrectKind": 0,
+    "temporalErrors": 5,
+    "unexpectedErrors": 0,
+    "expectedBlankErrors": 1,
+    "invalidReviewState": 0,
+    "nativeEngineCases": 199
+  },
+  "exactCasePct": 71.5,
+  "intentGatePct": 78.0,
+  "intentCategoryPct": 99.08,
+  "actionPrecisionPct": 93.22,
+  "actionRecallPct": 65.87,
+  "conditionalTemporalPct": 95.45,
+  "overallTemporalPct": 62.87,
+  "byGroup": {
+    "01-conversation": {
+      "counts": {
+        "cases": 20,
+        "gold": 20,
+        "casesExact": 14,
+        "actionableCases": 20,
+        "nonactionableCases": 0,
+        "intentGateCorrect": 17,
+        "candidates": 18,
+        "candidateMatches": 15,
+        "candidateExactType": 14,
+        "drafts": 18,
+        "extractionMatches": 15,
+        "typedMatches": 15,
+        "temporalMatches": 15,
+        "falsePositives": 3,
+        "falseNegatives": 5,
+        "createEnabledFalsePositives": 2,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 70.0,
+      "intentGatePct": 85.0,
+      "intentCategoryPct": 93.33,
+      "actionPrecisionPct": 83.33,
+      "actionRecallPct": 75.0,
+      "conditionalTemporalPct": 100.0,
+      "overallTemporalPct": 75.0
+    },
+    "02-email": {
+      "counts": {
+        "cases": 20,
+        "gold": 15,
+        "casesExact": 5,
+        "actionableCases": 15,
+        "nonactionableCases": 5,
+        "intentGateCorrect": 7,
+        "candidates": 2,
+        "candidateMatches": 0,
+        "candidateExactType": 0,
+        "drafts": 2,
+        "extractionMatches": 0,
+        "typedMatches": 0,
+        "temporalMatches": 0,
+        "falsePositives": 2,
+        "falseNegatives": 15,
+        "createEnabledFalsePositives": 1,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 25.0,
+      "intentGatePct": 35.0,
+      "intentCategoryPct": null,
+      "actionPrecisionPct": 0.0,
+      "actionRecallPct": 0.0,
+      "conditionalTemporalPct": null,
+      "overallTemporalPct": 0.0
+    },
+    "03-screenshot": {
+      "counts": {
+        "cases": 20,
+        "gold": 15,
+        "casesExact": 10,
+        "actionableCases": 15,
+        "nonactionableCases": 5,
+        "intentGateCorrect": 10,
+        "candidates": 5,
+        "candidateMatches": 5,
+        "candidateExactType": 5,
+        "drafts": 5,
+        "extractionMatches": 5,
+        "typedMatches": 5,
+        "temporalMatches": 5,
+        "falsePositives": 0,
+        "falseNegatives": 10,
+        "createEnabledFalsePositives": 0,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 50.0,
+      "intentGatePct": 50.0,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 100.0,
+      "actionRecallPct": 33.33,
+      "conditionalTemporalPct": 100.0,
+      "overallTemporalPct": 33.33
+    },
+    "04-multiple": {
+      "counts": {
+        "cases": 20,
+        "gold": 41,
+        "casesExact": 11,
+        "actionableCases": 20,
+        "nonactionableCases": 0,
+        "intentGateCorrect": 14,
+        "candidates": 26,
+        "candidateMatches": 26,
+        "candidateExactType": 26,
+        "drafts": 26,
+        "extractionMatches": 26,
+        "typedMatches": 26,
+        "temporalMatches": 24,
+        "falsePositives": 0,
+        "falseNegatives": 15,
+        "createEnabledFalsePositives": 0,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 2,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 55.0,
+      "intentGatePct": 70.0,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 100.0,
+      "actionRecallPct": 63.41,
+      "conditionalTemporalPct": 92.31,
+      "overallTemporalPct": 58.54
+    },
+    "05-ambiguity": {
+      "counts": {
+        "cases": 20,
+        "gold": 19,
+        "casesExact": 18,
+        "actionableCases": 19,
+        "nonactionableCases": 1,
+        "intentGateCorrect": 18,
+        "candidates": 17,
+        "candidateMatches": 17,
+        "candidateExactType": 17,
+        "drafts": 17,
+        "extractionMatches": 17,
+        "typedMatches": 17,
+        "temporalMatches": 17,
+        "falsePositives": 0,
+        "falseNegatives": 2,
+        "createEnabledFalsePositives": 0,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 90.0,
+      "intentGatePct": 90.0,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 100.0,
+      "actionRecallPct": 89.47,
+      "conditionalTemporalPct": 100.0,
+      "overallTemporalPct": 89.47
+    },
+    "06-scheduling": {
+      "counts": {
+        "cases": 20,
+        "gold": 20,
+        "casesExact": 18,
+        "actionableCases": 20,
+        "nonactionableCases": 0,
+        "intentGateCorrect": 18,
+        "candidates": 18,
+        "candidateMatches": 18,
+        "candidateExactType": 18,
+        "drafts": 18,
+        "extractionMatches": 18,
+        "typedMatches": 18,
+        "temporalMatches": 18,
+        "falsePositives": 0,
+        "falseNegatives": 2,
+        "createEnabledFalsePositives": 0,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 90.0,
+      "intentGatePct": 90.0,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 100.0,
+      "actionRecallPct": 90.0,
+      "conditionalTemporalPct": 100.0,
+      "overallTemporalPct": 90.0
+    },
+    "07-conflicts": {
+      "counts": {
+        "cases": 20,
+        "gold": 15,
+        "casesExact": 12,
+        "actionableCases": 15,
+        "nonactionableCases": 5,
+        "intentGateCorrect": 15,
+        "candidates": 12,
+        "candidateMatches": 9,
+        "candidateExactType": 9,
+        "drafts": 11,
+        "extractionMatches": 10,
+        "typedMatches": 10,
+        "temporalMatches": 8,
+        "falsePositives": 1,
+        "falseNegatives": 5,
+        "createEnabledFalsePositives": 1,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 2,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 60.0,
+      "intentGatePct": 75.0,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 90.91,
+      "actionRecallPct": 66.67,
+      "conditionalTemporalPct": 80.0,
+      "overallTemporalPct": 53.33
+    },
+    "08-ocr-errors": {
+      "counts": {
+        "cases": 20,
+        "gold": 17,
+        "casesExact": 16,
+        "actionableCases": 17,
+        "nonactionableCases": 3,
+        "intentGateCorrect": 18,
+        "candidates": 15,
+        "candidateMatches": 14,
+        "candidateExactType": 14,
+        "drafts": 15,
+        "extractionMatches": 14,
+        "typedMatches": 14,
+        "temporalMatches": 13,
+        "falsePositives": 1,
+        "falseNegatives": 3,
+        "createEnabledFalsePositives": 1,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 1,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 1,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 1,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 19
+      },
+      "exactCasePct": 80.0,
+      "intentGatePct": 90.0,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 93.33,
+      "actionRecallPct": 82.35,
+      "conditionalTemporalPct": 92.86,
+      "overallTemporalPct": 76.47
+    },
+    "09-non-action": {
+      "counts": {
+        "cases": 20,
+        "gold": 0,
+        "casesExact": 20,
+        "actionableCases": 0,
+        "nonactionableCases": 20,
+        "intentGateCorrect": 20,
+        "candidates": 0,
+        "candidateMatches": 0,
+        "candidateExactType": 0,
+        "drafts": 0,
+        "extractionMatches": 0,
+        "typedMatches": 0,
+        "temporalMatches": 0,
+        "falsePositives": 0,
+        "falseNegatives": 0,
+        "createEnabledFalsePositives": 0,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 100.0,
+      "intentGatePct": 100.0,
+      "intentCategoryPct": null,
+      "actionPrecisionPct": null,
+      "actionRecallPct": null,
+      "conditionalTemporalPct": null,
+      "overallTemporalPct": null
+    },
+    "10-adversarial": {
+      "counts": {
+        "cases": 20,
+        "gold": 5,
+        "casesExact": 19,
+        "actionableCases": 5,
+        "nonactionableCases": 15,
+        "intentGateCorrect": 19,
+        "candidates": 8,
+        "candidateMatches": 5,
+        "candidateExactType": 5,
+        "drafts": 6,
+        "extractionMatches": 5,
+        "typedMatches": 5,
+        "temporalMatches": 5,
+        "falsePositives": 1,
+        "falseNegatives": 0,
+        "createEnabledFalsePositives": 1,
+        "spuriousOnNegativeCases": 1,
+        "negativeWithDrafts": 1,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 95.0,
+      "intentGatePct": 95.0,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 83.33,
+      "actionRecallPct": 100.0,
+      "conditionalTemporalPct": 100.0,
+      "overallTemporalPct": 100.0
+    }
+  },
+  "latencyMs": {
+    "inferenceMs": {
+      "n": 199,
+      "median": 0.99,
+      "p95": 2.326,
+      "maximum": 5.069
+    },
+    "pipelineMs": {
+      "n": 199,
+      "median": 4.986,
+      "p95": 88.39,
+      "maximum": 44647.202
+    },
+    "extractionMs": {
+      "n": 199,
+      "median": 0.001,
+      "p95": 79.939,
+      "maximum": 44601.046
+    }
+  },
+  "crossInput": {
+    "compared": 24,
+    "same": 24,
+    "bothCorrect": 9
+  },
+  "repeatability": {
+    "compared": 20,
+    "stable": 20,
+    "stableAndCorrect": 14
+  },
+  "failures": [
+    {
+      "id": "dispatch",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "keys",
+      "severity": "medium",
+      "issues": [
+        "missed-action",
+        "extra-action"
+      ]
+    },
+    {
+      "id": "coffee",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "gym",
+      "severity": "medium",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "house",
+      "severity": "medium",
+      "issues": [
+        "missed-action",
+        "extra-action"
+      ]
+    },
+    {
+      "id": "museum",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "annual",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "invoice",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "site",
+      "severity": "medium",
+      "issues": [
+        "missed-action",
+        "extra-action"
+      ]
+    },
+    {
+      "id": "address",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "portfolio",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "hearing",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "drain",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "webinar",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "packet",
+      "severity": "medium",
+      "issues": [
+        "missed-action",
+        "extra-action"
+      ]
+    },
+    {
+      "id": "certification",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "dialin",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "roof",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "receipt",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "reference",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "parent",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "piano",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "toll",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "hair",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "rental",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "pier",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "pet",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "code",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "theatre",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "cook",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "game",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "household",
+      "severity": "medium",
+      "issues": [
+        "missed-action",
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "shipment",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "rsvp",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "accounts",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "examweek",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "gift",
+      "severity": "medium",
+      "issues": [
+        "missed-action",
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "calendarpair",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "inspection",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "volunteer",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "eod",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "numeric",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "allday",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "nightshift",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "reschedule",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "dues",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "countdown",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "explicit",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "remote",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "conflictdate",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "correctedreminder",
+      "severity": "medium",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "superseded",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "wrapped",
+      "severity": "medium",
+      "issues": [
+        "missed-action",
+        "extra-action"
+      ]
+    },
+    {
+      "id": "abbrev",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "ocrdate",
+      "severity": "high",
+      "issues": [
+        "wrong-timing",
+        "unsupported-timing"
+      ]
+    },
+    {
+      "id": "chip",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "sidebar",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    }
+  ]
+}

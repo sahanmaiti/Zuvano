@@ -1,0 +1,71 @@
+--- a/Intelligence/FallbackUnderstandingEngine.swift
++++ b/Intelligence/FallbackUnderstandingEngine.swift
+@@ -3,8 +3,6 @@
+ /// Recognizes a small set of explicit requests and plans when the model is unavailable.
+ struct FallbackUnderstandingEngine: UnderstandingEngine {
+     nonisolated private static let reminder = #"^(?:please\s+)?remind me\b"#
+-    nonisolated private static let directTask = #"^(?:please\s+)?(?:send|submit|return|upload|pay|complete|verify|sign|provide|email|bring|renew|file|check|review|finish)\s+\S"#
+-    nonisolated private static let deadline = #"\b(?:by|before|no later than)\b"#
+     nonisolated private static let task = #"^(?:please\s+)?(?:don't|do not) forget\b"#
+     nonisolated private static let meeting = #"^(?:let's\s+(?:meet|have\s+(?:a\s+)?(?:call|meeting))|meet\s+(?:with|at|on)|(?:please\s+)?(?:schedule|book|add)\s+(?:a\s+|the\s+)?(?:meeting|appointment|call)|(?:meeting|appointment)\s+(?:with|on|at))\b"#
+     nonisolated private static let commitment = #"^i(?:'ll| will| need to| have to)\s+(?!(?:not|never|probably|maybe|see if)\b)\S"#
+@@ -147,8 +145,7 @@
+             kind = kindHint
+         } else if politeRequest != nil || lower.range(of: reminder, options: .regularExpression) != nil {
+             kind = .reminder
+-        } else if lower.range(of: task, options: .regularExpression) != nil
+-                    || isDirectTask(lower) {
++        } else if lower.range(of: task, options: .regularExpression) != nil {
+             kind = .task
+         } else if lower.range(of: meeting, options: .regularExpression) != nil {
+             guard lower.range(of: cancellation, options: .regularExpression) == nil else { return nil }
+@@ -186,12 +183,6 @@
+         )
+     }
+ 
+-    nonisolated private static func isDirectTask(_ lower: String) -> Bool {
+-        guard lower.range(of: directTask, options: .regularExpression) != nil,
+-              let boundary = lower.range(of: deadline, options: .regularExpression) else { return false }
+-        return ScheduleParser.mentionsDay(String(lower[boundary.upperBound...]))
+-    }
+-
+     nonisolated private static func capture(_ pattern: String, in text: String) -> String? {
+         guard let regex = try? NSRegularExpression(pattern: pattern),
+               let match = regex.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+--- a/Intelligence/ScheduleParser.swift
++++ b/Intelligence/ScheduleParser.swift
+@@ -20,14 +20,7 @@
+     nonisolated private static let clockToken = #"(?<![\w:/+\-])(?:around\s+|about\s+|at\s+|@\s*|~\s*|(?<=t))?("#
+         + clock + #")(?![\w:/]|[.]\d)"#
+     nonisolated private static let timeZonePattern = #"\b(utc|gmt)([+-]\d{1,2}(?::?\d{2})?)?(?![\w:+-])|(?<=\d)(z|[+-]\d{2}:?\d{2})\b"#
+-    nonisolated private static let numberWords = [
+-        "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"
+-    ]
+-    nonisolated private static let quantity = #"(\d{1,4}(?:\.\d{1,2})?|a|an|"#
+-        + numberWords.joined(separator: "|") + ")"
+-    nonisolated private static let durationPattern = #"\b(for|in)\s+(?:(about|around)\s+)?"# + quantity
+-        + #"\s*(hours?|hrs?|minutes?|mins?)\b(?:\s*(?:and\s+)?"# + quantity
+-        + #"\s*(?:minutes?|mins?)\b)?"#
++    nonisolated private static let durationPattern = #"\b(for|in)\s+(?:(about|around)\s+)?(\d{1,4}(?:\.\d{1,2})?)\s*(hours?|hrs?|minutes?|mins?)\b(?:\s*(?:and\s+)?(\d{1,2})\s*(?:minutes?|mins?)\b)?"#
+     nonisolated private static let openTimePattern =
+         #"\b(?:after|before)\s+(?:breakfast|lunch|dinner|work|noon|midnight|\d{1,2}(?::\d{2}(?:\s*[ap]m)?|\s*[ap]m))\b"#
+     nonisolated private static let unresolvedPattern = #"\b(?:(?:next|this|last)\s+(?:week|month|year|weekend)|every\s+(?:day|week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|(?:early|late)\s+(?:morning|afternoon|evening)|(?:morning|afternoon|evening|eod|end of day|weekend))\b|\b\d{1,2}/\d{1,2}(?:[/.]\d{2,4})?\b"#
+@@ -293,16 +286,11 @@
+     }
+ 
+     nonisolated private static func durationSeconds(_ match: [String?]) -> TimeInterval? {
+-        guard let amount = match[3].flatMap(durationQuantity), amount > 0 else { return nil }
++        guard let amount = match[3].flatMap(Double.init), amount > 0 else { return nil }
+         let hours = match[4]?.hasPrefix("h") == true
+         guard hours || match[5] == nil else { return nil }
+-        let extraMinutes = match[5].flatMap(durationQuantity) ?? 0
++        let extraMinutes = match[5].flatMap(Double.init) ?? 0
+         return amount * (hours ? 3600 : 60) + extraMinutes * 60
+-    }
+-
+-    nonisolated private static func durationQuantity(_ word: String) -> Double? {
+-        if word == "a" || word == "an" { return 1 }
+-        return Double(word) ?? numberWords.firstIndex(of: word).map { Double($0 + 1) }
+     }
+ 
+     nonisolated private struct Clock: Hashable, Sendable {

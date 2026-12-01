@@ -209,6 +209,12 @@ struct ActionDetailView: View {
             }
             .buttonStyle(ZuvanoPrimaryButtonStyle())
             .disabled(true)
+        } else if DraftExecutionEligibility.requiresCheckingDestination(draft) {
+            Label("Check \(destinationName)", systemImage: "exclamationmark.circle")
+                .font(.headline)
+                .foregroundStyle(ZuvanoColors.secondaryText)
+                .frame(maxWidth: .infinity, minHeight: 54)
+                .accessibilityHint("The save may have completed before it was interrupted.")
         } else if isFailed {
             Button("Try Again", action: onRetry)
                 .buttonStyle(ZuvanoPrimaryButtonStyle())

@@ -50,9 +50,14 @@ struct ShareHandoffStore: Sendable {
                 throw ShareHandoffError.invalidPayload
             }
             let envelope = HandoffEnvelope(sourceType: SourceType.shareImage.rawValue, text: nil)
-            try writeEnvelope(envelope, token: token)
             let imageURL = imageFileURL(for: token)
             try imageData.write(to: imageURL, options: .atomic)
+            do {
+                try writeEnvelope(envelope, token: token)
+            } catch {
+                try? FileManager.default.removeItem(at: imageURL)
+                throw error
+            }
         }
 
         let openURL = handoffURL(for: token)
@@ -87,30 +92,35 @@ struct ShareHandoffStore: Sendable {
     nonisolated func pendingTokens() -> [UUID] {
         guard let files = try? FileManager.default.contentsOfDirectory(
             at: handoffDirectoryURL,
-            includingPropertiesForKeys: nil
+            includingPropertiesForKeys: [.contentModificationDateKey]
         ) else {
             return []
         }
 
-        return files.compactMap { url -> UUID? in
-            guard url.pathExtension == "json" else { return nil }
-            return UUID(uuidString: url.deletingPathExtension().lastPathComponent)
+        return files.compactMap { url -> (token: UUID, date: Date)? in
+            guard url.pathExtension == "json",
+                  let token = UUID(uuidString: url.deletingPathExtension().lastPathComponent) else { return nil }
+            let date = try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+            return (token, date ?? .distantPast)
         }
+        .sorted { $0.date < $1.date }
+        .map(\.token)
     }
 
     nonisolated func deleteStale(except exceptToken: UUID? = nil) {
         let cutoff = Date().addingTimeInterval(-AppGroupConstants.handoffMaxAge)
-        for token in pendingTokens() {
-            if token == exceptToken { continue }
-            let envelopeURL = envelopeFileURL(for: token)
-            guard let attrs = try? FileManager.default.attributesOfItem(atPath: envelopeURL.path),
-                  let modified = attrs[.modificationDate] as? Date else {
-                delete(token: token)
-                continue
-            }
-            if modified < cutoff {
-                delete(token: token)
-            }
+        guard let files = try? FileManager.default.contentsOfDirectory(
+            at: handoffDirectoryURL, includingPropertiesForKeys: [.contentModificationDateKey]
+        ) else { return }
+        for file in files where file.pathExtension == "json" || file.pathExtension == "img" {
+            guard let token = UUID(uuidString: file.deletingPathExtension().lastPathComponent),
+                  token != exceptToken,
+                  let modified = try? file.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
+                  modified < cutoff else { continue }
+            // An interrupted write may have left only the image. A fresh envelope owns its image.
+            if file.pathExtension == "img",
+               FileManager.default.fileExists(atPath: envelopeFileURL(for: token).path) { continue }
+            delete(token: token)
         }
     }
 

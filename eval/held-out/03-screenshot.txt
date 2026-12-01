@@ -1,0 +1,20 @@
+laptop|image|R~laptop+charge~thu@all|Remind me to charge my laptop tomorrow.
+piano|image|M~piano~fri@17:00|Piano lesson confirmed\nFriday at 5 PM\nRoom 32
+toll|share-image|T~toll+pay~mon@all|Please pay the bridge toll by Monday.
+hair|image|M~haircut~sat@10:00|Your haircut appointment\nSat 10:00 AM\nMaple Studio
+bus|image|-|Route 56\nWeekday buses depart at 8:05 and 8:35 AM\nHoliday service varies
+mop|share-image|R~mop~fri@all|Remind me Friday to mop the kitchen.
+rental|image|T~rental+return~sun@all|Return the rental keys by Sunday.\nUse the drop box by the entrance.
+pier|image|M~pier~thu@19:00|Me: Tomorrow works.\nAva: Let's meet at Pier 6 at 7 PM.
+declined|share-image|-|Invitation declined\nProduct showcase\nFriday, 4:30 PM
+pet|image|M~vet~2026-12-03@09:00|Vet appointment confirmed\nDecember 3, 2026 at 9 AM
+sale|image|-|Clearance ends Friday\n50% off selected items\nWhile supplies last
+turkey|share-image|C~turkey+defrost~thu@all|I'll defrost the turkey tomorrow.
+code|image|T~door+code+send~fri@all|Maya: Could you send me the door code by Friday?\nMe: Yes.
+package|image|R~package+pick~sat@all|Remind me to pick up my package Saturday.
+theatre|share-image|M~theatre~fri@20:00|Your theatre tickets\nBooked for Friday at 8 PM\nShow your QR code at entry.
+cook|image|T~oil+buy~-|Don't forget to buy cooking oil.
+track|image|-|Yesterday 6:50 PM\nMe: I submitted the tracking form.\nAna: Thanks!
+invoice2|share-image|R~invoice+scan~thu@18:00|Remind me to scan the invoice\ntomorrow at 6 PM.
+game|image|M~scrimmage~sun@16:00|You're confirmed for the scrimmage\nSunday, 4 PM\nField seven
+lecture|image|-|Architecture lecture recording\nRecorded Nov 10 at 3 PM

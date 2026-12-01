@@ -1,0 +1,24 @@
+dev-decide|text|M~cafe~fri@17:00|Friday works. Let's meet at the cafe at 5 PM.
+dev-row|text|R~paint+buy~thu@all;R~brush+wash~sat@all|Remind me to buy paint tomorrow and wash the brush Saturday.
+dev-cross|image|R~towel+pack~sat@all|Remind me to pack a towel Saturday.
+dev-longclock|text|M~table~fri@15:00~fri@16:15|Let's meet at the table Friday at 3 PM for 75 minutes.
+dev-third|text|-|Omar will call the contractor Thursday.
+dev-quoted|text|-|Was the line “remind me to call today” in his message?
+dev-neutral|text|-|It rained yesterday in my neighborhood.
+dev-pending|text|M~front+desk~?|Let's meet at the front desk Friday.
+dev-explicitnone|text|R~thermostat+adjust~-|Remind me to adjust the thermostat.
+dev-date|text|M~lift~2026-12-04@12:00|Let's meet at the lift December 4, 2026 at noon.
+dev-cancel|text|-|Let's meet in the gallery Friday at 4 PM. Cancelled.
+dev-tasks|text|T~receipts+send~fri@all|Please send the receipts by Friday.
+dev-imperative|text|T~copy+submit~thu@all|Submit the signed copy by tomorrow.
+dev-dates|text|M~audit~?|Let's meet for the audit Friday or Saturday at 4 PM.
+dev-malformed|text|M~gate~?|Let's meet at the gate tomorrow at 8:99 AM.
+dev-explicit|text|M~dora~thu@17:00|Let's meet Dora tomorrow at 5 PM.
+dev-imageclock|share-image|M~dock~thu@13:00|Let's meet at the dock tomorrow at 1 PM.
+dev-remind|text|R~nik+call~thu@all|Remind me to call Nik tomorrow.
+dev-waiting|text|-|Maybe we can meet Thursday if the results arrive.
+dev-hours|text|R~dryer+check~wed@13:00|Remind me to check the dryer in one hour.
+dev-body|shared-text|M~court~fri@11:00|Your court hearing is confirmed for Friday at 11 AM.
+dev-order|text|C~flour+order~fri@all|I'll order the flour on Friday.
+dev-correct|text|M~fig~sat@11:00|Let's meet Fig Friday at 10 AM. Actually, Saturday at 11 AM.
+dev-ambigdate|text|M~tray~?|Let's meet at the tray on 6/7 at 7 PM.

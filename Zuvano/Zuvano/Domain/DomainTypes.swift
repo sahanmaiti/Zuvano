@@ -98,11 +98,12 @@ enum ExecutionState: String, Codable, Sendable {
     case failed
 }
 
-enum DraftValidationConcern: Equatable, Sendable {
+nonisolated enum DraftValidationConcern: Equatable, Sendable {
     case ready
     case ambiguousReady
     case needsTitle
     case needsStartTime
+    case invalidEndTime
 }
 
 enum FailureReason: String, Codable, Sendable {
@@ -170,6 +171,7 @@ struct IntakeSnapshot: Identifiable, Sendable {
     nonisolated let sourceType: SourceType
     nonisolated let extractedText: String?
     nonisolated let temporaryImageRef: String?
+    nonisolated let ocrConfidence: Double?
     nonisolated let processingState: ProcessingState
     nonisolated let failedStage: PipelineStage?
     nonisolated let failureReason: FailureReason?
@@ -185,12 +187,14 @@ struct IntakeSnapshot: Identifiable, Sendable {
         failedStage: PipelineStage?,
         failureReason: FailureReason?,
         createdAt: Date,
-        updatedAt: Date
+        updatedAt: Date,
+        ocrConfidence: Double? = nil
     ) {
         self.id = id
         self.sourceType = sourceType
         self.extractedText = extractedText
         self.temporaryImageRef = temporaryImageRef
+        self.ocrConfidence = ocrConfidence
         self.processingState = processingState
         self.failedStage = failedStage
         self.failureReason = failureReason
@@ -235,6 +239,9 @@ struct Intent: Equatable, Sendable, Identifiable {
     nonisolated let confidence: ConfidenceLevel
     nonisolated let ambiguous: Bool
     nonisolated let attribution: IntentAttribution
+    nonisolated let actionTitle: String?
+    nonisolated let timingSource: String?
+    nonisolated let schedule: ActionDateTime?
 
     nonisolated init(
         id: UUID = UUID(),
@@ -243,7 +250,10 @@ struct Intent: Equatable, Sendable, Identifiable {
         entities: [IntentEntity] = [],
         confidence: ConfidenceLevel,
         ambiguous: Bool = false,
-        attribution: IntentAttribution
+        attribution: IntentAttribution,
+        actionTitle: String? = nil,
+        timingSource: String? = nil,
+        schedule: ActionDateTime? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -252,6 +262,9 @@ struct Intent: Equatable, Sendable, Identifiable {
         self.confidence = confidence
         self.ambiguous = ambiguous
         self.attribution = attribution
+        self.actionTitle = actionTitle
+        self.timingSource = timingSource
+        self.schedule = schedule
     }
 }
 
@@ -265,7 +278,7 @@ struct UnderstandingResult: Equatable, Sendable {
     }
 }
 
-struct ActionDateTime: Equatable, Sendable {
+nonisolated struct ActionDateTime: Equatable, Sendable {
     nonisolated let rawExpression: String
     nonisolated let startDate: Date?
     nonisolated let endDate: Date?

@@ -143,7 +143,7 @@
 - **Decision:** Use EventKit. `CalendarService` creates `EKEvent`s; `ReminderService` creates `EKReminder`s; both behind `ActionExecutor`. Persist `executing` before the save; persist `nativeIdentifier` after success. Launch recovery must not auto-execute `executing` without an id. Do not read existing items for duplicates. Confirm access-request APIs against the SDK. **REQUIRES SDK VALIDATION.**
 - **Alternatives:** Open the Calendar/Reminders apps with URLs (no programmatic creation); third-party.
 - **Why:** Native programmatic creation is the product's point.
-- **Consequences:** Handle permissions and failures; native id is execution-idempotency only; residual crash-window duplicate risk is accepted.
+- **Consequences:** The same interrupted draft cannot retry a write with an unknown outcome. The user checks the destination. A crash before the native write can therefore require a fresh intake after that check.
 - **Revisit when:** none expected.
 
 ## TD-15: Permission Handling: lazy, purpose-explained

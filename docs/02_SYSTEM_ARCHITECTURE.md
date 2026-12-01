@@ -163,10 +163,11 @@ protocol UnderstandingEngine {
 }
 ```
 
-- **Primary:** `FoundationModelsUnderstandingEngine`: Apple Foundation Models (iOS 26+), runtime-gated on the **installed SDK's availability API** (name not frozen here). Uses structured output if the SDK provides it, then **validates** against the Intent schema. *REQUIRES SDK VALIDATION* for availability API, structured-output/tool API, and token limits.
-- **Fallback:** `FallbackUnderstandingEngine`: deterministic, non-AI. Does **not** fabricate intent. Yields a minimal safe result, a manual-entry scaffold, or zero intents, marked low confidence.
-- **Selection:** orchestrator: if primary unavailable or throws → fallback. If fallback cannot produce a safe result → Intake `failed`, `failedStage = understanding`. Retry understanding, not OCR.
-- AI output is **never executed**. It is not even drafted until the user-actionable filter runs.
+The production engine recognizes short scheduling exchanges that contain an invitation or availability question, an affirmative reply and a specific time proposal. The resulting event remains tentative until the time is accepted in the conversation, and native creation still requires user confirmation. The selector also tries to account for the entire input as simple, explicit requests. When that succeeds, the offline engine supplies the intents. Additional speakers, unconsumed clauses, qualifications and corrections send the document through contextual analysis.
+
+Foundation Models extracts typed candidates on device. The engine checks each title and entity against its candidate’s source span. A separate local model session evaluates reader ownership and current status in the surrounding source. Its response identifies each proposal by ID and quotes supporting evidence. An absent, conflicting or unsupported decision cannot authorize a draft. Both engines recognize explicitly labeled reference blocks before analysis.
+
+If contextual inference is unavailable or fails, the app tries the offline parser. Cancellation propagates. An empty interpretation is a valid result. The user-actionable filter, normalization, validation and review still precede explicit confirmation and native execution.
 
 ## 11. Intent Extraction Layer
 

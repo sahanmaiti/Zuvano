@@ -1,0 +1,20 @@
+iso|text|M~noel~fri@10:00|Let's meet Noel on 2026-11-27T15:30+05:30.
+duration|text|M~arena~sat@12:00~sat@13:30|Let's meet at Arena Hall Saturday at noon for 1 hour 30 minutes.
+after45|text|R~oven+turn~wed@12:45|Remind me to turn off the oven in 45 minutes.
+offset|text|M~carla~fri@13:00|Let's meet Carla Friday at 8 AM UTC-05:00.
+dayafter|text|R~beans+soak~fri@all|Remind me to soak the beans the day after tomorrow.
+allday|text|M~workshop~mon@all|Please add an all-day workshop on Monday.
+midnight|text|R~subscription+cancel~fri@00:00|Remind me to cancel the subscription Friday at midnight.
+summer|text|M~dario~2027-03-28@14:00|Let's meet Dario on 28 March 2027 at 14:00 UTC.
+arithmetic|text|M~training~thu@19:00~thu@20:15|Let's meet for training tomorrow at 7 PM for 75 minutes.
+scope|text|M~pat~sat@11:00~sat@12:00|Let's meet Pat Saturday from 11 AM to noon.
+summerdst|text|M~warehouse~2026-12-11@08:05|Let's meet at the warehouse December 11, 2026 at 08:05.
+minutes|text|R~water+check~wed@13:15|Remind me to check the water in 1 hour 15 minutes.
+leap|text|M~hugo~?|Let's meet Hugo on February 29, 2027 at 7 PM.
+badclock|text|M~trial~?|Let's meet for the trial Friday at 12:99 PM.
+range|text|M~casey~thu@14:00~thu@15:30|Let's meet Casey tomorrow from 2 to 3:30 PM.
+nightshift|text|M~night+shift~?|My night shift is scheduled Friday from 10 PM to 2 AM.
+weekheader|text|M~robin~2026-12-08@14:00|Let's meet Robin Tuesday, December 8 at 2 PM.
+dot|text|M~ivy~fri@14:00|Let's meet Ivy Friday at 2 p.m.
+shortyear|text|T~recycling+schedule~2026-12-13@all|Don't forget to schedule recycling for 13/12/2026.
+zone|text|M~mai~sat@10:30|Let's meet Mai Saturday at 4 PM GMT+05:30.

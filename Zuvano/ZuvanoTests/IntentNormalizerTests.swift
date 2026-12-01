@@ -19,7 +19,7 @@ struct IntentNormalizerTests {
         return calendar.date(from: components)!
     }
 
-    @Test func resolvesWeekday() {
+    @Test func weekdayWithoutClockRequiresReviewForAnEvent() {
         let intent = Intent(
             kind: .meeting,
             sourcePhrase: "Let's meet Friday.",
@@ -29,10 +29,8 @@ struct IntentNormalizerTests {
         )
 
         let normalized = IntentNormalizer.normalize([intent], referenceDate: referenceDate, calendar: calendar)
-
-        #expect(normalized.count == 1)
-        let dateEntity = normalized[0].entities.first { $0.kind == .dateTime }
-        #expect(dateEntity?.normalizedValue != nil)
+        #expect(normalized.first?.schedule?.startDate == nil)
+        #expect(normalized.first?.entities.first?.rawExpression == "Friday")
     }
 
     @Test func resolvesAmbiguousTime() {
@@ -163,7 +161,7 @@ struct IntentNormalizerTests {
     @Test func explicitMeridiemStaysUnambiguous() {
         let intent = Intent(
             kind: .meeting,
-            sourcePhrase: "Let's meet at 7 pm.",
+            sourcePhrase: "Let's meet Friday at 7 pm.",
             entities: [IntentEntity(kind: .dateTime, rawExpression: "at 7 pm")],
             confidence: .high,
             attribution: .userAction
@@ -194,7 +192,7 @@ struct IntentNormalizerTests {
 
     private func normalizedDate(rawExpression: String) -> Date {
         let intent = Intent(
-            kind: .meeting,
+            kind: .reminder,
             sourcePhrase: rawExpression,
             entities: [IntentEntity(kind: .dateTime, rawExpression: rawExpression)],
             confidence: .high,

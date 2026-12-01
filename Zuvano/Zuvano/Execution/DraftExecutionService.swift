@@ -37,7 +37,7 @@ final class DraftExecutionService {
                     }
                 } catch {
                     let nsError = error as NSError
-                    logger.error("Calendar access request threw: domain=\(nsError.domain, privacy: .public) code=\(nsError.code) userInfo=\(String(describing: nsError.userInfo), privacy: .private)")
+                    logger.error("Calendar access request threw: domain=\(nsError.domain, privacy: .public) code=\(nsError.code)")
                     denied.insert(.calendar)
                 }
             }
@@ -53,7 +53,7 @@ final class DraftExecutionService {
                     }
                 } catch {
                     let nsError = error as NSError
-                    logger.error("Reminders access request threw: domain=\(nsError.domain, privacy: .public) code=\(nsError.code) userInfo=\(String(describing: nsError.userInfo), privacy: .private)")
+                    logger.error("Reminders access request threw: domain=\(nsError.domain, privacy: .public) code=\(nsError.code)")
                     denied.insert(.reminders)
                 }
             }
@@ -82,7 +82,7 @@ final class DraftExecutionService {
         guard isRunnableExecutionState(draft) else {
             throw ExecutionFailure.invalidDraft
         }
-        guard passesExecutionValidation(draft) else {
+        guard DraftValidator.hasRequiredFields(draft) else {
             throw ExecutionFailure.invalidDraft
         }
 
@@ -129,6 +129,8 @@ final class DraftExecutionService {
                 return .calendarSaveFailed
             case .reminderSaveFailed:
                 return .reminderSaveFailed
+            case .saveOutcomeUnknown:
+                return .interrupted
             case .invalidDraft, .alreadyInFlight:
                 return nil
             }
@@ -145,20 +147,12 @@ final class DraftExecutionService {
 
     /// Coordinator may persist `.executing` before calling `execute`; UI eligibility still treats `.executing` as non-runnable.
     private func isRunnableExecutionState(_ draft: ActionDraftSnapshot) -> Bool {
-        guard draft.confirmationState == .confirmed, draft.nativeIdentifier == nil else { return false }
+        guard draft.confirmationState == .confirmed, draft.nativeIdentifier == nil,
+              !DraftExecutionEligibility.requiresCheckingDestination(draft) else { return false }
         switch draft.executionState {
         case .notStarted, .failed, .executing:
             return true
         case .executed:
-            return false
-        }
-    }
-
-    private func passesExecutionValidation(_ draft: ActionDraftSnapshot) -> Bool {
-        switch DraftValidator.validationConcern(for: draft) {
-        case .ready, .ambiguousReady:
-            return true
-        case .needsTitle, .needsStartTime:
             return false
         }
     }
@@ -210,7 +204,7 @@ final class DraftExecutionService {
                     return identifier
                 } catch {
                     let nsError = error as NSError
-                    logger.error("saveCalendar failed (entityType=\(entityType == .event ? "event" : "reminder", privacy: .public), sourceIdentifier=\(sourceIdentifier, privacy: .private)): domain=\(nsError.domain, privacy: .public) code=\(nsError.code) userInfo=\(String(describing: nsError.userInfo), privacy: .private)")
+                    logger.error("saveCalendar failed (entityType=\(entityType == .event ? "event" : "reminder", privacy: .public), sourceIdentifier=\(sourceIdentifier, privacy: .private)): domain=\(nsError.domain, privacy: .public) code=\(nsError.code)")
                 }
             }
             logNoWritableContainer(entityType: entityType, environment: environment)
@@ -231,19 +225,26 @@ final class DraftExecutionService {
         logger.error("""
         No writable container (entityType=\(entityType == .event ? "event" : "reminder", privacy: .public), authStatus=\(authStatus), sources=\(environment.sources.count), calendars=\(environment.calendars.count), defaultExists=\(environment.defaultCalendarIdentifier != nil))
         """)
-        for calendar in environment.calendars {
-            logger.error("Candidate calendar title=\(calendar.title, privacy: .private) id=\(calendar.calendarIdentifier, privacy: .private) sourceType=\(calendar.sourceTypeRawValue) sourceId=\(calendar.sourceIdentifier, privacy: .private) writable=\(calendar.allowsContentModifications)")
-        }
     }
 
     private func createCalendarEvent(from draft: ActionDraftSnapshot) async throws -> ExecutionResult {
-        guard let startDate = draft.when?.startDate else {
+        guard let when = draft.when, let proposedStart = when.startDate else {
             throw ExecutionFailure.invalidDraft
         }
-
+        let calendar = Calendar.current
+        let startDate = when.allDay ? calendar.startOfDay(for: proposedStart) : proposedStart
+        let endDate: Date
+        if when.allDay {
+            let proposedEnd = when.endDate.map { calendar.startOfDay(for: $0) }
+            guard let dayAfterStart = calendar.date(byAdding: .day, value: 1, to: startDate) else {
+                throw ExecutionFailure.invalidDraft
+            }
+            endDate = max(dayAfterStart, proposedEnd ?? dayAfterStart)
+        } else {
+            endDate = when.endDate ?? startDate.addingTimeInterval(Self.defaultEventDuration)
+        }
         let calendarIdentifier = try await resolvedCalendar(for: .event, draftID: draft.id)
         let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        let endDate = draft.when?.endDate ?? startDate.addingTimeInterval(Self.defaultEventDuration)
 
         var location: String?
         if let raw = draft.location?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
@@ -259,20 +260,24 @@ final class DraftExecutionService {
         }
         let notes = noteParts.isEmpty ? nil : noteParts.joined(separator: "\n")
 
+        try Task.checkCancellation()
         do {
             let identifier = try await store.saveEvent(
                 title: title,
                 startDate: startDate,
                 endDate: endDate,
-                isAllDay: draft.when?.allDay ?? false,
+                isAllDay: when.allDay,
                 location: location,
                 notes: notes,
                 calendarIdentifier: calendarIdentifier
             )
+            guard !identifier.isEmpty else { throw ExecutionFailure.saveOutcomeUnknown }
             return ExecutionResult(nativeIdentifier: identifier)
+        } catch ExecutionFailure.saveOutcomeUnknown {
+            throw ExecutionFailure.saveOutcomeUnknown
         } catch {
             let nsError = error as NSError
-            logger.error("Calendar save failed. domain=\(nsError.domain, privacy: .public) code=\(nsError.code) userInfo=\(String(describing: nsError.userInfo), privacy: .private)")
+            logger.error("Calendar save failed. domain=\(nsError.domain, privacy: .public) code=\(nsError.code)")
             throw ExecutionFailure.calendarSaveFailed
         }
     }
@@ -281,12 +286,16 @@ final class DraftExecutionService {
         let calendarIdentifier = try await resolvedCalendar(for: .reminder, draftID: draft.id)
         let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        var dueDateComponents: DateComponents?
-        if let startDate = draft.when?.startDate {
-            dueDateComponents = Calendar.current.dateComponents(
-                [.year, .month, .day, .hour, .minute],
-                from: startDate
-            )
+        let dueDateComponents = draft.when.flatMap { when -> DateComponents? in
+            guard let date = when.startDate else { return nil }
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = .current
+            let fields: Set<Calendar.Component> = when.allDay
+                ? [.year, .month, .day] : [.year, .month, .day, .hour, .minute, .second]
+            var components = calendar.dateComponents(fields, from: date)
+            components.calendar = calendar
+            if !when.allDay { components.timeZone = calendar.timeZone }
+            return components
         }
 
         var noteParts: [String] = []
@@ -298,6 +307,7 @@ final class DraftExecutionService {
         }
         let notes = noteParts.isEmpty ? nil : noteParts.joined(separator: "\n")
 
+        try Task.checkCancellation()
         do {
             let identifier = try await store.saveReminder(
                 title: title,
@@ -305,10 +315,13 @@ final class DraftExecutionService {
                 notes: notes,
                 calendarIdentifier: calendarIdentifier
             )
+            guard !identifier.isEmpty else { throw ExecutionFailure.saveOutcomeUnknown }
             return ExecutionResult(nativeIdentifier: identifier)
+        } catch ExecutionFailure.saveOutcomeUnknown {
+            throw ExecutionFailure.saveOutcomeUnknown
         } catch {
             let nsError = error as NSError
-            logger.error("Reminder save failed. domain=\(nsError.domain, privacy: .public) code=\(nsError.code) userInfo=\(String(describing: nsError.userInfo), privacy: .private)")
+            logger.error("Reminder save failed. domain=\(nsError.domain, privacy: .public) code=\(nsError.code)")
             throw ExecutionFailure.reminderSaveFailed
         }
     }

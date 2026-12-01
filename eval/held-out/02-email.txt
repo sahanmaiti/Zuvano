@@ -1,0 +1,20 @@
+annual|shared-text|M~review~fri@14:00~fri@14:45|Subject: Annual review confirmed\nYour annual review is Friday, 2:00 to 2:45 PM, in Elm 203.
+invoice|shared-text|T~invoice+pay~mon@all|To: me\nPlease pay the attached invoice by Monday. If you paid already, disregard this message.
+policy|text|-|Subject: Updated travel policy\nExpense caps changed on October 1. The policy is available on the intranet. No response is required.
+site|shared-text|M~site+walk~thu@09:30|Your site walk is confirmed tomorrow at 9:30 AM. Meet at the east entrance.
+address|text|T~address+verify~fri@all|From: Registrar\nPlease verify your mailing address by Friday.
+festival|shared-text|-|Subject: Film festival program\nThe public screenings begin Friday at 6 PM. Browse the program for details.
+portfolio|text|T~portfolio+submit~fri@all|Thank you for your application. Please submit your portfolio by Friday.
+hearing|shared-text|M~hearing~2026-12-08@13:15|Your permit hearing is confirmed for December 8, 2026 at 1:15 PM in Room 4.
+drain|text|R~drain+clean~-|Note to self, forwarded from work email: Remind me to clean the drain when I get home.
+webinar|shared-text|M~webinar~sat@15:00|Registration confirmed. Your accessibility webinar begins Saturday at 3 PM.
+packet|text|T~packet+sign~thu@all|Hi Jo, please sign the onboarding packet by tomorrow. I will submit the background form.
+resend|shared-text|-|For your records, the vendor resent last month's receipt. The charge is settled.
+certification|text|T~certificate+upload~sun@all|Your renewal is incomplete. Upload your safety certificate by Sunday.
+dialin|shared-text|M~triage~thu@14:30~thu@15:00|Calendar invite: Incident triage tomorrow from 14:30 to 15:00 UTC. Status: accepted.
+holiday|text|-|Subject: Office closed\nThe office is closed Thursday. Normal hours resume Friday.
+roof|shared-text|M~roof+inspection~sat@08:00|Your roof inspection appointment is confirmed for Saturday at 8 AM.
+receipt|text|T~receipt+email~thu@all|Please email the taxi receipt by tomorrow so I can close the expense report.
+reference|shared-text|T~reference+provide~tue@all|Please provide one reference by Tuesday. We've already received your transcript.
+parent|text|M~parent+conference~wed@17:00|Confirmation: Your parent conference is today at 5 PM. Use the front entrance.
+newsletter|shared-text|-|Monthly newsletter: The library hosted a workshop last Friday. New books will arrive soon.

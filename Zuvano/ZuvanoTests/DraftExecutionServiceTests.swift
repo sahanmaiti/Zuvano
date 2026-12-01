@@ -16,6 +16,8 @@ final class MockEventKitExecutionStore: EventKitExecutionStore {
     private(set) var createCalendarCallCount = 0
     private(set) var saveEventCallCount = 0
     private(set) var saveReminderCallCount = 0
+    private(set) var savedEvent: (start: Date, end: Date, allDay: Bool)?
+    private(set) var savedReminderDue: DateComponents?
     private(set) var reconnectCount = 0
     private(set) var maxConcurrentSaves = 0
     private var inFlightSaves = 0
@@ -61,6 +63,7 @@ final class MockEventKitExecutionStore: EventKitExecutionStore {
         ]
     )
 
+    var omitSavedIdentifier = false
     var saveEventError: Error?
     var saveReminderError: Error?
     var createCalendarError: Error?
@@ -132,13 +135,14 @@ final class MockEventKitExecutionStore: EventKitExecutionStore {
         beginSave()
         defer { endSave() }
         saveEventCallCount += 1
+        savedEvent = (startDate, endDate, isAllDay)
         if saveEventDelayNanoseconds > 0 {
             try await Task.sleep(nanoseconds: saveEventDelayNanoseconds)
         }
         if let saveEventError {
             throw saveEventError
         }
-        return "event-\(calendarIdentifier)"
+        return omitSavedIdentifier ? "" : "event-\(calendarIdentifier)"
     }
 
     func saveReminder(
@@ -150,10 +154,11 @@ final class MockEventKitExecutionStore: EventKitExecutionStore {
         beginSave()
         defer { endSave() }
         saveReminderCallCount += 1
+        savedReminderDue = dueDateComponents
         if let saveReminderError {
             throw saveReminderError
         }
-        return "reminder-\(calendarIdentifier)"
+        return omitSavedIdentifier ? "" : "reminder-\(calendarIdentifier)"
     }
 
     private func beginSave() {
@@ -186,6 +191,81 @@ struct DraftExecutionServiceTests {
             confirmationState: confirmationState,
             executionState: executionState
         )
+    }
+
+    @Test @MainActor func dateOnlyReminderOmitsClockComponents() async throws {
+        let mock = MockEventKitExecutionStore()
+        let service = DraftExecutionService(store: mock)
+        let day = Calendar.current.startOfDay(for: .now)
+        let draft = scheduledDraft(.reminder, start: day, allDay: true)
+        _ = try await service.execute(draft)
+        let due = try #require(mock.savedReminderDue)
+        #expect(due.year == Calendar.current.component(.year, from: day))
+        #expect(due.hour == nil)
+        #expect(due.minute == nil)
+        #expect(due.timeZone == nil)
+    }
+
+    @Test @MainActor func timedReminderPreservesItsInstant() async throws {
+        let mock = MockEventKitExecutionStore()
+        let service = DraftExecutionService(store: mock)
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        _ = try await service.execute(scheduledDraft(.reminder, start: start))
+        #expect(mock.savedReminderDue?.date == start)
+    }
+
+    @Test @MainActor func allDayEventUsesAnExclusiveNextDayEnd() async throws {
+        let mock = MockEventKitExecutionStore()
+        let service = DraftExecutionService(store: mock)
+        let start = Calendar.current.startOfDay(for: .now)
+        _ = try await service.execute(scheduledDraft(.calendarEvent, start: start, allDay: true))
+        let event = try #require(mock.savedEvent)
+        #expect(event.start == start)
+        #expect(event.end == Calendar.current.date(byAdding: .day, value: 1, to: start))
+        #expect(event.allDay)
+    }
+
+    @Test @MainActor func invalidEventEndFailsBeforeNativeSave() async {
+        let mock = MockEventKitExecutionStore()
+        let service = DraftExecutionService(store: mock)
+        let start = Date.now
+        let draft = scheduledDraft(.calendarEvent, start: start, end: start.addingTimeInterval(-60))
+        #expect(DraftValidator.validationConcern(for: draft) == .invalidEndTime)
+        #expect(!DraftExecutionEligibility.canExecute(draft))
+        await #expect(throws: ExecutionFailure.invalidDraft) {
+            try await service.execute(draft)
+        }
+        #expect(mock.saveEventCallCount == 0)
+    }
+
+    private func scheduledDraft(
+        _ kind: ActionKind, start: Date, end: Date? = nil, allDay: Bool = false
+    ) -> ActionDraftSnapshot {
+        ActionDraftSnapshot(
+            intakeID: UUID(), intentKind: kind == .calendarEvent ? .meeting : .reminder,
+            actionKind: kind, title: "Project planning", sourcePhrase: "Project planning",
+            when: ActionDateTime(rawExpression: "Friday", startDate: start, endDate: end, allDay: allDay),
+            confidence: .high, confirmationState: .confirmed
+        )
+    }
+
+    @MainActor @Test(arguments: [ActionKind.calendarEvent, .reminder])
+    func emptyNativeIdentifierIsAnUnknownSave(kind: ActionKind) async {
+        let mock = MockEventKitExecutionStore()
+        mock.omitSavedIdentifier = true
+        let service = DraftExecutionService(store: mock)
+        let draft = sampleDraft(actionKind: kind)
+        await #expect(throws: ExecutionFailure.saveOutcomeUnknown) {
+            try await service.execute(draft)
+        }
+        let failure = service.persistableFailureReason(for: ExecutionFailure.saveOutcomeUnknown, actionKind: kind)
+        #expect(failure == .interrupted)
+        let interrupted = draft.updating(executionState: .failed, executionError: .some(failure))
+        #expect(!DraftExecutionEligibility.canRetry(interrupted))
+        await #expect(throws: ExecutionFailure.invalidDraft) {
+            try await service.execute(interrupted)
+        }
+        #expect(mock.saveEventCallCount + mock.saveReminderCallCount == 1)
     }
 
     @Test @MainActor func permissionDeniedMapsToPermissionDenied() async {

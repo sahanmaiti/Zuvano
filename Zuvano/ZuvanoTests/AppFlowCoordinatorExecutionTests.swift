@@ -14,7 +14,7 @@ struct AppFlowCoordinatorExecutionTests {
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let store = ActionStore(modelContainer: container)
-        let pipeline = IntakePipeline(store: store)
+        let pipeline = IntakePipeline(store: store, understandingEngine: FallbackUnderstandingEngine())
         let coordinator = AppFlowCoordinator(
             pipeline: pipeline,
             store: store,
@@ -177,7 +177,7 @@ struct AppFlowCoordinatorExecutionTests {
                 configurations: ModelConfiguration(isStoredInMemoryOnly: true)
             )
         )
-        let pipeline = IntakePipeline(store: store)
+        let pipeline = IntakePipeline(store: store, understandingEngine: FallbackUnderstandingEngine())
 
         let intake = try await store.createIntake(sourceType: .text, imageData: nil)
         _ = try await store.updateIntake(id: intake.id, processingState: .readyForReview)
@@ -193,6 +193,45 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(recovered[0].executionState == .failed)
         #expect(recovered[0].executionError == .interrupted)
         #expect(recovered[0].nativeIdentifier == nil)
+    }
+
+    @Test(arguments: [ActionKind.calendarEvent, .reminder])
+    func restartAfterNativeCommitDoesNotCreateAgain(kind: ActionKind) async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+
+        func openStore() throws -> ActionStore {
+            let configuration = ModelConfiguration(url: directory.appendingPathComponent("recovery.store"))
+            let container = try ModelContainer(for: IntakeRecord.self, ActionDraftRecord.self, configurations: configuration)
+            return ActionStore(modelContainer: container)
+        }
+
+        let eventKit = MockEventKitExecutionStore()
+        let firstProcess = try openStore()
+        let intake = try await firstProcess.createIntake(sourceType: .text, imageData: nil)
+        _ = try await firstProcess.updateIntake(id: intake.id, processingState: .readyForReview)
+        let draft = sampleDraft(
+            intakeID: intake.id, actionKind: kind, confirmationState: .confirmed, executionState: .executing
+        )
+        _ = try await firstProcess.replaceDrafts(for: intake.id, drafts: [draft])
+        _ = try await DraftExecutionService(store: eventKit).execute(draft)
+        // Leave the stored draft at .executing, as after a kill before the identifier write.
+
+        let restartedStore = try openStore()
+        let coordinator = AppFlowCoordinator(
+            pipeline: IntakePipeline(store: restartedStore), store: restartedStore,
+            executionService: DraftExecutionService(store: eventKit),
+            handoffStore: ShareHandoffStore(handoffDirectoryURL: directory.appendingPathComponent("handoff"))
+        )
+        await coordinator.recoverOnLaunch()
+        try #require(coordinator.drafts.count == 1)
+        #expect(coordinator.drafts[0].executionState == .failed)
+        #expect(coordinator.drafts[0].executionError == .interrupted)
+        #expect(coordinator.canFinishReview)
+        await coordinator.retryExecution(id: draft.id)
+        await coordinator.retryExecution(id: draft.id)
+        #expect(eventKit.saveEventCallCount + eventKit.saveReminderCallCount == 1)
     }
 
     @Test @MainActor func discardDuringProcessingIgnoresLateOutcome() async throws {
@@ -260,7 +299,7 @@ struct AppFlowCoordinatorExecutionTests {
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         let store = ActionStore(modelContainer: container)
-        let pipeline = IntakePipeline(store: store)
+        let pipeline = IntakePipeline(store: store, understandingEngine: FallbackUnderstandingEngine())
 
         let previous = try await store.createIntake(sourceType: .text, imageData: nil)
         _ = try await store.updateIntake(
@@ -334,7 +373,7 @@ struct AppFlowCoordinatorExecutionTests {
         let store = ActionStore(modelContainer: container)
         await store.setImageStoreDirectory(imageDirectory)
 
-        let pipeline = IntakePipeline(store: store)
+        let pipeline = IntakePipeline(store: store, understandingEngine: FallbackUnderstandingEngine())
         let coordinator = makeCoordinatorWithPipeline(
             pipeline: pipeline,
             store: store,

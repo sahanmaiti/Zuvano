@@ -1,0 +1,20 @@
+nohour|text|M~sam~?|Let's meet with Sam on Friday.
+confused|text|M~sara~?|Let's meet Sara Friday or Saturday at 5 PM. We still need to pick a day.
+unspecified|text|R~sink+fix~-|Remind me to fix the sink.
+week|text|M~nora~?|Let's meet with Nora next week at 10 AM.
+eod|text|T~notes+send~?|Please send the meeting notes by EOD tomorrow.
+later|text|R~dishes~?|Remind me to do the dishes tomorrow after lunch.
+window|text|M~bridge~?|Let's meet at the bridge Friday after 3 PM.
+depends|text|-|If the insurance check arrives, I might book a flight.
+numeric|text|M~practice~?|Practice session booked for 3/4 at 7 PM.
+alternates|text|R~milk+buy~thu@all|Remind me to buy oat milk or almond milk tomorrow.
+dstname|text|M~design~?|Let's meet for a design handoff tomorrow at 9 AM IST.
+missingdate|text|M~lou~?|Let's meet Lou at 9 AM.
+approx|text|M~kay~fri@19:00|Let's meet Kay Friday around 7.
+night|text|R~bins+put~?|Remind me to put the bins out in the evening.
+laterdate|text|M~kiosk~?|Let's meet at the kiosk sometime this weekend.
+remindy|text|R~landlord+call~?|Remind me to call the landlord next week.
+vague|text|M~van~?|Let's meet at the van tomorrow morning.
+invaliddue|text|R~sunblock+pack~?|Remind me to pack sunblock February 30, 2027.
+yearless|text|R~insurance+renew~2026-12-01@all|Remind me to renew insurance on December 1.
+future|text|M~zoya~wed@19:00|Let's meet Zoya at 7 PM.

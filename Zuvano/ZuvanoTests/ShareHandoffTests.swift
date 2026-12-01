@@ -35,6 +35,25 @@ import Testing
         #expect(store.pendingTokens().isEmpty)
     }
 
+    @Test func pendingTokensAreOldestFirstAndStaleOrphanImagesAreRemoved() throws {
+        let files = FileManager.default
+        let directory = files.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        defer { try? files.removeItem(at: directory) }
+        let store = ShareHandoffStore(handoffDirectoryURL: directory)
+        let newer = try store.write(source: .sharedText("Check the estimate")).token
+        let older = try store.write(source: .sharedText("Call the venue")).token
+        let olderManifest = directory.appendingPathComponent("\(older.uuidString).json")
+        try files.setAttributes([.modificationDate: Date.now.addingTimeInterval(-60)], ofItemAtPath: olderManifest.path)
+        let orphan = directory.appendingPathComponent("\(UUID().uuidString).img")
+        try Data([1]).write(to: orphan)
+        try files.setAttributes([.modificationDate: Date.distantPast], ofItemAtPath: orphan.path)
+
+        #expect(store.pendingTokens() == [older, newer])
+        store.deleteStale()
+        #expect(!files.fileExists(atPath: orphan.path))
+        #expect(store.pendingTokens() == [older, newer])
+    }
+
     @Test func parsesHandoffURL() {
         let token = UUID()
         let url = URL(string: "zuvano://handoff/\(token.uuidString)")!

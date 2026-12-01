@@ -1,0 +1,20 @@
+quote|text|-|Did Lena write “remind me to buy milk” as her example?
+thirdperson|text|-|Sam will send his deck tomorrow. Anita will bring tea.
+previous|text|-|I met Ellie last Friday and already filed the notes.
+conditional|text|-|Maybe we can meet Friday when the paperwork is ready.
+question|text|-|When is the next bus to Midtown?
+display|image|-|18:00\nFriday\n20°C\nPartly cloudy
+manual|shared-text|-|To set a demo reminder, enter “Remind me to deposit cash tomorrow” in the example box.
+recipe|text|-|Serves 4. Bake at 180°C for 20 minutes. Cool before serving.
+negated|text|-|I will not schedule the venue meeting.
+resolved|text|-|Please stop asking me to send the receipts. I already emailed them.
+archived|shared-text|-|Forwarded message from 2024: Your appointment was Thursday at 9 AM. This is a record copy.
+ad|image|-|Yoga classes Saturday at 11 AM\nTickets available now
+portfolio2|text|-|Sam: Remind me tomorrow to send my portfolio. Me: I won't be online.
+name|text|-|Arjun, Studio 2, Friday, 1:00 PM.
+poll|text|-|Would Friday or Saturday be better for the team? Poll closes in three days.
+transfer|text|-|FYI, the deposit was processed this morning.
+calendarnews|shared-text|-|The Council meets Mondays at 6 PM. Public meetings can be watched online.
+memory|text|-|Remember when we went to the lake last spring?
+maybe|text|-|I might send my manuscript around 7 if I get home in time.
+fact|text|-|Tomorrow is a public holiday in several cities.

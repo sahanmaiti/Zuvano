@@ -222,7 +222,7 @@
 - **Processing:**
   - Pipeline fail: set `failed` + `failedStage` + `failureReason`; preserve `extractedText` if it exists; preserve temp image only if extraction has not succeeded.
   - Retry: re-enter **that** stage (F2/F3/F5 or per-draft F10/F11). Never restart import/OCR if `extractedText` exists.
-  - Launch recovery for drafts: `executing` + `nativeIdentifier` → `executed` (no EventKit). `executing` + no id → `failed` + `interrupted`; **do not** call EventKit until explicit retry.
+  - Launch recovery for drafts: `executing` + `nativeIdentifier` → `executed` (no EventKit). `executing` + no id → `failed` + `interrupted`. The draft directs the user to check the destination and cannot retry the save.
   - Discard/cancel: `discarded`, then purge temp image, handoff files, and extracted text per [Data Model §9.1](./03_DATA_MODEL.md).
 - **Outputs:** recoverable state or purged intake.
 - **State changes:** as above. `interrupted` is a `FailureReason`, not a `ProcessingState`.

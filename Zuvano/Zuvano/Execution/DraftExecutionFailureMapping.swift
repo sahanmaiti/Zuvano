@@ -24,7 +24,7 @@ enum DraftExecutionFailureMapping {
                 return .reminderSaveFailed
             case .invalidDraft:
                 return genericFailure(for: actionKind)
-            case .alreadyInFlight:
+            case .alreadyInFlight, .saveOutcomeUnknown:
                 return .interrupted
             }
         }
