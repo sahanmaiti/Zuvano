@@ -36,25 +36,26 @@ enum GenerableEntityKind: String {
 
 @Generable
 struct GenerableIntentEntity {
-    @Guide(description: "Entity kind: dateTime, location, or person")
     var kind: GenerableEntityKind
 
-    @Guide(description: "Original wording from the conversation")
+    @Guide(description: "Exact wording from the source span")
     var rawExpression: String
 
-    @Guide(description: "Whether the entity value is ambiguous, such as around 7")
+    @Guide(description: "Whether this detail is uncertain")
     var ambiguous: Bool
 }
 
 @Generable
 struct GenerableIntentCandidate {
-    @Guide(description: "Intent kind: task, reminder, meeting, followUp, or commitment")
     var kind: GenerableIntentKind
 
-    @Guide(description: "Exact phrase from the conversation this came from")
+    @Guide(description: "Contiguous verbatim source span for this action")
     var sourcePhrase: String
 
-    @Guide(description: "Who the statement applies to and whether it is a user action")
+    @Guide(description: "Short verbatim task or event title from the span, if present")
+    var actionTitle: String?
+
+    @Guide(description: "Who should act")
     var attribution: GenerableAttribution
 
     @Guide(description: "Confidence in this interpretation")
@@ -69,6 +70,29 @@ struct GenerableIntentCandidate {
 
 @Generable
 struct GenerableIntentExtraction {
-    @Guide(description: "Candidate intents extracted from the conversation")
+    @Guide(description: "Distinct actions in source order")
     var intents: [GenerableIntentCandidate]
+}
+
+@Generable
+enum ActionAssessment: String {
+    case actionable
+    case notActionable
+    case uncertain
+}
+
+@Generable
+struct AssessedAction {
+    @Guide(description: "Integer ID supplied with this candidate")
+    var id: Int
+    @Guide(description: "Verbatim words from the source that show who is acting and whether the action is still live")
+    var evidence: String
+    @Guide(description: "Whether the reader is currently expected to do or attend this action")
+    var assessment: ActionAssessment
+}
+
+@Generable
+struct ActionAssessments {
+    @Guide(description: "Assess each candidate once")
+    var actions: [AssessedAction]
 }

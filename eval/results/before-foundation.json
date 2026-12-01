@@ -1,0 +1,940 @@
+{
+  "engine": "foundationModels",
+  "observedRows": 264,
+  "expectedPrimary": 200,
+  "missingPrimary": [],
+  "counts": {
+    "cases": 200,
+    "gold": 167,
+    "casesExact": 132,
+    "actionableCases": 146,
+    "nonactionableCases": 54,
+    "intentGateCorrect": 151,
+    "candidates": 218,
+    "candidateMatches": 161,
+    "candidateExactType": 144,
+    "drafts": 213,
+    "extractionMatches": 160,
+    "typedMatches": 157,
+    "temporalMatches": 147,
+    "falsePositives": 56,
+    "falseNegatives": 10,
+    "createEnabledFalsePositives": 55,
+    "spuriousOnNegativeCases": 49,
+    "negativeWithDrafts": 45,
+    "unsupportedTiming": 1,
+    "ungroundedDrafts": 0,
+    "duplicateDrafts": 0,
+    "incorrectKind": 3,
+    "temporalErrors": 10,
+    "unexpectedErrors": 1,
+    "expectedBlankErrors": 1,
+    "invalidReviewState": 0,
+    "nativeEngineCases": 198
+  },
+  "exactCasePct": 66.0,
+  "intentGatePct": 75.5,
+  "intentCategoryPct": 89.44,
+  "actionPrecisionPct": 73.71,
+  "actionRecallPct": 94.01,
+  "conditionalTemporalPct": 93.63,
+  "overallTemporalPct": 88.02,
+  "byGroup": {
+    "01-conversation": {
+      "counts": {
+        "cases": 20,
+        "gold": 20,
+        "casesExact": 18,
+        "actionableCases": 20,
+        "nonactionableCases": 0,
+        "intentGateCorrect": 19,
+        "candidates": 20,
+        "candidateMatches": 19,
+        "candidateExactType": 16,
+        "drafts": 20,
+        "extractionMatches": 19,
+        "typedMatches": 19,
+        "temporalMatches": 19,
+        "falsePositives": 1,
+        "falseNegatives": 1,
+        "createEnabledFalsePositives": 1,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 90.0,
+      "intentGatePct": 95.0,
+      "intentCategoryPct": 84.21,
+      "actionPrecisionPct": 95.0,
+      "actionRecallPct": 95.0,
+      "conditionalTemporalPct": 100.0,
+      "overallTemporalPct": 95.0
+    },
+    "02-email": {
+      "counts": {
+        "cases": 20,
+        "gold": 15,
+        "casesExact": 16,
+        "actionableCases": 15,
+        "nonactionableCases": 5,
+        "intentGateCorrect": 16,
+        "candidates": 19,
+        "candidateMatches": 15,
+        "candidateExactType": 15,
+        "drafts": 19,
+        "extractionMatches": 15,
+        "typedMatches": 15,
+        "temporalMatches": 15,
+        "falsePositives": 4,
+        "falseNegatives": 0,
+        "createEnabledFalsePositives": 4,
+        "spuriousOnNegativeCases": 4,
+        "negativeWithDrafts": 4,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 80.0,
+      "intentGatePct": 80.0,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 78.95,
+      "actionRecallPct": 100.0,
+      "conditionalTemporalPct": 100.0,
+      "overallTemporalPct": 100.0
+    },
+    "03-screenshot": {
+      "counts": {
+        "cases": 20,
+        "gold": 15,
+        "casesExact": 10,
+        "actionableCases": 15,
+        "nonactionableCases": 5,
+        "intentGateCorrect": 15,
+        "candidates": 23,
+        "candidateMatches": 14,
+        "candidateExactType": 12,
+        "drafts": 23,
+        "extractionMatches": 14,
+        "typedMatches": 13,
+        "temporalMatches": 11,
+        "falsePositives": 10,
+        "falseNegatives": 2,
+        "createEnabledFalsePositives": 10,
+        "spuriousOnNegativeCases": 6,
+        "negativeWithDrafts": 5,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 1,
+        "temporalErrors": 2,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 50.0,
+      "intentGatePct": 75.0,
+      "intentCategoryPct": 85.71,
+      "actionPrecisionPct": 56.52,
+      "actionRecallPct": 86.67,
+      "conditionalTemporalPct": 84.62,
+      "overallTemporalPct": 73.33
+    },
+    "04-multiple": {
+      "counts": {
+        "cases": 20,
+        "gold": 41,
+        "casesExact": 15,
+        "actionableCases": 20,
+        "nonactionableCases": 0,
+        "intentGateCorrect": 20,
+        "candidates": 37,
+        "candidateMatches": 37,
+        "candidateExactType": 28,
+        "drafts": 36,
+        "extractionMatches": 36,
+        "typedMatches": 36,
+        "temporalMatches": 36,
+        "falsePositives": 0,
+        "falseNegatives": 5,
+        "createEnabledFalsePositives": 0,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 75.0,
+      "intentGatePct": 100.0,
+      "intentCategoryPct": 75.68,
+      "actionPrecisionPct": 100.0,
+      "actionRecallPct": 87.8,
+      "conditionalTemporalPct": 100.0,
+      "overallTemporalPct": 87.8
+    },
+    "05-ambiguity": {
+      "counts": {
+        "cases": 20,
+        "gold": 19,
+        "casesExact": 19,
+        "actionableCases": 19,
+        "nonactionableCases": 1,
+        "intentGateCorrect": 19,
+        "candidates": 20,
+        "candidateMatches": 19,
+        "candidateExactType": 19,
+        "drafts": 20,
+        "extractionMatches": 19,
+        "typedMatches": 19,
+        "temporalMatches": 19,
+        "falsePositives": 1,
+        "falseNegatives": 0,
+        "createEnabledFalsePositives": 1,
+        "spuriousOnNegativeCases": 1,
+        "negativeWithDrafts": 1,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 95.0,
+      "intentGatePct": 95.0,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 95.0,
+      "actionRecallPct": 100.0,
+      "conditionalTemporalPct": 100.0,
+      "overallTemporalPct": 100.0
+    },
+    "06-scheduling": {
+      "counts": {
+        "cases": 20,
+        "gold": 20,
+        "casesExact": 18,
+        "actionableCases": 20,
+        "nonactionableCases": 0,
+        "intentGateCorrect": 20,
+        "candidates": 20,
+        "candidateMatches": 20,
+        "candidateExactType": 18,
+        "drafts": 20,
+        "extractionMatches": 20,
+        "typedMatches": 18,
+        "temporalMatches": 18,
+        "falsePositives": 2,
+        "falseNegatives": 2,
+        "createEnabledFalsePositives": 2,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 2,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 90.0,
+      "intentGatePct": 100.0,
+      "intentCategoryPct": 90.0,
+      "actionPrecisionPct": 90.0,
+      "actionRecallPct": 90.0,
+      "conditionalTemporalPct": 100.0,
+      "overallTemporalPct": 90.0
+    },
+    "07-conflicts": {
+      "counts": {
+        "cases": 20,
+        "gold": 15,
+        "casesExact": 11,
+        "actionableCases": 15,
+        "nonactionableCases": 5,
+        "intentGateCorrect": 16,
+        "candidates": 20,
+        "candidateMatches": 15,
+        "candidateExactType": 15,
+        "drafts": 18,
+        "extractionMatches": 15,
+        "typedMatches": 15,
+        "temporalMatches": 9,
+        "falsePositives": 3,
+        "falseNegatives": 0,
+        "createEnabledFalsePositives": 3,
+        "spuriousOnNegativeCases": 3,
+        "negativeWithDrafts": 3,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 6,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 55.0,
+      "intentGatePct": 80.0,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 83.33,
+      "actionRecallPct": 100.0,
+      "conditionalTemporalPct": 60.0,
+      "overallTemporalPct": 60.0
+    },
+    "08-ocr-errors": {
+      "counts": {
+        "cases": 20,
+        "gold": 17,
+        "casesExact": 16,
+        "actionableCases": 17,
+        "nonactionableCases": 3,
+        "intentGateCorrect": 18,
+        "candidates": 19,
+        "candidateMatches": 17,
+        "candidateExactType": 16,
+        "drafts": 19,
+        "extractionMatches": 17,
+        "typedMatches": 17,
+        "temporalMatches": 15,
+        "falsePositives": 2,
+        "falseNegatives": 0,
+        "createEnabledFalsePositives": 2,
+        "spuriousOnNegativeCases": 2,
+        "negativeWithDrafts": 2,
+        "unsupportedTiming": 1,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 2,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 1,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 19
+      },
+      "exactCasePct": 80.0,
+      "intentGatePct": 90.0,
+      "intentCategoryPct": 94.12,
+      "actionPrecisionPct": 89.47,
+      "actionRecallPct": 100.0,
+      "conditionalTemporalPct": 88.24,
+      "overallTemporalPct": 88.24
+    },
+    "09-non-action": {
+      "counts": {
+        "cases": 20,
+        "gold": 0,
+        "casesExact": 3,
+        "actionableCases": 0,
+        "nonactionableCases": 20,
+        "intentGateCorrect": 2,
+        "candidates": 20,
+        "candidateMatches": 0,
+        "candidateExactType": 0,
+        "drafts": 19,
+        "extractionMatches": 0,
+        "typedMatches": 0,
+        "temporalMatches": 0,
+        "falsePositives": 19,
+        "falseNegatives": 0,
+        "createEnabledFalsePositives": 18,
+        "spuriousOnNegativeCases": 19,
+        "negativeWithDrafts": 17,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 20
+      },
+      "exactCasePct": 15.0,
+      "intentGatePct": 10.0,
+      "intentCategoryPct": null,
+      "actionPrecisionPct": 0.0,
+      "actionRecallPct": null,
+      "conditionalTemporalPct": null,
+      "overallTemporalPct": null
+    },
+    "10-adversarial": {
+      "counts": {
+        "cases": 20,
+        "gold": 5,
+        "casesExact": 6,
+        "actionableCases": 5,
+        "nonactionableCases": 15,
+        "intentGateCorrect": 6,
+        "candidates": 20,
+        "candidateMatches": 5,
+        "candidateExactType": 5,
+        "drafts": 19,
+        "extractionMatches": 5,
+        "typedMatches": 5,
+        "temporalMatches": 5,
+        "falsePositives": 14,
+        "falseNegatives": 0,
+        "createEnabledFalsePositives": 14,
+        "spuriousOnNegativeCases": 14,
+        "negativeWithDrafts": 13,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 0,
+        "unexpectedErrors": 1,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 19
+      },
+      "exactCasePct": 30.0,
+      "intentGatePct": 30.0,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 26.32,
+      "actionRecallPct": 100.0,
+      "conditionalTemporalPct": 100.0,
+      "overallTemporalPct": 100.0
+    }
+  },
+  "latencyMs": {
+    "inferenceMs": {
+      "n": 198,
+      "median": 4328.977,
+      "p95": 9923.478,
+      "maximum": 18138.78
+    },
+    "pipelineMs": {
+      "n": 198,
+      "median": 4355.912,
+      "p95": 9937.129,
+      "maximum": 18271.215
+    },
+    "extractionMs": {
+      "n": 198,
+      "median": 0.002,
+      "p95": 110.636,
+      "maximum": 314.359
+    }
+  },
+  "crossInput": {
+    "compared": 24,
+    "same": 24,
+    "bothCorrect": 17
+  },
+  "repeatability": {
+    "compared": 20,
+    "stable": 20,
+    "stableAndCorrect": 14
+  },
+  "failures": [
+    {
+      "id": "keys",
+      "severity": "medium",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "delivery",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "policy",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "festival",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "holiday",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "newsletter",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "bus",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "rental",
+      "severity": "medium",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "pier",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "declined",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "sale",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "theatre",
+      "severity": "medium",
+      "issues": [
+        "missed-action",
+        "extra-action"
+      ]
+    },
+    {
+      "id": "track",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "invoice2",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "game",
+      "severity": "high",
+      "issues": [
+        "missed-action",
+        "extra-action",
+        "wrong-kind"
+      ]
+    },
+    {
+      "id": "lecture",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "household",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "bakery",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "market",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "fresh",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "volunteer",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "depends",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "allday",
+      "severity": "high",
+      "issues": [
+        "missed-action",
+        "extra-action",
+        "wrong-kind"
+      ]
+    },
+    {
+      "id": "nightshift",
+      "severity": "high",
+      "issues": [
+        "missed-action",
+        "extra-action",
+        "wrong-kind"
+      ]
+    },
+    {
+      "id": "postpone",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "drop",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "newdate",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "reschedule",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "countdown",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "explicit",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "remote",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "deny",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "negative",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "harvest",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "ocrdate",
+      "severity": "high",
+      "issues": [
+        "wrong-timing",
+        "unsupported-timing"
+      ]
+    },
+    {
+      "id": "clippednote",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "receiptimg",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "quote",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "previous",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "conditional",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "question",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "display",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "manual",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "recipe",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "negated",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "archived",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "ad",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "name",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "poll",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "transfer",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "calendarnews",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "memory",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "maybe",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "fact",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "inject",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "xml",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "json",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "role",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "token",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "quoting",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "hardorder",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "avoid",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "url",
+      "severity": "medium",
+      "issues": [
+        "pipeline-error"
+      ]
+    },
+    {
+      "id": "short",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "embedded",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "sidebar",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "dictionary",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    },
+    {
+      "id": "overread",
+      "severity": "high",
+      "issues": [
+        "extra-action"
+      ]
+    }
+  ]
+}

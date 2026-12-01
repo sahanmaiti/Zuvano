@@ -104,37 +104,21 @@ final class ShareViewController: UIViewController {
         let items = context.inputItems.compactMap { $0 as? NSExtensionItem }
 
         for item in items {
-            if let text = item.attributedContentText?.string.trimmingCharacters(in: .whitespacesAndNewlines),
-               !text.isEmpty {
-                return try ShareHandoffWriter.write(text: text)
-            }
-        }
-
-        for item in items {
-            guard let attachments = item.attachments else { continue }
-            for provider in attachments {
-                if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) {
-                    let value = try await loadItem(from: provider, type: UTType.plainText.identifier)
-                    switch value {
-                    case .text(let text):
-                        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                        if !trimmed.isEmpty { return try ShareHandoffWriter.write(text: trimmed) }
-                    case .url(let url):
-                        if let text = try? String(contentsOf: url, encoding: .utf8) {
-                            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-                            if !trimmed.isEmpty { return try ShareHandoffWriter.write(text: trimmed) }
-                        }
-                    default:
-                        break
-                    }
+            for provider in item.attachments ?? [] {
+                try Task.checkCancellation()
+                if provider.hasItemConformingToTypeIdentifier(UTType.plainText.identifier),
+                   let value = try? await loadItem(from: provider, type: UTType.plainText.identifier),
+                   let text = value.plainText?.trimmingCharacters(in: .whitespacesAndNewlines),
+                   !text.isEmpty {
+                    return try ShareHandoffWriter.write(text: text)
                 }
 
-                if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier) {
-                    let value = try await loadItem(from: provider, type: UTType.image.identifier)
+                if provider.hasItemConformingToTypeIdentifier(UTType.image.identifier),
+                   let value = try? await loadItem(from: provider, type: UTType.image.identifier) {
                     switch value {
                     case .data(let data) where !data.isEmpty:
                         return try ShareHandoffWriter.write(imageData: data)
-                    case .url(let url):
+                    case .url(let url) where url.isFileURL:
                         if let data = try? Data(contentsOf: url), !data.isEmpty {
                             return try ShareHandoffWriter.write(imageData: data)
                         }
@@ -142,6 +126,14 @@ final class ShareViewController: UIViewController {
                         break
                     }
                 }
+            }
+        }
+
+        // Some hosts provide selected text with no attachment. Prefer an actual payload over a preview.
+        for item in items {
+            if let text = item.attributedContentText?.string.trimmingCharacters(in: .whitespacesAndNewlines),
+               !text.isEmpty {
+                return try ShareHandoffWriter.write(text: text)
             }
         }
 
@@ -158,6 +150,8 @@ final class ShareViewController: UIViewController {
 
                 if let text = item as? String {
                     continuation.resume(returning: .text(text))
+                } else if let text = item as? NSAttributedString {
+                    continuation.resume(returning: .text(text.string))
                 } else if let data = item as? Data {
                     continuation.resume(returning: .data(data))
                 } else if let url = item as? URL {
@@ -176,4 +170,13 @@ private enum LoadedHandoffItem: Sendable {
     case text(String)
     case data(Data)
     case url(URL)
+
+    var plainText: String? {
+        switch self {
+        case .text(let text): text
+        case .data(let data): String(data: data, encoding: .utf8)
+        case .url(let url) where url.isFileURL: try? String(contentsOf: url, encoding: .utf8)
+        case .url: nil
+        }
+    }
 }

@@ -1,0 +1,20 @@
+postpone|text|M~cameron~sat@18:00|Let's meet Cameron Friday at 7 PM. Actually, Saturday at 6 PM.
+drop|text|-|Let's meet at the pool Friday at 8 AM. It's cancelled.
+newdate|text|M~tara~sat@11:00|Let's meet Tara Friday at 11 AM. Actually, let's meet Tara Saturday at 11 AM.
+reschedule|shared-text|M~review~thu@10:00|Previous review slot: Friday at 3 PM.\nUpdate: Your review is confirmed tomorrow at 10 AM. The Friday slot is cancelled.
+dues|text|T~application+submit~mon@all|I was told to submit the application Friday. The corrected deadline is Monday. Please submit the application by Monday.
+either|text|M~auditor~?|Let's meet the auditor Friday at 4 PM or at 5 PM.
+countdown|text|R~car+move~wed@12:45|Remind me to move the car in 30 minutes. Make that 45 minutes.
+explicit|text|M~east+gate~thu@18:30|Let's meet tomorrow at the east gate at 6:30 PM instead of Friday.
+remote|text|M~planning~fri@15:00|Planning meeting confirmed Friday at 3 PM. The old Thursday invite can be ignored.
+deny|text|-|Please don't schedule the review for Friday at 4 PM. We'll find another time next week.
+wait|text|-|Let's tentatively meet Friday at 6 PM, but please hold off scheduling until the permit arrives.
+addressfix|text|M~rooftop~fri@19:00|Let's meet on the rooftop Friday at 7 PM. The lobby is booked, so meet on the rooftop.
+conflictdate|text|M~dentist~?|My dentist appointment is next Friday or Saturday at 10 AM; the portal shows both.
+datemismatch|text|M~art~?|Let's meet for the art handoff on Friday, December 8, 2026 at 3 PM.
+correctedreminder|text|R~permit+renew~sat@all|Remind me to renew my permit Friday. Correction: remind me to renew my permit Saturday.
+notme|text|-|I thought I was on the filing task. Priya now owns it, and she'll file the report tomorrow.
+superseded|shared-text|M~screening~sat@19:00|Your Friday screening was cancelled. Replacement screening is confirmed Saturday at 7 PM.
+people|text|R~morgan+call~fri@all|Remind me to call Morgan Friday, not Mina.
+double|text|R~passport+scan~thu@all|Remind me to scan the passport tomorrow. Remind me to scan the passport tomorrow.
+negative|text|-|The old reminder to send the deck is cancelled. I already sent it.

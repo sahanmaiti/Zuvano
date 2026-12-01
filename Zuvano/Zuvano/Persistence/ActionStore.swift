@@ -9,15 +9,23 @@ actor ActionStore {
         imageStore = TemporaryImageStore(directoryURL: url)
     }
 
-    func createIntake(sourceType: SourceType, imageData: Data?) throws -> IntakeSnapshot {
-        let intake = IntakeRecord(sourceType: sourceType)
+    func createIntake(
+        sourceType: SourceType, imageData: Data?, sourceText: String? = nil, createdAt: Date = .now
+    ) throws -> IntakeSnapshot {
+        let intake = IntakeRecord(sourceType: sourceType, extractedText: sourceText, createdAt: createdAt)
         if let imageData {
             let ref = try imageStore.save(imageData: imageData, intakeID: intake.id)
             intake.temporaryImageRef = ref
         }
         modelContext.insert(intake)
-        try modelContext.save()
-        return intake.snapshot()
+        do {
+            try modelContext.save()
+            return intake.snapshot()
+        } catch {
+            deleteTemporaryImage(fileName: intake.temporaryImageRef)
+            modelContext.rollback()
+            throw error
+        }
     }
 
     func snapshot(for id: UUID) throws -> IntakeSnapshot? {
@@ -36,15 +44,20 @@ actor ActionStore {
     func updateIntake(
         id: UUID,
         processingState: ProcessingState? = nil,
+        expectedState: ProcessingState? = nil,
         extractedText: String?? = nil,
         temporaryImageRef: String?? = nil,
         failedStage: PipelineStage?? = nil,
-        failureReason: FailureReason?? = nil
+        failureReason: FailureReason?? = nil,
+        ocrConfidence: Double?? = nil
     ) throws -> IntakeSnapshot {
         guard let intake = try fetchIntake(id: id) else {
             throw StoreError.intakeNotFound
         }
 
+        if let expectedState, intake.processingState != expectedState {
+            throw StoreError.invalidIntakeState
+        }
         if let processingState {
             intake.processingState = processingState
         }
@@ -60,9 +73,17 @@ actor ActionStore {
         if let failureReason {
             intake.failureReason = failureReason
         }
+        if let ocrConfidence {
+            intake.ocrConfidence = ocrConfidence
+        }
         intake.updatedAt = .now
-        try modelContext.save()
-        return intake.snapshot()
+        do {
+            try modelContext.save()
+            return intake.snapshot()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
     }
 
     func loadTemporaryImage(fileName: String) throws -> Data {
@@ -75,13 +96,15 @@ actor ActionStore {
 
     func purgeIntake(id: UUID) throws {
         guard let intake = try fetchIntake(id: id) else { return }
-        deleteTemporaryImage(fileName: intake.temporaryImageRef)
-        intake.extractedText = nil
-        intake.temporaryImageRef = nil
-        intake.processingState = .discarded
-        intake.updatedAt = .now
+        let imageRef = intake.temporaryImageRef
         modelContext.delete(intake)
-        try modelContext.save()
+        do {
+            try modelContext.save()
+            deleteTemporaryImage(fileName: imageRef)
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
     }
 
     func fetchDrafts(for intakeID: UUID) throws -> [ActionDraftSnapshot] {
@@ -93,11 +116,19 @@ actor ActionStore {
             .map { $0.snapshot() }
     }
 
-    func replaceDrafts(for intakeID: UUID, drafts: [ActionDraftSnapshot]) throws -> [ActionDraftSnapshot] {
+    func replaceDrafts(
+        for intakeID: UUID,
+        drafts: [ActionDraftSnapshot],
+        completingIntake: Bool = false
+    ) throws -> [ActionDraftSnapshot] {
         guard let intake = try fetchIntake(id: intakeID) else {
             throw StoreError.intakeNotFound
         }
 
+        try Task.checkCancellation()
+        if completingIntake && intake.processingState != .generatingDrafts {
+            throw StoreError.invalidIntakeState
+        }
         for draft in intake.drafts {
             modelContext.delete(draft)
         }
@@ -105,14 +136,23 @@ actor ActionStore {
 
         for snapshot in drafts {
             let record = ActionDraftRecord.from(snapshot: snapshot)
-            record.intake = intake
-            intake.drafts.append(record)
             modelContext.insert(record)
+            record.intake = intake
         }
 
+        if completingIntake {
+            intake.processingState = .readyForReview
+            intake.failedStage = nil
+            intake.failureReason = nil
+        }
         intake.updatedAt = .now
-        try modelContext.save()
-        return try fetchDrafts(for: intakeID)
+        do {
+            try modelContext.save()
+            return drafts
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
     }
 
     func updateDraft(_ snapshot: ActionDraftSnapshot) throws -> ActionDraftSnapshot {
@@ -120,8 +160,13 @@ actor ActionStore {
             throw StoreError.draftNotFound
         }
         draft.apply(snapshot: snapshot)
-        try modelContext.save()
-        return draft.snapshot()
+        do {
+            try modelContext.save()
+            return draft.snapshot()
+        } catch {
+            modelContext.rollback()
+            throw error
+        }
     }
 
     func deleteDrafts(for intakeID: UUID) throws {
@@ -153,5 +198,6 @@ actor ActionStore {
     enum StoreError: Error {
         case intakeNotFound
         case draftNotFound
+        case invalidIntakeState
     }
 }

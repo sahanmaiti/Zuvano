@@ -216,7 +216,7 @@ Zuvano is not a chatbot, messaging app, notes app, generic task manager, calenda
 - Retry the **failed stage** (OCR / understanding / draft generation / per-draft EventKit). Do not blindly restart the pipeline.
 - Interrupted processing can be resumed from the failed stage or safely discarded.
 - Failed executions are reported and retryable per draft.
-- Execution idempotency: see [Data Model §15](./03_DATA_MODEL.md). Residual duplicate risk in the EventKit-success / persist-fail crash window is accepted. Do not scan Calendar/Reminders for content matches.
+- Execution idempotency: see [Data Model §15](./03_DATA_MODEL.md). An interrupted draft with an unknown native save outcome is ineligible for retry. Review directs the user to the destination app.
 
 ## 25. Assumptions
 

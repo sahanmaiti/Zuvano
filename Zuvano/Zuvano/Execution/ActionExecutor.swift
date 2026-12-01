@@ -16,6 +16,7 @@ enum ExecutionFailure: Error, Sendable, Equatable {
     case noWritableReminderList
     case calendarSaveFailed
     case reminderSaveFailed
+    case saveOutcomeUnknown
     case invalidDraft
     case alreadyInFlight
 }
@@ -27,17 +28,17 @@ protocol ActionExecutor: Sendable {
 enum DraftExecutionEligibility {
     nonisolated static func canExecute(_ draft: ActionDraftSnapshot) -> Bool {
         guard draft.confirmationState == .confirmed else { return false }
-        guard draft.nativeIdentifier == nil else { return false }
+        guard draft.nativeIdentifier == nil, !requiresCheckingDestination(draft) else { return false }
         guard draft.executionState == .notStarted || draft.executionState == .failed else {
             return false
         }
 
-        switch DraftValidator.validationConcern(for: draft) {
-        case .ready, .ambiguousReady:
-            return true
-        case .needsTitle, .needsStartTime:
-            return false
-        }
+        return DraftValidator.hasRequiredFields(draft)
+    }
+
+    /// An interrupted save may have committed before its identifier reached SwiftData.
+    nonisolated static func requiresCheckingDestination(_ draft: ActionDraftSnapshot) -> Bool {
+        draft.executionState == .failed && draft.executionError == .interrupted && draft.nativeIdentifier == nil
     }
 
     nonisolated static func canRetry(_ draft: ActionDraftSnapshot) -> Bool {
@@ -58,7 +59,7 @@ enum DraftExecutionEligibility {
             case .executed:
                 return true
             case .failed:
-                return failureDismissed
+                return failureDismissed || requiresCheckingDestination(draft)
             case .notStarted, .executing:
                 return false
             }

@@ -9,8 +9,11 @@ enum DraftValidator {
 
         switch draft.actionKind {
         case .calendarEvent:
-            guard draft.when?.startDate != nil else {
+            guard let start = draft.when?.startDate, start.timeIntervalSinceReferenceDate.isFinite else {
                 return .needsStartTime
+            }
+            if let end = draft.when?.endDate, !end.timeIntervalSinceReferenceDate.isFinite || end <= start {
+                return .invalidEndTime
             }
             if draft.ambiguous || draft.when?.ambiguous == true {
                 return .ambiguousReady
@@ -18,6 +21,9 @@ enum DraftValidator {
             return .ready
 
         case .reminder:
+            if let due = draft.when?.startDate, !due.timeIntervalSinceReferenceDate.isFinite {
+                return .needsStartTime
+            }
             if draft.ambiguous || draft.when?.ambiguous == true {
                 return .ambiguousReady
             }
@@ -27,10 +33,14 @@ enum DraftValidator {
 
     nonisolated static func canCreate(_ draft: ActionDraftSnapshot) -> Bool {
         guard draft.confirmationState == .pending else { return false }
+        return hasRequiredFields(draft)
+    }
+
+    nonisolated static func hasRequiredFields(_ draft: ActionDraftSnapshot) -> Bool {
         switch validationConcern(for: draft) {
         case .ready, .ambiguousReady:
             return true
-        case .needsTitle, .needsStartTime:
+        case .needsTitle, .needsStartTime, .invalidEndTime:
             return false
         }
     }
@@ -41,8 +51,10 @@ enum DraftValidator {
             return "Add a start time to create this event."
         case .needsTitle:
             return "Add a title to create this action."
+        case .invalidEndTime:
+            return "Choose an end time after the start."
         case .ambiguousReady:
-            if let when = draft.when, let start = when.startDate {
+            if let when = draft.when, !when.allDay, let start = when.startDate {
                 let formatter = DateFormatter()
                 formatter.timeStyle = .short
                 formatter.dateStyle = .none

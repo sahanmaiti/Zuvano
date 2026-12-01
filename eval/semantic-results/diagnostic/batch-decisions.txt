@@ -1,0 +1,12 @@
+proposal 0 Remind me to water the plants tomorrow
+proposal 1 replace the air filter Saturday
+decision 0 actionable Remind me to water the plants tomorrow
+decision 1 notActionable replace the air filter Saturday
+proposal 0 Let's meet at the studio Friday at 3 PM
+proposal 1 Remind me to print my badge tomorrow
+decision 0 actionable Let's meet at the studio Friday at 3 PM.
+decision 1 notActionable Remind me to print my badge tomorrow.
+proposal 0 Please label the crate by Thursday
+proposal 1 send me the tracking number Friday
+decision 0 actionable Please label the crate by Thursday
+decision 1 notActionable send me the tracking number Friday

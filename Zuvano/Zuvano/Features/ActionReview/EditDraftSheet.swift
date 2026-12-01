@@ -354,6 +354,7 @@ struct EditDraftView: View {
                     rawExpression: draft.when?.rawExpression ?? "",
                     startDate: startDate,
                     endDate: hasEndDate ? endDate : nil,
+                    allDay: draft.when?.allDay == true && !scheduleChanged,
                     ambiguous: keepAmbiguous
                 )
                 : ActionDateTime(
@@ -365,6 +366,7 @@ struct EditDraftView: View {
                 ? ActionDateTime(
                     rawExpression: draft.when?.rawExpression ?? "",
                     startDate: dueDate,
+                    allDay: draft.when?.allDay == true && !scheduleChanged,
                     ambiguous: keepAmbiguous
                 )
                 : nil

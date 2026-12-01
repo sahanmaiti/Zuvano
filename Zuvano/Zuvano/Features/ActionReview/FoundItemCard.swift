@@ -139,6 +139,8 @@ struct FoundItemCard: View {
             return "Add a start time"
         case .needsTitle:
             return "Add a title"
+        case .invalidEndTime:
+            return "Check the end time"
         default:
             return nil
         }
@@ -149,7 +151,9 @@ struct FoundItemCard: View {
         if let subtitle = subtitleLine { parts.append(subtitle.replacingOccurrences(of: "\n", with: ", ")) }
         if isExecuted { parts.append("Added") }
         else if isExecuting { parts.append("Adding") }
-        else if isFailed { parts.append("Couldn't add") }
+        else if DraftExecutionEligibility.requiresCheckingDestination(draft) {
+            parts.append(draft.actionKind == .calendarEvent ? "Check Calendar" : "Check Reminders")
+        } else if isFailed { parts.append("Couldn't add") }
         else if isExcluded { parts.append("Not included") }
         else if isIncluded { parts.append("Included") }
         else if let warning = warningLine { parts.append(warning) }

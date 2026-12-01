@@ -404,10 +404,10 @@ No screenshot hashing. No content hashing. No Calendar scan.
 |---|---|
 | Double-confirm / double-tap | Execution only starts if eligible (§7); at most one in-flight EventKit call per `draft.id` |
 | EventKit save succeeds | Persist `executed` + `nativeIdentifier`; presence of `nativeIdentifier` blocks another create |
-| App killed after persist `executing`, before EventKit | On launch: `executing` + no `nativeIdentifier` → set `failed` + `interrupted`. **Do not auto-execute.** User must retry. |
-| App killed after EventKit success, before persist id | Residual duplicate risk if the user retries. **Accepted.** Do not scan EventKit for title/date matches. |
+| App killed before or after the native save, with no stored identifier | Recovery marks the draft failed and interrupted. The detail directs the user to check Calendar or Reminders. Finish can close the intake. |
+| EventKit completes the save without returning an identifier | Record the outcome as interrupted and block another save from that draft. |
 | App killed after EventKit success and id was persisted, state still `executing` | On launch: `executing` + `nativeIdentifier` → set `executed`. Do not create another item. |
-| Retry failed execution | Only drafts in `failed` with `nativeIdentifier == nil`, explicit user retry |
+| Retry failed execution | An eligible failed draft with no native identifier can retry after an explicit request. Interrupted drafts are ineligible. |
 
 Launch recovery must never auto-call EventKit.
 

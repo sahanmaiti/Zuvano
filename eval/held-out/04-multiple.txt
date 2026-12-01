@@ -1,0 +1,20 @@
+household|text|R~plants+water~thu@all;R~filter+replace~sat@all;R~key+return~mon@all|Remind me to water the plants tomorrow and replace the air filter Saturday and return the key Monday.
+studio|text|M~studio~fri@15:00;R~badge+print~thu@all|Let's meet at the studio Friday at 3 PM. Remind me to print my badge tomorrow.
+shipment|shared-text|T~crate+label~thu@all;T~tracking+send~fri@all|Please label the crate by Thursday and send me the tracking number Friday.
+trip|text|C~tickets+book~thu@all;R~cousin+call~sat@all|I'll book the train tickets tomorrow. Remind me to call my cousin Saturday.
+hardware|text|R~adapter+buy~thu@all;R~cable+test~fri@all|Remind me to buy a USB adapter tomorrow, and then remind me to test the cable on Friday.
+bakery|text|M~bakery~sat@10:00;T~cash+bring~-|Let's meet at the bakery Saturday at 10 AM. Don't forget to bring cash.
+rsvp|text|T~rsvp~thu@all;R~bus+check~fri@all|RSVP for the ceremony by Thursday. On Friday, remind me to check the bus times.
+accounts|shared-text|T~bank+call~thu@all;T~statement+download~fri@all|To do: call the bank tomorrow; download my statement Friday.
+maintenance|text|R~detector+test~sat@all;R~batteries+buy~thu@all|Remind me to test the smoke detector Saturday. Also remind me to buy batteries tomorrow.
+market|text|M~market~sun@09:00;C~bag+bring~-|Let's meet at the market Sunday at 9 AM. I'll bring a reusable bag.
+examweek|text|M~oral+exam~fri@09:00;R~flashcards+print~thu@all|Your oral exam is confirmed Friday at 9 AM. Remind me to print flashcards tomorrow.
+gift|text|R~gift+buy~thu@all;R~gift+wrap~fri@all|Remind me to buy the gift tomorrow and wrap the gift Friday.
+calendarpair|text|M~design+review~thu@13:00;M~budget+review~fri@13:00|My design review is tomorrow at 1 PM. My budget review is Friday at 1 PM.
+inspection|shared-text|T~form+complete~thu@all;M~walkthrough~fri@15:00|Please complete the safety form by tomorrow. Your walkthrough is booked Friday at 3 PM.
+twopeople|text|R~dina+call~thu@all;R~alex+call~fri@all|Remind me to call Dina tomorrow. Remind me to call Alex Friday.
+fresh|text|R~onions+buy~thu@all;C~dinner+cook~sat@all|Remind me to buy onions tomorrow. I'll cook dinner on Saturday.
+camp|text|T~waiver+sign~thu@all;T~water+pack~-|Don't forget to sign the camp waiver tomorrow. Also don't forget to pack water.
+switch|text|M~clinic~thu@15:00;R~meter+read~fri@all|Let's meet at the clinic tomorrow at 3 PM; remind me to read the meter Friday.
+refund|text|C~refund+request~thu@all;T~email+archive~-|I'll request the refund tomorrow. Don't forget to archive the confirmation email.
+volunteer|shared-text|M~training~sat@13:00;T~id+bring~-|Volunteer training is confirmed Saturday at 1 PM. Please bring your ID.

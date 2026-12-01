@@ -79,13 +79,14 @@ enum EventKitSaveWorker: Sendable {
         event.startDate = startDate
         event.endDate = endDate
         event.isAllDay = isAllDay
+        event.timeZone = isAllDay ? nil : .current
         event.location = location
         event.notes = notes
         event.calendar = calendar
         try store.save(event, span: .thisEvent)
 
         guard let identifier = event.eventIdentifier else {
-            throw NSError(domain: "ZuvanoEventKit", code: 3)
+            throw ExecutionFailure.saveOutcomeUnknown
         }
         return identifier
     }
@@ -105,6 +106,7 @@ enum EventKitSaveWorker: Sendable {
 
         let reminder = EKReminder(eventStore: store)
         reminder.title = title
+        reminder.startDateComponents = dueDateComponents
         reminder.dueDateComponents = dueDateComponents
         reminder.notes = notes
         reminder.calendar = calendar

@@ -1,0 +1,20 @@
+meetup|text|M~ramen~fri@19:00|Friday works for me. Let's meet at the ramen bar at 7 PM.
+dispatch|text|T~slides+send~thu@all|Lena: Can you send the updated slides by Thursday? Me: Yes, I'll send them.
+charging|text|C~charger+bring~-|Me: I'll bring the spare charger. Dev: Thanks, I'll bring the HDMI adapter.
+neighbor|text|R~plants+water~sun@09:00|Neighbor: I'm away this week. Me: Remind me to water her plants Sunday at 9 AM.
+oak|text|M~oak~thu@18:00|A: Is tomorrow good? B: Yes. Let's meet tomorrow at 6 PM at Oak Hall.
+keys|text|T~keys+return~fri@all|Please return the spare keys by Friday. I'll check the mailbox myself.
+snacks|text|T~snacks+bring~-|Don't forget to bring snacks for the road trip.
+coffee|text|M~coffee~sat@11:00|Mira: Coffee Saturday at 11 AM at North Star? Me: Confirmed, see you there.
+delivery|text|R~parcel+track~thu@all|Could you remind me to track the parcel tomorrow?
+groceries|text|C~groceries+collect~wed@18:00|I'll collect the groceries today at 6 PM. Do you want anything else?
+gym|text|M~gym~thu@07:00|Let's meet at the gym tomorrow at 7 AM. I'll be by the front desk.
+medicine|text|R~medication~thu@08:30|Me: Remind me to pick up my medication tomorrow at 8:30 AM.
+house|text|M~house~sun@13:00|House viewing confirmed for Sunday at 1 PM. I'll meet you at the front door.
+drawing|text|T~drawings+upload~fri@all|You: I need to upload the drawings Friday. Raj: I'll fix the legend tonight.
+lending|text|R~book+renew~fri@all|Remind me Friday to renew the library book.
+cake|text|C~cake+collect~sat@14:00|I'll collect the birthday cake Saturday at 2 PM; Quinn is ordering the candles.
+parking|text|R~parking+renew~mon@all|Can you remind me to renew the parking permit on Monday?
+museum|text|M~museum~sat@10:30|We're on for the museum visit Saturday at 10:30 AM. Tickets are already paid for.
+gloves|text|T~gloves+bring~thu@all|Don't forget to bring work gloves tomorrow; the organizer has all the tools.
+uniform|text|R~uniform+wash~-|Remind me to wash my uniform.

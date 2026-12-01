@@ -1,0 +1,4 @@
+chat-cafe|text|M~meet+cafe~fri@19:00;R~call+arjun~thu@all|Yeah Friday works. Let's meet around 7 at the café. Remind me Thursday to call Arjun.
+chat-availability|image|M~meeting~thu@11:00|Are you free tomorrow ?\n\nSure! How about 11 am?
+chat-deadline|shared-text|T~project+deadline~fri@all;C~submit~thu@all|Don't forget the project deadline is next Friday.\n\nGot it. I'll submit it by Thursday.
+chat-dinner|share-image|M~dinner~sat@20:00|Let's grab dinner this weekend.\n\nWe can try that new place in Salt Lake?\n\nSounds Great! Saturday 8PM?

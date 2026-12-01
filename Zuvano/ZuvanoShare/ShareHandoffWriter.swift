@@ -49,11 +49,16 @@ enum ShareHandoffWriter {
 
         let envelope = Envelope(sourceType: sourceType, text: text)
         let envelopeURL = directory.appendingPathComponent("\(token.uuidString).json")
-        try JSONEncoder().encode(envelope).write(to: envelopeURL, options: .atomic)
-
+        let imageURL = directory.appendingPathComponent("\(token.uuidString).img")
         if let imageData {
-            let imageURL = directory.appendingPathComponent("\(token.uuidString).img")
             try imageData.write(to: imageURL, options: .atomic)
+        }
+        do {
+            // Publish the envelope only once its referenced payload is readable.
+            try JSONEncoder().encode(envelope).write(to: envelopeURL, options: .atomic)
+        } catch {
+            if imageData != nil { try? FileManager.default.removeItem(at: imageURL) }
+            throw error
         }
 
         var components = URLComponents()

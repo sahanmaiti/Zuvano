@@ -1,0 +1,142 @@
+{
+  "engine": "fallback",
+  "observedRows": 24,
+  "expectedPrimary": 24,
+  "missingPrimary": [],
+  "counts": {
+    "cases": 24,
+    "gold": 20,
+    "casesExact": 19,
+    "actionableCases": 19,
+    "nonactionableCases": 5,
+    "intentGateCorrect": 21,
+    "candidates": 16,
+    "candidateMatches": 15,
+    "candidateExactType": 15,
+    "drafts": 16,
+    "extractionMatches": 16,
+    "typedMatches": 16,
+    "temporalMatches": 14,
+    "falsePositives": 0,
+    "falseNegatives": 4,
+    "createEnabledFalsePositives": 0,
+    "spuriousOnNegativeCases": 0,
+    "negativeWithDrafts": 0,
+    "unsupportedTiming": 0,
+    "ungroundedDrafts": 0,
+    "duplicateDrafts": 0,
+    "incorrectKind": 0,
+    "temporalErrors": 2,
+    "unexpectedErrors": 0,
+    "expectedBlankErrors": 0,
+    "invalidReviewState": 0,
+    "nativeEngineCases": 24
+  },
+  "exactCasePct": 79.17,
+  "intentGatePct": 87.5,
+  "intentCategoryPct": 100.0,
+  "actionPrecisionPct": 100.0,
+  "actionRecallPct": 80.0,
+  "conditionalTemporalPct": 87.5,
+  "overallTemporalPct": 70.0,
+  "byGroup": {
+    "regression": {
+      "counts": {
+        "cases": 24,
+        "gold": 20,
+        "casesExact": 19,
+        "actionableCases": 19,
+        "nonactionableCases": 5,
+        "intentGateCorrect": 21,
+        "candidates": 16,
+        "candidateMatches": 15,
+        "candidateExactType": 15,
+        "drafts": 16,
+        "extractionMatches": 16,
+        "typedMatches": 16,
+        "temporalMatches": 14,
+        "falsePositives": 0,
+        "falseNegatives": 4,
+        "createEnabledFalsePositives": 0,
+        "spuriousOnNegativeCases": 0,
+        "negativeWithDrafts": 0,
+        "unsupportedTiming": 0,
+        "ungroundedDrafts": 0,
+        "duplicateDrafts": 0,
+        "incorrectKind": 0,
+        "temporalErrors": 2,
+        "unexpectedErrors": 0,
+        "expectedBlankErrors": 0,
+        "invalidReviewState": 0,
+        "nativeEngineCases": 24
+      },
+      "exactCasePct": 79.17,
+      "intentGatePct": 87.5,
+      "intentCategoryPct": 100.0,
+      "actionPrecisionPct": 100.0,
+      "actionRecallPct": 80.0,
+      "conditionalTemporalPct": 87.5,
+      "overallTemporalPct": 70.0
+    }
+  },
+  "latencyMs": {
+    "inferenceMs": {
+      "n": 24,
+      "median": 1.348,
+      "p95": 5.589,
+      "maximum": 8.549
+    },
+    "pipelineMs": {
+      "n": 24,
+      "median": 5.362,
+      "p95": 165.994,
+      "maximum": 57058.773
+    },
+    "extractionMs": {
+      "n": 24,
+      "median": 0.001,
+      "p95": 156.037,
+      "maximum": 56956.083
+    }
+  },
+  "crossInput": {},
+  "repeatability": {},
+  "failures": [
+    {
+      "id": "dev-row",
+      "severity": "medium",
+      "issues": [
+        "missed-action",
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "dev-tasks",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "dev-imperative",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    },
+    {
+      "id": "dev-hours",
+      "severity": "medium",
+      "issues": [
+        "wrong-timing"
+      ]
+    },
+    {
+      "id": "dev-body",
+      "severity": "medium",
+      "issues": [
+        "missed-action"
+      ]
+    }
+  ]
+}

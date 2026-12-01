@@ -7,6 +7,7 @@ final class IntakeRecord {
     var sourceTypeRaw: String
     var extractedText: String?
     var temporaryImageRef: String?
+    var ocrConfidence: Double?
     var processingStateRaw: String
     var failedStageRaw: String?
     var failureReasonRaw: String?
@@ -68,7 +69,8 @@ final class IntakeRecord {
             failedStage: failedStage,
             failureReason: failureReason,
             createdAt: createdAt,
-            updatedAt: updatedAt
+            updatedAt: updatedAt,
+            ocrConfidence: ocrConfidence
         )
     }
 }

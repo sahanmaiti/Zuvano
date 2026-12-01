@@ -6,48 +6,58 @@ struct IntakePipeline: Sendable {
     private let store: ActionStore
     private let extractor: any TextExtracting
     private let understandingEngine: any UnderstandingEngine
+    private let now: @Sendable () -> Date
 
     nonisolated init(
         store: ActionStore,
         extractor: any TextExtracting = VisionTextExtractor(),
-        understandingEngine: any UnderstandingEngine = CompositeUnderstandingEngine()
+        understandingEngine: any UnderstandingEngine = CompositeUnderstandingEngine(),
+        now: @escaping @Sendable () -> Date = { .now }
     ) {
         self.store = store
         self.extractor = extractor
         self.understandingEngine = understandingEngine
+        self.now = now
     }
 
     nonisolated func startIntake(
         from source: Source,
         progress: @escaping ProgressHandler = { _ in }
     ) async throws -> ReviewOutcome {
-        let trimmedText = source.text?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let hasText = trimmedText?.isEmpty == false
-        let hasImage = source.imageData != nil
-
-        guard hasText || hasImage else {
-            throw PipelineError.invalidInput
+        try Task.checkCancellation()
+        let text: String?
+        let image: Data?
+        switch source.type {
+        case .text, .shareText:
+            text = source.text?.trimmingCharacters(in: .whitespacesAndNewlines)
+            image = nil
+            guard text?.isEmpty == false else { throw PipelineError.invalidInput }
+        case .image, .shareImage:
+            text = nil
+            image = source.imageData
+            guard image?.isEmpty == false else { throw PipelineError.invalidInput }
         }
 
         let snapshot = try await store.createIntake(
             sourceType: source.type,
-            imageData: source.imageData
+            imageData: image,
+            sourceText: text,
+            createdAt: now()
         )
-        await progress(snapshot)
-
-        let extracting = try await store.updateIntake(id: snapshot.id, processingState: .extracting)
-        await progress(extracting)
-        let afterExtraction = try await runExtraction(intakeID: snapshot.id, source: source, progress: progress)
-
-        if afterExtraction.processingState == .failed {
-            return ReviewOutcome(snapshot: afterExtraction, drafts: [])
+        do {
+            await progress(snapshot)
+            try Task.checkCancellation()
+            let extracting = try await store.updateIntake(id: snapshot.id, processingState: .extracting)
+            await progress(extracting)
+            let extracted = try await runExtraction(intakeID: snapshot.id, source: source, progress: progress)
+            if extracted.processingState == .failed {
+                return ReviewOutcome(snapshot: extracted, drafts: [])
+            }
+            return try await runUnderstanding(intake: extracted, progress: progress)
+        } catch is CancellationError {
+            try? await store.purgeIntake(id: snapshot.id)
+            throw CancellationError()
         }
-
-        guard let text = afterExtraction.extractedText, !text.isEmpty else {
-            throw PipelineError.invalidInput
-        }
-
-        return try await runUnderstanding(intakeID: afterExtraction.id, text: text, progress: progress)
     }
 
     nonisolated func continueUnderstanding(
@@ -58,11 +68,8 @@ struct IntakePipeline: Sendable {
             throw PipelineError.intakeNotFound
         }
 
-        guard let text = intake.extractedText, !text.isEmpty else {
-            throw PipelineError.invalidRetry
-        }
-
-        return try await runUnderstanding(intakeID: intakeID, text: text, progress: progress)
+        guard intake.processingState == .understanding else { throw PipelineError.invalidRetry }
+        return try await runUnderstanding(intake: intake, progress: progress)
     }
 
     nonisolated func loadDrafts(for intakeID: UUID) async throws -> [ActionDraftSnapshot] {
@@ -109,8 +116,7 @@ struct IntakePipeline: Sendable {
         }
 
         guard intake.failedStage == .understanding || intake.processingState == .understanding,
-              let text = intake.extractedText,
-              !text.isEmpty else {
+              intake.extractedText?.isEmpty == false else {
             throw PipelineError.invalidRetry
         }
 
@@ -122,7 +128,7 @@ struct IntakePipeline: Sendable {
         )
         await progress(resumed)
 
-        return try await runUnderstanding(intakeID: intakeID, text: text, progress: progress)
+        return try await runUnderstanding(intake: resumed, progress: progress)
     }
 
     nonisolated func retryDraftGeneration(
@@ -134,8 +140,7 @@ struct IntakePipeline: Sendable {
         }
 
         guard intake.failedStage == .draftGeneration,
-              let text = intake.extractedText,
-              !text.isEmpty else {
+              intake.extractedText?.isEmpty == false else {
             throw PipelineError.invalidRetry
         }
 
@@ -147,7 +152,7 @@ struct IntakePipeline: Sendable {
         )
         await progress(resumed)
 
-        return try await runUnderstanding(intakeID: intakeID, text: text, progress: progress)
+        return try await runUnderstanding(intake: resumed, progress: progress)
     }
 
     nonisolated func retryExtraction(
@@ -170,18 +175,12 @@ struct IntakePipeline: Sendable {
         )
         await progress(retrying)
 
-        let source = try await sourceForRetry(intake: intake)
-        let afterExtraction = try await runExtraction(intakeID: intakeID, source: source, progress: progress)
-
-        if afterExtraction.processingState == .failed {
-            return ReviewOutcome(snapshot: afterExtraction, drafts: [])
+        let source = Source(type: intake.sourceType, text: intake.extractedText, imageData: nil)
+        let extracted = try await runExtraction(intakeID: intakeID, source: source, progress: progress)
+        if extracted.processingState == .failed {
+            return ReviewOutcome(snapshot: extracted, drafts: [])
         }
-
-        guard let text = afterExtraction.extractedText, !text.isEmpty else {
-            throw PipelineError.invalidRetry
-        }
-
-        return try await runUnderstanding(intakeID: intakeID, text: text, progress: progress)
+        return try await runUnderstanding(intake: extracted, progress: progress)
     }
 
     nonisolated func applyManualText(
@@ -198,7 +197,9 @@ struct IntakePipeline: Sendable {
             throw PipelineError.intakeNotFound
         }
 
-        await store.deleteTemporaryImage(fileName: intake.temporaryImageRef)
+        guard intake.failedStage == .extraction || intake.failedStage == .understanding
+                || intake.failedStage == .draftGeneration else { throw PipelineError.invalidRetry }
+        try Task.checkCancellation()
 
         let updated = try await store.updateIntake(
             id: intakeID,
@@ -206,11 +207,13 @@ struct IntakePipeline: Sendable {
             extractedText: .some(trimmed),
             temporaryImageRef: .some(nil),
             failedStage: .some(nil),
-            failureReason: .some(nil)
+            failureReason: .some(nil),
+            ocrConfidence: .some(nil)
         )
+        await store.deleteTemporaryImage(fileName: intake.temporaryImageRef)
         await progress(updated)
 
-        return try await runUnderstanding(intakeID: intakeID, text: trimmed, progress: progress)
+        return try await runUnderstanding(intake: updated, progress: progress)
     }
 
     nonisolated func updateDraft(_ draft: ActionDraftSnapshot) async throws -> ActionDraftSnapshot {
@@ -280,67 +283,69 @@ struct IntakePipeline: Sendable {
     }
 
     nonisolated private func runUnderstanding(
-        intakeID: UUID,
-        text: String,
+        intake: IntakeSnapshot,
         progress: @escaping ProgressHandler
     ) async throws -> ReviewOutcome {
-        let understanding = try await store.updateIntake(id: intakeID, processingState: .understanding)
-        await progress(understanding)
+        guard let text = intake.extractedText, !text.isEmpty else { throw PipelineError.invalidRetry }
+        try Task.checkCancellation()
 
+        let result: UnderstandingResult
         do {
-            let result = try await understandingEngine.understand(text)
-            let filtered = UserActionableFilter.filter(result.intents)
-            return try await runDraftGeneration(
-                intakeID: intakeID,
-                filteredIntents: filtered,
-                progress: progress
-            )
+            result = try await understandingEngine.understand(text)
         } catch {
-            let failureReason = Self.failureReason(for: error)
-            let snapshot = try await store.updateIntake(
-                id: intakeID,
+            try Task.checkCancellation()
+            if error is CancellationError { throw error }
+            let failed = try await store.updateIntake(
+                id: intake.id,
                 processingState: .failed,
+                expectedState: .understanding,
                 failedStage: .some(.understanding),
-                failureReason: .some(failureReason)
+                failureReason: .some(Self.failureReason(for: error))
             )
-            await progress(snapshot)
-            return ReviewOutcome(snapshot: snapshot, drafts: [])
+            await progress(failed)
+            return ReviewOutcome(snapshot: failed, drafts: [])
         }
+        try Task.checkCancellation()
+        return try await runDraftGeneration(
+            intake: intake,
+            intents: UserActionableFilter.filter(result.intents),
+            progress: progress
+        )
     }
 
+    @concurrent
     nonisolated private func runDraftGeneration(
-        intakeID: UUID,
-        filteredIntents: [Intent],
+        intake: IntakeSnapshot,
+        intents: [Intent],
         progress: @escaping ProgressHandler
     ) async throws -> ReviewOutcome {
-        let generatingDrafts = try await store.updateIntake(id: intakeID, processingState: .generatingDrafts)
+        let generatingDrafts = try await store.updateIntake(
+            id: intake.id, processingState: .generatingDrafts, expectedState: .understanding
+        )
         await progress(generatingDrafts)
 
+        let persisted: [ActionDraftSnapshot]
         do {
-            let referenceDate = Date.now
-            let normalized = IntentNormalizer.normalize(filteredIntents, referenceDate: referenceDate)
-            let draftSnapshots = DraftMapper.map(normalized, intakeID: intakeID)
-            let persisted = try await store.replaceDrafts(for: intakeID, drafts: draftSnapshots)
-
-            let snapshot = try await store.updateIntake(
-                id: intakeID,
-                processingState: .readyForReview,
-                failedStage: .some(nil),
-                failureReason: .some(nil)
-            )
-            await progress(snapshot)
-
-            return ReviewOutcome(snapshot: snapshot, drafts: persisted)
+            try Task.checkCancellation()
+            let normalized = IntentNormalizer.normalize(intents, referenceDate: intake.createdAt)
+            let draftSnapshots = DraftMapper.map(normalized, intakeID: intake.id, ocrConfidence: intake.ocrConfidence)
+            persisted = try await store.replaceDrafts(for: intake.id, drafts: draftSnapshots, completingIntake: true)
         } catch {
-            let snapshot = try await store.updateIntake(
-                id: intakeID,
+            try Task.checkCancellation()
+            if error is CancellationError { throw error }
+            let failed = try await store.updateIntake(
+                id: intake.id,
                 processingState: .failed,
+                expectedState: .generatingDrafts,
                 failedStage: .some(.draftGeneration),
                 failureReason: .some(.draftGenerationFailed)
             )
-            await progress(snapshot)
-            return ReviewOutcome(snapshot: snapshot, drafts: [])
+            await progress(failed)
+            return ReviewOutcome(snapshot: failed, drafts: [])
         }
+        let snapshot = try await self.snapshot(for: intake.id)
+        await progress(snapshot)
+        return ReviewOutcome(snapshot: snapshot, drafts: persisted)
     }
 
     nonisolated private static func failureReason(for error: Error) -> FailureReason {
@@ -362,45 +367,41 @@ struct IntakePipeline: Sendable {
         source: Source,
         progress: @escaping ProgressHandler
     ) async throws -> IntakeSnapshot {
+        let extracted: ExtractedText
         do {
-            let resolvedSource = try await resolvedSource(source: source, intakeID: intakeID)
-            let extracted = try await extractor.extract(from: resolvedSource)
-
-            let current = try await store.snapshot(for: intakeID)
-            await store.deleteTemporaryImage(fileName: current?.temporaryImageRef)
-
-            let snapshot = try await store.updateIntake(
-                id: intakeID,
-                processingState: .understanding,
-                extractedText: .some(extracted.text),
-                temporaryImageRef: .some(nil),
-                failedStage: .some(nil),
-                failureReason: .some(nil)
-            )
-            await progress(snapshot)
-            return snapshot
-        } catch {
-            let failureReason: FailureReason
-            if let extractionError = error as? ExtractionError {
-                switch extractionError {
-                case .invalidImage, .emptyResult, .ocrFailed:
-                    failureReason = .ocrFailed
-                }
-            } else if error is PipelineError {
-                failureReason = .invalidInput
-            } else {
-                failureReason = .ocrFailed
+            try Task.checkCancellation()
+            let resolved = try await resolvedSource(source: source, intakeID: intakeID)
+            extracted = try await extractor.extract(from: resolved)
+            guard !extracted.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw ExtractionError.emptyResult
             }
-
-            let snapshot = try await store.updateIntake(
+        } catch {
+            try Task.checkCancellation()
+            if error is CancellationError { throw error }
+            let failed = try await store.updateIntake(
                 id: intakeID,
                 processingState: .failed,
                 failedStage: .some(.extraction),
-                failureReason: .some(failureReason)
+                failureReason: .some(.ocrFailed)
             )
-            await progress(snapshot)
-            return snapshot
+            await progress(failed)
+            return failed
         }
+
+        try Task.checkCancellation()
+        let previous = try await store.snapshot(for: intakeID)
+        let snapshot = try await store.updateIntake(
+            id: intakeID,
+            processingState: .understanding,
+            extractedText: .some(extracted.text),
+            temporaryImageRef: .some(nil),
+            failedStage: .some(nil),
+            failureReason: .some(nil),
+            ocrConfidence: .some(extracted.ocrConfidence)
+        )
+        await store.deleteTemporaryImage(fileName: previous?.temporaryImageRef)
+        await progress(snapshot)
+        return snapshot
     }
 
     nonisolated private func resolvedSource(source: Source, intakeID: UUID) async throws -> Source {
@@ -415,19 +416,6 @@ struct IntakePipeline: Sendable {
 
         let imageData = try await store.loadTemporaryImage(fileName: ref)
         return Source(type: intake.sourceType, text: nil, imageData: imageData)
-    }
-
-    nonisolated private func sourceForRetry(intake: IntakeSnapshot) async throws -> Source {
-        if let text = intake.extractedText, !text.isEmpty {
-            return Source(type: intake.sourceType, text: text, imageData: nil)
-        }
-
-        if let ref = intake.temporaryImageRef {
-            let imageData = try await store.loadTemporaryImage(fileName: ref)
-            return Source(type: intake.sourceType, text: nil, imageData: imageData)
-        }
-
-        throw ExtractionError.invalidImage
     }
 
     enum PipelineError: Error {

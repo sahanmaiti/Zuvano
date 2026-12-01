@@ -35,7 +35,7 @@ final class AppFlowCoordinator {
     private let executionService: DraftExecutionService
     private let handoffStore: ShareHandoffStore
     private var hasShownPermissionPreAlert = false
-    private var isIngestingHandoff = false
+    private var consumedHandoffTokens: Set<UUID> = []
     private var executingDraftIDs: Set<UUID> = []
     private var runningCreateOperation: Task<Void, Never>?
     private var intakeTask: Task<Void, Never>?
@@ -112,12 +112,11 @@ final class AppFlowCoordinator {
 
     @discardableResult
     private func ingestHandoff(token: UUID) async -> Bool {
-        guard !isIngestingHandoff else { return true }
-        isIngestingHandoff = true
-        defer { isIngestingHandoff = false }
+        guard !consumedHandoffTokens.contains(token) else { return true }
 
         do {
             let source = try handoffStore.load(token: token)
+            consumedHandoffTokens.insert(token)
             handoffStore.delete(token: token)
             await startIntake(from: source)
             return true
@@ -171,9 +170,11 @@ final class AppFlowCoordinator {
     }
 
     func startIntake(from source: Source) async {
-        await purgeSupersededIntakes()
-        beginIntakeOperation()
-        let epoch = intakeEpoch
+        let epoch = beginIntakeOperation()
+        await runningCreateOperation?.value
+        guard intakeEpoch == epoch else { return }
+        await purgeSupersededIntakes(for: epoch)
+        guard intakeEpoch == epoch else { return }
 
         isWorking = true
         flow = .processing
@@ -750,9 +751,10 @@ final class AppFlowCoordinator {
         flow = .processing
     }
 
-    private func purgeSupersededIntakes() async {
+    private func purgeSupersededIntakes(for epoch: Int) async {
         guard let snapshots = try? await store.fetchActiveSnapshots() else { return }
         for snapshot in snapshots {
+            guard intakeEpoch == epoch else { return }
             try? await pipeline.discard(intakeID: snapshot.id)
         }
     }
