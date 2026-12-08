@@ -12,7 +12,6 @@ A native iOS app that takes content you provide, understands it privately on-dev
 ![Swift](https://img.shields.io/badge/Swift-6-F05138?style=flat-square&logo=swift)
 ![Status](https://img.shields.io/badge/status-MVP%20complete-green?style=flat-square)
 ![Privacy](https://img.shields.io/badge/privacy-On--device-green?style=flat-square)
-![Hackathon](https://img.shields.io/badge/ACoding%20Hackathon-2026-blue?style=flat-square)
 
 <br>
 
@@ -30,7 +29,7 @@ You read the message, figure out what matters, switch apps, and type everything 
 
 Zuvano is built around that small but annoying gap.
 
-You give it the content you want it to look at, either by pasting text, selecting a photo, or using the Share Sheet. Zuvano processes that content on-device and proposes structured **Action Drafts**. You can edit a draft, skip it, or create it.
+You give it the content you want it to look at, either by pasting text, choosing a screenshot, or using the Share Sheet. Zuvano processes that content on-device and proposes structured **Action Drafts**. You can open a draft, skip it, or add it.
 
 Nothing is added to Calendar or Reminders just because the model suggested it. The final action is always yours.
 
@@ -48,23 +47,21 @@ There are already plenty of apps that can work with text. The problem is that mo
 
 The interesting part of Zuvano is the pipeline between understanding something and actually doing something with it:
 
-**conversation → extraction → understanding → intent → user-actionable filter → Action Draft → review → create → native execution**
+**conversation → extraction → understanding → intent → user-actionable filter → Action Draft → review → add → native execution**
 
 There is an important boundary in that pipeline:
 
-**AI proposes. You create.**
+**AI proposes. You add.**
 
-An extracted intent is not an execution command. An Action Draft is still just a proposal. Calendar or Reminders are only touched after you explicitly choose to create the draft.
+An extracted intent is not an execution command. An Action Draft is still just a proposal. Calendar or Reminders are only touched after you explicitly add the draft. The review button is Add, not a silent confirm.
 
-The app is also being built with a deliberately small native stack: SwiftUI, Observation, Swift Concurrency, SwiftData, Vision, Foundation Models, and EventKit.
+The app stays on a small native stack: SwiftUI, Observation, Swift Concurrency, SwiftData, Vision, Foundation Models, EventKit, and MapKit for the detail map.
 
 ---
 
 ## 🚧 Project Status
 
-Zuvano is **hackathon MVP complete** as part of **ACoding Hackathon 2026**.
-
-**Days 0–7 of the roadmap are implemented.** The full loop runs on device: intake → understanding → Action Review → EventKit create, plus Share Sheet handoff and launch recovery. **Day 8** added EventKit reliability hardening (typed failures, writable calendar/list resolution, state-safe execution). Distribution archive still needs a development team and device QA for Share Sheet and Calendar/Reminders on hardware.
+Zuvano is a native iOS product. The capture, understanding, review, and EventKit loop is implemented, including Share Sheet handoff and launch recovery. EventKit failure handling covers typed failures and writable calendar and list resolution. The current UI is the card review, with Settings and Recents. A distribution archive still needs a development team, and Share Sheet plus Calendar/Reminders still need device QA.
 
 | Area | Status | Notes |
 |---|---|---|
@@ -73,50 +70,54 @@ Zuvano is **hackathon MVP complete** as part of **ACoding Hackathon 2026**.
 | System architecture | ✅ Complete | `docs/02_SYSTEM_ARCHITECTURE.md` |
 | Data model | ✅ Complete | `docs/03_DATA_MODEL.md` |
 | Technical decisions | ✅ Complete | `docs/05_TECHNICAL_DECISIONS.md` |
-| UI/UX specification | ✅ Complete | `docs/UI_UX_INSTRUCTIONS.md` |
-| Implementation roadmap | ✅ Complete | `docs/7_DAY_BUILD_ROADMAP.md` |
-| Build-in-public logs | 🟡 In progress | `docs/build-log/` (Days 0–8) |
+| UI/UX specification | ✅ Written | `docs/UI_UX_INSTRUCTIONS.md`. Current screens go past that inventory |
+| Implementation notes | ✅ | `docs/7_DAY_BUILD_ROADMAP.md` and `docs/build-log/` |
 | iOS app / Xcode project | ✅ | `Zuvano/Zuvano.xcodeproj` |
-| Home / Capture (S1) | ✅ | Paste, Choose Photo, Enter Text |
-| Intake + OCR pipeline | ✅ | SwiftData, Vision OCR, processing + failure UI |
-| On-device understanding | ✅ | Foundation Models + fallback, user-actionable filter |
-| Action Drafts + Review | ✅ | Normalizer, mapper, validator, edit/skip/create UI |
-| EventKit execution | ✅ | Calendar events + Reminders after confirmation |
+| Home / Capture | ✅ | Paste, Scan Screenshot, Enter Text, Settings, Recents |
+| Intake + OCR pipeline | ✅ | SwiftData, Vision OCR, stepped processing + failure UI |
+| On-device understanding | ✅ | Foundation Models, source grounding, fallback, `ScheduleParser` |
+| Action Drafts + Review | ✅ | Card review, detail, edit, source text, skip, add |
+| EventKit execution | ✅ | Calendar events + Reminders after you add an item |
 | Share Extension | ✅ | App Group handoff + `zuvano://` deep link |
-| Automated tests | ✅ | ~90 Swift Testing unit tests + template UI tests |
-| App Store / archive | 🟡 Blocked on signing | App Group entitlements need dev team |
+| Recents + Settings | ✅ | Local created-item list; Calendar/Reminders access status |
+| Automated tests | ✅ | Swift Testing suites + template UI tests |
+| App Store / archive | 🟡 Blocked on signing | App Group entitlements need a dev team |
 
 ### What works today
 
 **Capture & intake**
 
 - **Paste** authorized text via system `UIPasteControl` (no direct clipboard reads)
-- **Choose Photo** via `PhotosPicker` starts image intake
-- **Enter Text** manual entry from Home
-- **Share Sheet** (`ZuvanoShare`): text/image handoff into the main app via App Group + URL scheme
+- **Scan Screenshot** via `PhotosPicker` starts image intake
+- **Enter Text** from Home
+- **Settings** shows Calendar and Reminders authorization and opens the system Settings app
+- **Share Sheet** (`ZuvanoShare`): text or image handoff into the main app via App Group + URL scheme
 
 **Processing & understanding**
 
-- **Processing** screen with phase-aware copy (extracting, understanding, preparing actions)
-- **Vision OCR** for screenshots (unit-tested with stubs; real-device quality not formally benchmarked)
+- **Processing** shows the current stage (reading, understanding, preparing) and a short ready state before review
+- **Vision OCR** for screenshots (unit-tested with stubs; real-device quality is not formally benchmarked)
 - **OCR failure** recovery: Try Again, Enter Text, Discard
-- **On-device understanding** via Foundation Models with deterministic fallback when unavailable
+- **On-device understanding** via Foundation Models. Model spans are checked against the source text before they become intents (`groundedIntents`)
+- **Fallback** when Foundation Models is unavailable, including `ConversationPlan` for a small set of scheduling exchanges
+- **`ScheduleParser`** resolves weekday, date, and clock expressions for both the model path and the fallback
 - **User-actionable filter** drops other people's commitments, questions, hypotheticals, and MVP follow-ups
-- **Intent normalization** with weekday/time resolution and ambiguity marking
 
 **Review & execution**
 
-- **Action Draft generation** maps intents to calendar events and reminders, persisted in SwiftData
-- **Action Review**: edit sheet, skip/restore, source peek, validation, batch Create / Create Selected
-- **EventKit create** after you confirm: permissions (pre-alert + system prompt), persist `executing`, write to Calendar/Reminders, persist `executed` or typed `failed` with Retry
-- **Done** gated until every draft is terminal (including dismiss on failed rows)
-- **Launch recovery** for interrupted intakes, stuck execution (`executing` without native id → failed/interrupted), and share handoff ingest
+- **Action Draft generation** maps intents to calendar events and reminders and persists them in SwiftData
+- **Action Review** is a card list (`FoundItemCard`). Skip and restore stay on the card. Add sends every includable draft
+- **Action detail** is a push (`ActionDetailView`): edit, source text, create, retry. A location string can be geocoded with MapKit for a map on that screen
+- **EventKit create** after you add an item: permission cover, then the system prompt, persist `executing`, write to Calendar or Reminders, persist `executed` or a typed `failed` with Retry
+- **Close / Done** returns home only when every draft is terminal. Otherwise Zuvano asks before discarding the conversation
+- **Launch recovery** for interrupted intakes, stuck execution (`executing` without a native id becomes failed/interrupted), and share handoff ingest
+- **Recents** on Home stores up to 20 created items in `UserDefaults` (title, when, location, kind). Editing or deleting a recent row changes that local list only. It does not edit or delete the Calendar or Reminders item
 
 **Quality & privacy**
 
 - SwiftData store under Application Support with backup exclusion (best-effort)
-- Haptics, Reduce Motion–aware transitions, adaptive backgrounds for transparency/contrast
-- Action Review accessibility: leading batch select, conditional VoiceOver actions, 44pt recovery controls
+- Haptics, Reduce Motion-aware transitions, adaptive backgrounds for transparency and contrast
+- Review still exposes skip, restore, and add as real controls, not color-only state
 
 ### Still needs device validation
 
@@ -135,8 +136,8 @@ flowchart TD
     C --> D[Candidate intents]
     D --> E[User-actionable filter]
     E --> F[Action Drafts<br/>editable proposals]
-    F --> G[Action Review<br/>edit · skip · create]
-    G --> H{User creates?}
+    F --> G[Action Review<br/>edit · skip · add]
+    G --> H{User adds?}
     H -->|No| I[Skip or discard]
     H -->|Yes| J[EventKit<br/>Calendar / Reminders]
     J --> K[Per-draft result<br/>created or retry]
@@ -144,7 +145,7 @@ flowchart TD
 
 The important part is what happens between the model and EventKit.
 
-AI output is treated as input to the system, not as permission to perform an action. Zuvano filters the extracted intents, turns the ones that are actually actionable into drafts, and puts those drafts in front of you for review. Only after you confirm does `DraftExecutionService` talk to EventKit.
+AI output is treated as input to the system, not as permission to perform an action. Zuvano checks model spans against the source text, filters the remaining intents, and turns the actionable ones into drafts. Only after you tap Add does `DraftExecutionService` talk to EventKit.
 
 ---
 
@@ -157,6 +158,7 @@ flowchart TB
     subgraph Presentation["Presentation"]
         UI[SwiftUI + Observation]
         COORD[AppFlowCoordinator]
+        ROUTE[ZuvanoRoute]
     end
 
     subgraph Orchestration["Orchestration"]
@@ -165,8 +167,8 @@ flowchart TB
 
     subgraph Pipeline["Pipeline services"]
         OCR[TextExtractor · Vision]
-        UNDER[UnderstandingEngine]
-        NORM[IntentNormalizer · DraftMapper]
+        UNDER[UnderstandingEngine · grounding]
+        NORM[ScheduleParser · IntentNormalizer · DraftMapper]
         VAL[DraftValidator]
         EXEC[DraftExecutionService · EventKit]
     end
@@ -179,10 +181,13 @@ flowchart TB
     subgraph Persistence["Persistence"]
         STORE[ActionStore · SwiftData]
         TEMP[TemporaryImageStore]
+        RECENT[RecentActionStore · UserDefaults]
     end
 
     UI --> COORD
+    UI --> ROUTE
     COORD --> ORCH
+    COORD --> RECENT
     COORD --> EXEC
     COORD --> HAND
     EXT -.-> HAND
@@ -198,16 +203,18 @@ flowchart TB
 
 | Component | Responsibility | Status |
 |---|---|---|
-| **Presentation** | SwiftUI views render state; `AppFlowCoordinator` owns flow | ✅ |
-| **IntakePipeline** | Import → extract → understand → draft → review; retry, recovery | ✅ |
+| **Presentation** | SwiftUI views render state. `AppFlowCoordinator` owns flow. `ZuvanoRoute` pushes Settings, Recents, detail, edit, and source text | ✅ |
+| **IntakePipeline** | Import, extract, understand, draft, review, retry, recovery | ✅ |
 | **TextExtractor** | Passthrough text + Vision OCR for images | ✅ |
-| **UnderstandingEngine** | On-device intent extraction (FM + fallback) | ✅ |
+| **UnderstandingEngine** | On-device intent extraction. Foundation Models output is grounded to the source text, then falls back when needed | ✅ |
+| **ScheduleParser** | Shared English date and time parsing for the model path and the fallback | ✅ |
 | **UserActionableFilter** | Drops non-user intents before draft generation | ✅ |
-| **IntentNormalizer** | Deterministic date/time resolution from raw expressions | ✅ |
-| **DraftMapper / DraftValidator** | Intent → draft mapping and field validation | ✅ |
-| **ActionStore** | SwiftData `@ModelActor` for Intake + Action Draft state | ✅ |
-| **TemporaryImageStore** | Temp image files per data model rules | ✅ |
-| **DraftExecutionService** | Permissions + EventKit create after user confirmation | ✅ |
+| **IntentNormalizer** | Turns parsed expressions into draft dates and marks ambiguity | ✅ |
+| **DraftMapper / DraftValidator** | Intent to draft mapping and field validation | ✅ |
+| **ActionStore** | SwiftData `@ModelActor` for Intake and Action Draft state | ✅ |
+| **TemporaryImageStore** | Temp image files until OCR succeeds | ✅ |
+| **RecentActionStore** | Capped local list of items you already created | ✅ |
+| **DraftExecutionService** | Permissions + EventKit create after you add an item | ✅ |
 | **ShareHandoffStore** | App Group ingest + stale cleanup | ✅ |
 | **ZuvanoShare** | Capture-only Share Extension | ✅ |
 
@@ -216,9 +223,11 @@ flowchart TB
 - **Intake processing is separate from draft execution.** Intake state covers ingestion through ready-for-review. Confirmation and EventKit state belong to Action Drafts.
 - **Intent and Action Draft are different things.** Only user-actionable intents become drafts.
 - **Retries start from the failed stage.** OCR, understanding, draft generation, and EventKit each have their own retry boundary.
-- **EventKit only in execution layer.** `IntakePipeline` recovery repairs persisted state; it does not auto-create calendar items on relaunch.
-- **Paste uses system authorization.** iOS 16+ blocks direct `UIPasteboard` reads. Paste must go through a visible `UIPasteControl`.
-- **Sensitive content stays in-flight.** Purged after terminal completion or discard, not stored as a conversation archive.
+- **EventKit only in the execution layer.** `IntakePipeline` recovery repairs persisted state. It does not auto-create calendar items on relaunch.
+- **Paste uses system authorization.** iOS 16+ blocks direct `UIPasteboard` reads. Paste goes through a visible `UIPasteControl`.
+- **Model text has to appear in the source.** Grounding drops invented spans before draft generation.
+- **Recents are not the intake.** They keep the title, time, location, and kind of something you already created. The conversation itself is still purged.
+- **Sensitive content stays in-flight.** Purged after terminal completion or discard. It is not stored as a conversation archive.
 
 More detail: [`docs/02_SYSTEM_ARCHITECTURE.md`](docs/02_SYSTEM_ARCHITECTURE.md), [`docs/03_DATA_MODEL.md`](docs/03_DATA_MODEL.md), [`docs/05_TECHNICAL_DECISIONS.md`](docs/05_TECHNICAL_DECISIONS.md).
 
@@ -237,7 +246,8 @@ More detail: [`docs/02_SYSTEM_ARCHITECTURE.md`](docs/02_SYSTEM_ARCHITECTURE.md),
 | **UIKit** | `UIPasteControl` for authorized paste | ✅ |
 | **Foundation Models** (iOS 26+) | On-device understanding | ✅ |
 | **EventKit** | Calendar / Reminders after confirmation | ✅ |
-| **PhotosPicker** | Image import | ✅ |
+| **PhotosPicker** | Screenshot import | ✅ |
+| **MapKit** | Map on an action detail when a location string geocodes | ✅ |
 | **App Groups** | Share Extension handoff | ✅ |
 
 **Out of scope for the MVP:** third-party dependencies, external LLM APIs, backend services.
@@ -258,22 +268,25 @@ Zuvano/
 │   │   ├── App/                    # ZuvanoApp entry point
 │   │   ├── Domain/                 # Source, IntakeSnapshot, Intent, ActionDraft types
 │   │   ├── Extraction/             # TextExtracting, VisionTextExtractor
-│   │   ├── Intelligence/           # UnderstandingEngine, IntentNormalizer, filter
+│   │   ├── Intelligence/           # UnderstandingEngine, grounding, ScheduleParser, filter
 │   │   ├── Execution/              # DraftExecutionService, EventKit store adapter
 │   │   ├── Orchestration/          # IntakePipeline, DraftMapper
 │   │   ├── Validation/             # DraftValidator
 │   │   ├── Persistence/            # IntakeRecord, ActionDraftRecord, ActionStore, ModelContainer
 │   │   ├── Shared/                 # App Group constants, ShareHandoffStore
 │   │   ├── Features/
-│   │   │   ├── App/                # AppFlowCoordinator, RootView
+│   │   │   ├── App/                # AppFlowCoordinator, RootView, ZuvanoRoute
 │   │   │   ├── Home/               # HomeView, ZuvanoPasteControl
-│   │   │   ├── Processing/       # S2 Processing
-│   │   │   ├── ActionReview/     # S3–S6 Review, Edit, Source peek
-│   │   │   ├── PipelineFailure/  # S7 failure + retry
-│   │   │   └── ManualTextEntry/  # OCR fallback text entry
-│   │   └── DesignSystem/         # Colors, typography, haptics, adaptive backgrounds
+│   │   │   ├── Processing/         # ProcessingView, step illustration
+│   │   │   ├── ActionReview/       # Cards, detail, edit, source text
+│   │   │   ├── Permission/         # PermissionAccessView
+│   │   │   ├── Recent/             # RecentActionStore and Home history UI
+│   │   │   ├── Settings/           # Calendar and Reminders access
+│   │   │   ├── PipelineFailure/    # Failure + retry
+│   │   │   └── ManualTextEntry/    # Typed text when OCR cannot be used
+│   │   └── DesignSystem/           # Colors, chrome, cards, type, spacing, haptics
 │   ├── ZuvanoShare/                # Share Extension target
-│   ├── ZuvanoTests/                # Swift Testing (pipeline, execution, handoff, purge)
+│   ├── ZuvanoTests/                # Swift Testing (pipeline, grounding, execution, handoff, recents)
 │   └── ZuvanoUITests/              # Template UI tests
 ├── docs/                           # Frozen spec set + roadmap + build logs
 │   ├── 00_PROJECT_CONTEXT.md
@@ -304,17 +317,15 @@ Zuvano/
 
 If you are new to the project, start here:
 
-1. [`docs/00_PROJECT_CONTEXT.md`](docs/00_PROJECT_CONTEXT.md) — what Zuvano is and is not
-2. [`docs/01_PRODUCT_SPEC.md`](docs/01_PRODUCT_SPEC.md) — requirements and MVP scope
-3. [`docs/04_FEATURE_SPEC.md`](docs/04_FEATURE_SPEC.md) — feature behavior
-4. [`docs/02_SYSTEM_ARCHITECTURE.md`](docs/02_SYSTEM_ARCHITECTURE.md) — system design
-5. [`docs/03_DATA_MODEL.md`](docs/03_DATA_MODEL.md) — data model and state machines
-6. [`docs/05_TECHNICAL_DECISIONS.md`](docs/05_TECHNICAL_DECISIONS.md) — technology choices
-7. [`docs/UI_UX_INSTRUCTIONS.md`](docs/UI_UX_INSTRUCTIONS.md) — UI/UX specification
+1. [`docs/00_PROJECT_CONTEXT.md`](docs/00_PROJECT_CONTEXT.md): what Zuvano is and is not
+2. [`docs/01_PRODUCT_SPEC.md`](docs/01_PRODUCT_SPEC.md): requirements and MVP scope
+3. [`docs/04_FEATURE_SPEC.md`](docs/04_FEATURE_SPEC.md): feature behavior
+4. [`docs/02_SYSTEM_ARCHITECTURE.md`](docs/02_SYSTEM_ARCHITECTURE.md): system design
+5. [`docs/03_DATA_MODEL.md`](docs/03_DATA_MODEL.md): data model and state machines
+6. [`docs/05_TECHNICAL_DECISIONS.md`](docs/05_TECHNICAL_DECISIONS.md): technology choices
+7. [`docs/UI_UX_INSTRUCTIONS.md`](docs/UI_UX_INSTRUCTIONS.md): original UI/UX specification
 
-Implementation plan: [`docs/7_DAY_BUILD_ROADMAP.md`](docs/7_DAY_BUILD_ROADMAP.md)
-
-Daily progress: [`docs/build-log/`](docs/build-log/)
+Implementation notes: [`docs/7_DAY_BUILD_ROADMAP.md`](docs/7_DAY_BUILD_ROADMAP.md)
 
 ---
 
@@ -330,9 +341,10 @@ Daily progress: [`docs/build-log/`](docs/build-log/)
 | **5** | EventKit execution, permissions, recovery | ✅ Complete |
 | **6** | Share Extension, polish, integration | ✅ Complete |
 | **7** | Hardening, visual/a11y QA, release candidate | ✅ Complete (simulator) |
-| **8+** | EventKit reliability, execution state safety | ✅ In repo; device QA ongoing |
+| **8** | EventKit reliability, execution state safety | ✅ In repo |
+| **After 8** | Card review, Settings, Recents, schedule parsing, model grounding | ✅ In the app |
 
-See [`docs/7_DAY_BUILD_ROADMAP.md`](docs/7_DAY_BUILD_ROADMAP.md) for definitions of done and verification criteria.
+`docs/UI_UX_INSTRUCTIONS.md` is the written UI spec. The screens in the app go past that inventory.
 
 ---
 
@@ -340,10 +352,12 @@ See [`docs/7_DAY_BUILD_ROADMAP.md`](docs/7_DAY_BUILD_ROADMAP.md) for definitions
 
 Privacy is part of the architecture, not a separate feature added later.
 
-- Conversation content is processed **on-device**. Zuvano does not send it to a backend or external LLM.
+- Conversation content is processed **on-device**. Zuvano does not send it to a backend or an external LLM.
 - The core flow does not use API keys or telemetry.
 - Raw images are kept only until OCR succeeds.
 - Extracted text is kept while it is needed for review and retry, then purged. It is not stored as a browsable conversation archive.
+- **Recents** keep the title, when, location, and kind of items you created, capped at 20, in `UserDefaults`. They do not keep the source message. Changing a recent row does not change Calendar or Reminders.
+- A location on the action detail screen can be sent to MapKit geocoding so the screen can show a map. That is separate from the understanding pipeline.
 - SwiftData application data is stored under Application Support with **backup exclusion** on the Zuvano store directory (best-effort).
 - Paste uses Apple's `UIPasteControl`. Clipboard content is only read after you tap Paste and iOS authorizes access.
 - Calendar and Reminder items created through EventKit can sync through the user's Apple accounts in the normal way.
@@ -358,7 +372,7 @@ Zuvano is not trying to replace your messaging app, notes app, task manager, or 
 
 It is also not a chatbot, conversation archive, memory system, background monitor, or cloud AI wrapper.
 
-Zuvano does not read private conversations from other apps. It does not scrape messages. It does not automatically execute an action because an AI model suggested one.
+Zuvano does not read private conversations from other apps. It does not scrape messages. It does not automatically execute an action because an AI model suggested one. The Recents list is a short record of items you already added, not a transcript of what you imported.
 
 The user chooses the content, reviews the proposed actions, and decides what gets created.
 
@@ -397,29 +411,3 @@ Or run **ZuvanoTests** from Xcode (⌘U).
 The `docs/` specification set governs implementation. If two documents disagree, use this resolution order:
 
 **Product → Feature → Architecture → Technical decisions → UI/UX instructions**
-
----
-
-## 📣 Build in Public
-
-Zuvano is being built in public during **ACoding Hackathon 2026**.
-
-Daily build logs in [`docs/build-log/`](docs/build-log/) record what was actually worked on each day.
-
-| Day | Summary |
-|---|---|
-| **0** | Froze product spec, architecture, data model, UI/UX |
-| **1** | Xcode project, SwiftUI Home shell, design system |
-| **2** | Intake + SwiftData + Vision OCR pipeline, processing/failure UI, authorized paste |
-| **3** | On-device understanding (Foundation Models + fallback), user-actionable filter, Review milestone |
-| **4** | Action Drafts (normalizer, mapper, validator), full Review UX (edit/skip/create), unit tests |
-| **5** | EventKit create path, permissions, execution UI, launch recovery |
-| **6** | Share Extension handoff, haptics, dismiss-failure Done, adaptive backgrounds |
-| **7** | Backup-excluded SwiftData store, purge tests, Action Review a11y/touch targets |
-| **8** | EventKit store lifecycle, typed failures, writable calendar resolution, execution hardening |
-
----
-
-## 🏷️ Hackathon
-
-**ACoding Hackathon 2026** · Native iOS · iPhone · On-device AI · Human-in-the-loop actions

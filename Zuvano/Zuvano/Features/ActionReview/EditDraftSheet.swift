@@ -113,6 +113,14 @@ struct EditDraftView: View {
                     .multilineTextAlignment(.trailing)
                     .foregroundStyle(ZuvanoColors.primaryText)
             }
+            if actionKind == .reminder && !location.isEmpty {
+                Text("Reminders saves the location in the reminder's notes.")
+                    .font(.caption)
+                    .foregroundStyle(ZuvanoColors.tertiaryText)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 10)
+            }
             Divider().padding(.leading, 16)
 
             VStack(alignment: .leading, spacing: 6) {

@@ -1,6 +1,6 @@
 ---
 name: human-documentation
-description: Write project documentation that reads like a developer who built the product wrote it, not an AI doc generator. Use when creating, updating, rewriting, expanding, or maintaining README files, architecture docs, technical decisions, feature specs, implementation notes, build logs, setup docs, changelogs, hackathon updates, or build-in-public posts.
+description: Write project documentation that reads like a developer who built the product wrote it, not an AI doc generator. Use when creating, updating, rewriting, expanding, or maintaining README files, architecture docs, technical decisions, feature specs, implementation notes, build logs, setup docs, or changelogs.
 ---
 
 # Human Documentation
@@ -23,8 +23,6 @@ Apply this skill whenever the task involves project documentation, including:
 - setup documentation
 - project documentation
 - changelogs
-- hackathon build updates
-- public build-in-public documentation
 
 If the user asks for doc work without naming this skill, still follow these rules.
 

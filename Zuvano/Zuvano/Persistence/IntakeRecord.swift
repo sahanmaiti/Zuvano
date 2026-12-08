@@ -13,6 +13,8 @@ final class IntakeRecord {
     var failureReasonRaw: String?
     var createdAt: Date
     var updatedAt: Date
+    /// The Share Extension handoff this intake was accepted from, so a replayed handoff is never imported twice.
+    var handoffToken: UUID?
 
     @Relationship(deleteRule: .cascade, inverse: \ActionDraftRecord.intake)
     var drafts: [ActionDraftRecord] = []
@@ -26,9 +28,11 @@ final class IntakeRecord {
         failedStage: PipelineStage? = nil,
         failureReason: FailureReason? = nil,
         createdAt: Date = .now,
-        updatedAt: Date = .now
+        updatedAt: Date = .now,
+        handoffToken: UUID? = nil
     ) {
         self.id = id
+        self.handoffToken = handoffToken
         self.sourceTypeRaw = sourceType.rawValue
         self.extractedText = extractedText
         self.temporaryImageRef = temporaryImageRef

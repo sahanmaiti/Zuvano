@@ -14,7 +14,10 @@ struct RecentActionItemsView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: ZuvanoSpacing.section) {
-                ZuvanoScreenHeader(title: "Previous Actions", subtitle: "All events and reminders you've added.")
+                ZuvanoScreenHeader(
+                    title: "Previous Actions",
+                    subtitle: "Your last 20 items added from Zuvano on this iPhone. Editing or deleting here changes only this list, not Calendar or Reminders."
+                )
 
                 if items.isEmpty {
                     Text("Nothing here yet.")

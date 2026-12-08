@@ -39,6 +39,9 @@ struct Draft: Encodable {
     let allDay: Bool
     let ambiguous: Bool
     let canCreate: Bool
+    /// Added by "Add All" without the person including it first.
+    let includedByDefault: Bool
+    let confidence: String
     let pending: Bool
 
     init(_ value: ActionDraftSnapshot) {
@@ -53,6 +56,8 @@ struct Draft: Encodable {
         allDay = value.when?.allDay ?? false
         ambiguous = value.ambiguous
         canCreate = DraftValidator.canCreate(value)
+        includedByDefault = canCreate && !DraftValidator.needsCheckBeforeBatch(value)
+        confidence = value.confidence.rawValue
         pending = value.confirmationState == .pending && value.executionState == .notStarted
     }
 }

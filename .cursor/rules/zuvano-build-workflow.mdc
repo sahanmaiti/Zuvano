@@ -1,5 +1,5 @@
 ---
-description: Zuvano's daily implementation and build-in-public workflow. Keeps implementation aligned with frozen product/architecture/UI documents and requires a factual daily build log after each completed day.
+description: Zuvano's daily implementation workflow. Keeps implementation aligned with frozen product/architecture/UI documents and requires a factual daily build log after each completed day.
 alwaysApply: true
 ---
 
@@ -56,8 +56,7 @@ After coding:
 5. Run the most relevant reviewer subagent when appropriate.
 6. Inspect the final diff.
 7. Record the actual work in `docs/build-log/DAY_<N>.md`.
-8. Prepare the LinkedIn and X build-in-public posts from the actual work.
-9. Record unfinished work honestly.
+8. Record unfinished work honestly.
 
 ## Completion Rule
 
@@ -92,10 +91,7 @@ Each log must include:
 - problems,
 - fixes,
 - limitations,
-- next day,
-- LinkedIn post,
-- X post,
-- media suggestions.
+- next day.
 
 ## Reviewer Roles
 
@@ -106,17 +102,3 @@ Use:
 - `debugger` for actual failures and regressions.
 
 Reviewers should report before implementation changes unless explicitly asked to modify code.
-
-## Build-in-Public
-
-Every completed day should produce a public update.
-
-Posts must:
-- describe actual progress,
-- avoid hype that is unsupported by the work,
-- avoid private data,
-- avoid secrets,
-- show useful visual evidence where possible,
-- mention interesting technical/product challenges.
-
-The public log is a record of the build, not a substitute for engineering verification.

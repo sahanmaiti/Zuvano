@@ -41,6 +41,28 @@ enum DraftExecutionEligibility {
         draft.executionState == .failed && draft.executionError == .interrupted && draft.nativeIdentifier == nil
     }
 
+    /// Approved but never started, for example because access was off. Adding it again needs another tap.
+    nonisolated static func isAwaitingExecution(_ draft: ActionDraftSnapshot) -> Bool {
+        draft.confirmationState == .confirmed
+            && draft.executionState == .notStarted
+            && draft.nativeIdentifier == nil
+            && DraftValidator.hasRequiredFields(draft)
+    }
+
+    /// Can still be added from review: a pending draft, or an approved one that never started.
+    nonisolated static func isAddable(_ draft: ActionDraftSnapshot) -> Bool {
+        DraftValidator.canCreate(draft) || isAwaitingExecution(draft)
+    }
+
+    /// Edits never apply to an item that is being saved or may already exist natively.
+    nonisolated static func isEditable(_ draft: ActionDraftSnapshot) -> Bool {
+        guard draft.nativeIdentifier == nil, !requiresCheckingDestination(draft) else { return false }
+        switch draft.executionState {
+        case .notStarted, .failed: return true
+        case .executing, .executed: return false
+        }
+    }
+
     nonisolated static func canRetry(_ draft: ActionDraftSnapshot) -> Bool {
         draft.confirmationState == .confirmed
             && draft.executionState == .failed

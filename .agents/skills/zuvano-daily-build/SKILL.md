@@ -1,6 +1,6 @@
 ---
 name: zuvano-daily-build
-description: Complete a Zuvano implementation day by verifying the work, running relevant tests, reviewing the diff, and creating the factual daily build log plus LinkedIn and X build-in-public posts. Use at the end of each roadmap day.
+description: Complete a Zuvano implementation day by verifying the work, running relevant tests, reviewing the diff, and writing the factual daily build log. Use at the end of each roadmap day.
 ---
 
 # Zuvano Daily Build Completion
@@ -45,18 +45,14 @@ Never invent completed work.
    - fixes
    - known limitations
    - next day
-   - LinkedIn post
-   - X post
-   - media suggestions
-10. Base the public posts only on verified work from the day.
-11. Do not include:
+10. Do not include:
    - private conversation content
    - personal data
    - API keys
    - tokens
    - secrets
    - sensitive logs
-12. Do not modify frozen product/architecture documents to make the day appear complete.
+11. Do not modify frozen product/architecture documents to make the day appear complete.
 
 ## Important
 
@@ -66,4 +62,4 @@ If the day is not actually complete:
 - identify the blocking issue;
 - state what should happen next.
 
-The daily log is an engineering record first and a build-in-public artifact second.
+The daily log is an engineering record. Do not write public posts from it.

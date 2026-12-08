@@ -18,7 +18,6 @@
 | Language | Swift |
 | UI framework | SwiftUI |
 | Type | Native iOS application |
-| Context | ACoding Hackathon 2026 |
 | Category | On-device conversation → intent → native action |
 
 ## 2. One-Sentence Definition

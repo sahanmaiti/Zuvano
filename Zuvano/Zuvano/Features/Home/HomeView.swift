@@ -162,7 +162,7 @@ struct HomeView: View {
             .accessibilityElement(children: .combine)
 
             Label {
-                Text("On-device. Your conversation stays on this iPhone.")
+                Text("Conversations are read on this iPhone.")
                     .font(.footnote)
                     .foregroundStyle(ZuvanoColors.tertiaryText)
             } icon: {

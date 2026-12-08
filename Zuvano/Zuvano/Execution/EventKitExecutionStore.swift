@@ -28,7 +28,7 @@ struct EventKitContainerEnvironment: Sendable {
 }
 
 enum EventKitExecutionDiagnostics {
-    private nonisolated(unsafe) static let logger = Logger(
+    private nonisolated static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.zuvano.app",
         category: "DraftExecution"
     )
@@ -50,11 +50,6 @@ protocol EventKitExecutionStore: AnyObject {
     func syncStoreAfterAuthorizationIfNeeded() async
     func refreshSourcesIfNecessary() async
     func containerEnvironment(for entityType: EKEntityType) -> EventKitContainerEnvironment
-    func createCalendar(
-        title: String,
-        entityType: EKEntityType,
-        sourceIdentifier: String
-    ) async throws -> String
     func saveEvent(
         title: String,
         startDate: Date,
@@ -138,7 +133,8 @@ final class LiveEventKitExecutionStore: EventKitExecutionStore {
                 title: calendar.title,
                 allowsContentModifications: calendar.allowsContentModifications,
                 sourceIdentifier: calendar.source.sourceIdentifier,
-                sourceTypeRawValue: calendar.source.sourceType.rawValue
+                sourceTypeRawValue: calendar.source.sourceType.rawValue,
+                sourceTitle: calendar.source.title
             )
         }
 
@@ -154,23 +150,6 @@ final class LiveEventKitExecutionStore: EventKitExecutionStore {
             calendars: calendars,
             sources: sources
         )
-    }
-
-    func createCalendar(
-        title: String,
-        entityType: EKEntityType,
-        sourceIdentifier: String
-    ) async throws -> String {
-        EventKitExecutionDiagnostics.boundary("createCalendar.begin", entity: entityType == .event ? "event" : "reminder")
-        nonisolated(unsafe) let store = eventStore
-        let identifier = try await EventKitSaveWorker.saveCalendar(
-            store: store,
-            title: title,
-            entityType: entityType,
-            sourceIdentifier: sourceIdentifier
-        )
-        EventKitExecutionDiagnostics.boundary("createCalendar.end", entity: entityType == .event ? "event" : "reminder")
-        return identifier
     }
 
     func saveEvent(

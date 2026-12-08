@@ -13,11 +13,13 @@ final class MockEventKitExecutionStore: EventKitExecutionStore {
 
     private(set) var syncCallCount = 0
     private(set) var refreshCallCount = 0
-    private(set) var createCalendarCallCount = 0
     private(set) var saveEventCallCount = 0
     private(set) var saveReminderCallCount = 0
     private(set) var savedEvent: (start: Date, end: Date, allDay: Bool)?
+    private(set) var savedEventCalendarIdentifier: String?
     private(set) var savedReminderDue: DateComponents?
+    private(set) var savedReminderNotes: String?
+    private(set) var savedReminderTitle: String?
     private(set) var reconnectCount = 0
     private(set) var maxConcurrentSaves = 0
     private var inFlightSaves = 0
@@ -66,8 +68,6 @@ final class MockEventKitExecutionStore: EventKitExecutionStore {
     var omitSavedIdentifier = false
     var saveEventError: Error?
     var saveReminderError: Error?
-    var createCalendarError: Error?
-    var createCalendarIdentifier = "created-zuvano"
     var saveEventDelayNanoseconds: UInt64 = 0
 
     func authorizationStatus(for entityType: EKEntityType) -> EKAuthorizationStatus {
@@ -111,18 +111,6 @@ final class MockEventKitExecutionStore: EventKitExecutionStore {
         entityType == .event ? eventEnvironment : reminderEnvironment
     }
 
-    func createCalendar(
-        title: String,
-        entityType: EKEntityType,
-        sourceIdentifier: String
-    ) async throws -> String {
-        createCalendarCallCount += 1
-        if let createCalendarError {
-            throw createCalendarError
-        }
-        return createCalendarIdentifier
-    }
-
     func saveEvent(
         title: String,
         startDate: Date,
@@ -136,6 +124,7 @@ final class MockEventKitExecutionStore: EventKitExecutionStore {
         defer { endSave() }
         saveEventCallCount += 1
         savedEvent = (startDate, endDate, isAllDay)
+        savedEventCalendarIdentifier = calendarIdentifier
         if saveEventDelayNanoseconds > 0 {
             try await Task.sleep(nanoseconds: saveEventDelayNanoseconds)
         }
@@ -155,6 +144,8 @@ final class MockEventKitExecutionStore: EventKitExecutionStore {
         defer { endSave() }
         saveReminderCallCount += 1
         savedReminderDue = dueDateComponents
+        savedReminderNotes = notes
+        savedReminderTitle = title
         if let saveReminderError {
             throw saveReminderError
         }
@@ -310,7 +301,7 @@ struct DraftExecutionServiceTests {
 
         #expect(result.nativeIdentifier == "event-default-event")
         #expect(mock.saveEventCallCount == 1)
-        #expect(mock.createCalendarCallCount == 0)
+        #expect(mock.savedEventCalendarIdentifier == "default-event")
     }
 
     @Test @MainActor func executeCompletesWhenDraftAlreadyMarkedExecuting() async throws {
@@ -324,7 +315,7 @@ struct DraftExecutionServiceTests {
         #expect(DraftExecutionEligibility.canExecute(draft) == false)
     }
 
-    @Test @MainActor func executeUsesFallbackWhenDefaultNotWritable() async throws {
+    @Test @MainActor func readOnlyDefaultFailsInsteadOfUsingAnotherAccount() async throws {
         let mock = MockEventKitExecutionStore()
         mock.eventEnvironment = EventKitContainerEnvironment(
             defaultCalendarIdentifier: "readonly-default",
@@ -347,8 +338,10 @@ struct DraftExecutionServiceTests {
             sources: mock.eventEnvironment.sources
         )
         let service = DraftExecutionService(store: mock)
-        let result = try await service.execute(sampleDraft(actionKind: .calendarEvent))
-        #expect(result.nativeIdentifier == "event-writable-other")
+        await #expect(throws: ExecutionFailure.noWritableCalendar) {
+            try await service.execute(sampleDraft(actionKind: .calendarEvent))
+        }
+        #expect(mock.saveEventCallCount == 0)
     }
 
     @Test @MainActor func noWritableCalendarThrowsTypedFailure() async {
@@ -389,14 +382,14 @@ struct DraftExecutionServiceTests {
         }
     }
 
-    @Test @MainActor func reusesExistingWritableZuvanoCalendar() async throws {
+    @Test @MainActor func noDefaultNeverCreatesOrPicksACalendar() async {
         let mock = MockEventKitExecutionStore()
         mock.eventEnvironment = EventKitContainerEnvironment(
             defaultCalendarIdentifier: nil,
             calendars: [
                 EventKitCalendarSnapshot(
                     calendarIdentifier: "zuvano-existing",
-                    title: EventKitCalendarResolution.fallbackCalendarTitle,
+                    title: "Zuvano",
                     allowsContentModifications: true,
                     sourceIdentifier: "local",
                     sourceTypeRawValue: EKSourceType.local.rawValue
@@ -405,25 +398,50 @@ struct DraftExecutionServiceTests {
             sources: mock.eventEnvironment.sources
         )
         let service = DraftExecutionService(store: mock)
-        _ = try await service.execute(sampleDraft(actionKind: .calendarEvent))
-        #expect(mock.createCalendarCallCount == 0)
+        await #expect(throws: ExecutionFailure.noWritableCalendar) {
+            try await service.execute(sampleDraft(actionKind: .calendarEvent))
+        }
+        #expect(mock.saveEventCallCount == 0)
     }
 
-    @Test @MainActor func createsZuvanoCalendarWhenNeeded() async throws {
+    @Test @MainActor func reminderLocationIsSavedInNotes() async throws {
+        let mock = MockEventKitExecutionStore()
+        let service = DraftExecutionService(store: mock)
+        let draft = ActionDraftSnapshot(
+            intakeID: UUID(), intentKind: .reminder, actionKind: .reminder,
+            title: "Pick up keys", sourcePhrase: "Pick up keys",
+            location: "12 Harbour Street", person: "Mira", notes: "Spare set",
+            confidence: .high, confirmationState: .confirmed
+        )
+        _ = try await service.execute(draft)
+        #expect(mock.savedReminderTitle == "Pick up keys")
+        #expect(mock.savedReminderNotes == "Spare set\nLocation: 12 Harbour Street\nWith: Mira")
+    }
+
+    @Test @MainActor func destinationNameNeedsFullAccess() {
         let mock = MockEventKitExecutionStore()
         mock.eventEnvironment = EventKitContainerEnvironment(
-            defaultCalendarIdentifier: nil,
-            calendars: [],
-            sources: [
-                EventKitSourceSnapshot(
-                    sourceIdentifier: "local",
-                    sourceTypeRawValue: EKSourceType.local.rawValue
+            defaultCalendarIdentifier: "home",
+            calendars: [
+                EventKitCalendarSnapshot(
+                    calendarIdentifier: "home", title: "Home", allowsContentModifications: true,
+                    sourceIdentifier: "icloud", sourceTypeRawValue: EKSourceType.calDAV.rawValue, sourceTitle: "iCloud"
                 )
-            ]
+            ],
+            sources: []
         )
         let service = DraftExecutionService(store: mock)
-        _ = try await service.execute(sampleDraft(actionKind: .calendarEvent))
-        #expect(mock.createCalendarCallCount == 1)
+        #expect(service.destinationName(for: .calendarEvent) == "Home (iCloud)")
+        mock.eventAuthorization = .writeOnly
+        #expect(service.destinationName(for: .calendarEvent) == nil)
+    }
+
+    @Test @MainActor func onlyUndeterminedAccessGetsThePreAlert() {
+        let mock = MockEventKitExecutionStore()
+        mock.eventAuthorization = .denied
+        mock.reminderAuthorization = .notDetermined
+        let service = DraftExecutionService(store: mock)
+        #expect(service.undeterminedKinds(for: [.calendarEvent, .reminder]) == [.reminders])
     }
 
     @Test @MainActor func calendarSaveErrorMapsToCalendarSaveFailed() async {

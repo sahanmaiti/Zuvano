@@ -4,7 +4,6 @@ struct PermissionAccessView: View {
     let needsCalendar: Bool
     let needsReminders: Bool
     let onContinue: () -> Void
-    let onCancel: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -14,13 +13,13 @@ struct PermissionAccessView: View {
                         .padding(.top, 24)
 
                     VStack(spacing: 10) {
-                        Text("Allow Access\nto Your Data")
+                        Text(accessTitle)
                             .font(.largeTitle.bold())
                             .foregroundStyle(ZuvanoColors.primaryText)
                             .multilineTextAlignment(.center)
                             .accessibilityAddTraits(.isHeader)
 
-                        Text("Zuvano needs access to add events and reminders to your apps based on the items you approve.")
+                        Text("Zuvano needs access to add the items you approve. It finds your default calendar and list, and adds only what you choose.")
                             .font(.body)
                             .foregroundStyle(ZuvanoColors.secondaryText)
                             .multilineTextAlignment(.center)
@@ -51,28 +50,23 @@ struct PermissionAccessView: View {
                 .padding(.bottom, 24)
             }
 
-            VStack(spacing: 8) {
-                Button("Continue", action: onContinue)
-                    .buttonStyle(ZuvanoPrimaryButtonStyle())
-                    .accessibilityHint("Shows the system prompts to allow access.")
-
-                Button("Not Now", action: onCancel)
-                    .font(.headline)
-                    .foregroundStyle(ZuvanoColors.secondaryText)
-                    .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
-            }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(ZuvanoColors.tertiaryText)
+            // One button that leads to the system prompt, where people make the actual choice.
+            Button("Continue", action: onContinue)
+                .buttonStyle(ZuvanoPrimaryButtonStyle())
+                .accessibilityHint("Shows the system prompt where you can allow or deny access.")
+                .padding(.horizontal, 20)
+                .padding(.bottom, 8)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .zuvanoContentBackground()
         .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .top) {
-            ZuvanoTopBar(onBack: onCancel)
+    }
+
+    private var accessTitle: String {
+        switch (needsCalendar, needsReminders) {
+        case (true, false): "Calendar"
+        case (false, true): "Reminders"
+        default: "Calendar and Reminders"
         }
     }
 
@@ -130,7 +124,7 @@ struct PermissionAccessView: View {
 
     private var privacyLine: some View {
         Label {
-            Text("Your data stays on your device. We only request access to add items to your apps.")
+            Text("Zuvano reads only your calendar and list names, never your existing events or reminders.")
                 .font(.footnote)
                 .foregroundStyle(ZuvanoColors.tertiaryText)
                 .multilineTextAlignment(.center)

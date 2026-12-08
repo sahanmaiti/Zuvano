@@ -2,43 +2,19 @@ import SwiftUI
 
 struct FoundItemCard: View {
     let draft: ActionDraftSnapshot
-    let onSkip: () -> Void
-    let onRestore: () -> Void
+    /// Will be added by "Add All".
+    let isIncluded: Bool
+    /// Access to this item's destination is off, so it is approved but waiting.
+    let isWaitingForAccess: Bool
+    let onToggle: () -> Void
+
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(alignment: .top, spacing: 14) {
             NavigationLink(value: ZuvanoRoute.actionDetail(draft.id)) {
-                HStack(spacing: 14) {
-                    ZuvanoIconTile(
-                        systemImage: ZuvanoDraftVisual.symbol(for: draft),
-                        tint: ZuvanoDraftVisual.tint(for: draft)
-                    )
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(draft.title.isEmpty ? "Untitled" : draft.title)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(isExcluded ? ZuvanoColors.secondaryText : ZuvanoColors.primaryText)
-                            .lineLimit(1)
-
-                        if let subtitle = subtitleLine {
-                            Text(subtitle)
-                                .font(.subheadline)
-                                .foregroundStyle(ZuvanoColors.secondaryText)
-                                .lineLimit(2)
-                                .multilineTextAlignment(.leading)
-                        }
-
-                        if let warning = warningLine {
-                            Label(warning, systemImage: "exclamationmark.circle")
-                                .font(.caption)
-                                .foregroundStyle(ZuvanoColors.error)
-                                .labelStyle(.titleAndIcon)
-                        }
-                    }
-
-                    Spacer(minLength: 8)
-                }
-                .contentShape(Rectangle())
+                content
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
@@ -49,16 +25,74 @@ struct FoundItemCard: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
         .accessibilityHint("Opens this item.")
-        .accessibilityAction(named: toggleActionName, performToggle)
+        .accessibilityAddTraits(canToggle && isIncluded ? .isSelected : [])
+        .accessibilityToggle(enabled: canToggle, name: toggleActionName, action: performToggle)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if dynamicTypeSize.isAccessibilitySize {
+            VStack(alignment: .leading, spacing: 10) {
+                iconTile
+                textColumn
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            HStack(alignment: .top, spacing: 14) {
+                iconTile
+                textColumn
+                Spacer(minLength: 8)
+            }
+        }
+    }
+
+    private var iconTile: some View {
+        ZuvanoIconTile(
+            systemImage: ZuvanoDraftVisual.symbol(for: draft),
+            tint: ZuvanoDraftVisual.tint(for: draft)
+        )
+    }
+
+    private var textColumn: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(draft.title.isEmpty ? "Untitled" : draft.title)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(isExcluded ? ZuvanoColors.secondaryText : ZuvanoColors.primaryText)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if let subtitle = subtitleLine {
+                Text(subtitle)
+                    .font(.subheadline)
+                    .foregroundStyle(ZuvanoColors.secondaryText)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            if let notice = noticeLine {
+                Label {
+                    Text(notice.text)
+                        .foregroundStyle(ZuvanoColors.primaryText)
+                } icon: {
+                    Image(systemName: notice.symbol)
+                        .foregroundStyle(notice.color)
+                }
+                .font(.caption)
+                .labelStyle(.titleAndIcon)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
     }
 
     @ViewBuilder
     private var trailingAccessory: some View {
         if isExecuted {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.title2)
-                .foregroundStyle(ZuvanoColors.success)
-                .accessibilityHidden(true)
+            HStack(spacing: 4) {
+                Image(systemName: "checkmark.circle.fill")
+                Text("Added")
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(ZuvanoColors.success)
+            .accessibilityHidden(true)
         } else if isExecuting {
             ProgressView()
                 .controlSize(.small)
@@ -72,6 +106,7 @@ struct FoundItemCard: View {
                 Image(systemName: isIncluded ? "checkmark.circle.fill" : "circle")
                     .font(.title)
                     .foregroundStyle(isIncluded ? AnyShapeStyle(ZuvanoColors.primaryText) : AnyShapeStyle(ZuvanoColors.tertiaryText))
+                    .frame(minWidth: ZuvanoSpacing.minimumTouchTarget, minHeight: ZuvanoSpacing.minimumTouchTarget)
             }
             .buttonStyle(.plain)
             .accessibilityHidden(true)
@@ -86,7 +121,7 @@ struct FoundItemCard: View {
     private func performToggle() {
         guard canToggle else { return }
         ZuvanoHaptics.selection()
-        if isIncluded { onSkip() } else { onRestore() }
+        onToggle()
     }
 
     // MARK: State
@@ -107,14 +142,13 @@ struct FoundItemCard: View {
         draft.confirmationState == .rejected
     }
 
-    /// Included = pending and valid, so it will be added when the user confirms.
-    private var isIncluded: Bool {
-        draft.confirmationState == .pending && DraftValidator.canCreate(draft)
+    private var needsCheck: Bool {
+        !isIncluded && draft.confirmationState == .pending && DraftValidator.needsCheckBeforeBatch(draft)
     }
 
-    /// A pending, valid item (can be unchecked) or a rejected item (can be re-checked).
+    /// Valid items can be checked or unchecked; excluded items can be restored.
     private var canToggle: Bool {
-        isIncluded || isExcluded
+        isIncluded || isExcluded || needsCheck
     }
 
     private var toggleActionName: String {
@@ -132,16 +166,46 @@ struct FoundItemCard: View {
         return parts.isEmpty ? nil : parts.joined(separator: "\n")
     }
 
-    private var warningLine: String? {
+    private struct Notice {
+        let text: String
+        let symbol: String
+        let color: Color
+    }
+
+    private var noticeLine: Notice? {
+        if isWaitingForAccess {
+            let app = draft.actionKind == .calendarEvent ? "Calendar" : "Reminders"
+            return Notice(text: "Not added. Needs \(app) access", symbol: "lock", color: ZuvanoColors.warning)
+        }
+        if DraftExecutionEligibility.isAwaitingExecution(draft) {
+            return Notice(text: "Not added yet", symbol: "clock", color: ZuvanoColors.warning)
+        }
+        if DraftExecutionEligibility.requiresCheckingDestination(draft) {
+            let app = draft.actionKind == .calendarEvent ? "Calendar" : "Reminders"
+            return Notice(text: "May already be in \(app). Check before adding again", symbol: "questionmark.circle", color: ZuvanoColors.warning)
+        }
         guard draft.confirmationState == .pending else { return nil }
+        if draft.confidence == .low {
+            return Notice(
+                text: isIncluded ? "Unclear if this is for you, included" : "Unclear if this is for you. Check it, then include it",
+                symbol: "exclamationmark.triangle",
+                color: ZuvanoColors.warning
+            )
+        }
         switch DraftValidator.validationConcern(for: draft) {
         case .needsStartTime:
-            return "Add a start time"
+            return Notice(text: "Add a start time", symbol: "exclamationmark.circle", color: ZuvanoColors.error)
         case .needsTitle:
-            return "Add a title"
+            return Notice(text: "Add a title", symbol: "exclamationmark.circle", color: ZuvanoColors.error)
         case .invalidEndTime:
-            return "Check the end time"
-        default:
+            return Notice(text: "Check the end time", symbol: "exclamationmark.circle", color: ZuvanoColors.error)
+        case .ambiguousReady:
+            return Notice(
+                text: isIncluded ? "Approximate details, included" : "Approximate details. Check it, then include it",
+                symbol: "exclamationmark.triangle",
+                color: ZuvanoColors.warning
+            )
+        case .ready:
             return nil
         }
     }
@@ -151,12 +215,23 @@ struct FoundItemCard: View {
         if let subtitle = subtitleLine { parts.append(subtitle.replacingOccurrences(of: "\n", with: ", ")) }
         if isExecuted { parts.append("Added") }
         else if isExecuting { parts.append("Adding") }
-        else if DraftExecutionEligibility.requiresCheckingDestination(draft) {
-            parts.append(draft.actionKind == .calendarEvent ? "Check Calendar" : "Check Reminders")
-        } else if isFailed { parts.append("Couldn't add") }
+        else if isFailed && !DraftExecutionEligibility.requiresCheckingDestination(draft) { parts.append("Couldn't add") }
         else if isExcluded { parts.append("Not included") }
         else if isIncluded { parts.append("Included") }
-        else if let warning = warningLine { parts.append(warning) }
+        else if canToggle { parts.append("Not included") }
+        if let notice = noticeLine { parts.append(notice.text) }
         return parts.joined(separator: ". ")
+    }
+}
+
+private extension View {
+    /// A custom action that doesn't exist when the item can't be included or excluded.
+    @ViewBuilder
+    func accessibilityToggle(enabled: Bool, name: String, action: @escaping () -> Void) -> some View {
+        if enabled {
+            self.accessibilityAction(named: name, action)
+        } else {
+            self
+        }
     }
 }

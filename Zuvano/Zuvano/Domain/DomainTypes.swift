@@ -387,6 +387,31 @@ struct ActionDraftSnapshot: Identifiable, Equatable, Sendable {
             updatedAt: .now
         )
     }
+
+    /// Takes only the fields a person can edit from `edited`, keeping this draft's identity
+    /// and approval and execution state so an older editor copy can't roll them back.
+    nonisolated func applyingEdits(from edited: ActionDraftSnapshot) -> ActionDraftSnapshot {
+        ActionDraftSnapshot(
+            id: id,
+            intakeID: intakeID,
+            intentKind: intentKind,
+            actionKind: edited.actionKind,
+            title: edited.title,
+            sourcePhrase: sourcePhrase,
+            when: edited.when,
+            location: edited.location,
+            person: edited.person,
+            notes: edited.notes,
+            confidence: confidence,
+            ambiguous: edited.ambiguous,
+            confirmationState: confirmationState,
+            executionState: executionState,
+            nativeIdentifier: nativeIdentifier,
+            executionError: executionError,
+            createdAt: createdAt,
+            updatedAt: .now
+        )
+    }
 }
 
 struct ReviewOutcome: Sendable {

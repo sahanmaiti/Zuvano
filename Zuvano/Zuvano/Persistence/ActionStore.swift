@@ -10,9 +10,18 @@ actor ActionStore {
     }
 
     func createIntake(
-        sourceType: SourceType, imageData: Data?, sourceText: String? = nil, createdAt: Date = .now
+        sourceType: SourceType,
+        imageData: Data?,
+        sourceText: String? = nil,
+        createdAt: Date = .now,
+        handoffToken: UUID? = nil
     ) throws -> IntakeSnapshot {
-        let intake = IntakeRecord(sourceType: sourceType, extractedText: sourceText, createdAt: createdAt)
+        let intake = IntakeRecord(
+            sourceType: sourceType,
+            extractedText: sourceText,
+            createdAt: createdAt,
+            handoffToken: handoffToken
+        )
         if let imageData {
             let ref = try imageStore.save(imageData: imageData, intakeID: intake.id)
             intake.temporaryImageRef = ref
@@ -83,6 +92,23 @@ actor ActionStore {
         } catch {
             modelContext.rollback()
             throw error
+        }
+    }
+
+    func hasIntake(handoffToken: UUID) throws -> Bool {
+        let token: UUID? = handoffToken
+        var descriptor = FetchDescriptor<IntakeRecord>(
+            predicate: #Predicate { $0.handoffToken == token }
+        )
+        descriptor.fetchLimit = 1
+        return try modelContext.fetchCount(descriptor) > 0
+    }
+
+    /// Removes OCR images that no stored intake references, such as those left by a termination mid-import.
+    func deleteUnreferencedTemporaryImages() throws {
+        let referenced = Set(try modelContext.fetch(FetchDescriptor<IntakeRecord>()).compactMap(\.temporaryImageRef))
+        for fileName in imageStore.fileNames() where !referenced.contains(fileName) {
+            imageStore.delete(fileName: fileName)
         }
     }
 

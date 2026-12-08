@@ -1,6 +1,6 @@
 # Zuvano Cursor setup
 
-Notes for working on Zuvano in Cursor during the hackathon build.
+Notes for working on Zuvano in Cursor.
 
 ## What's in the repo
 
@@ -33,7 +33,7 @@ Some setup guides still mention optional Cursor rules (`zuvano-architecture.mdc`
 1. Read the current day in `docs/7_DAY_BUILD_ROADMAP.md`.
 2. Implement against the frozen specs. Don't redesign product mid-build.
 3. Build, test, fix.
-4. Close the day with the `zuvano-daily-build` skill (build log + public posts).
+4. Close the day with the `zuvano-daily-build` skill (engineering build log only).
 5. Use `human-documentation` when writing or editing docs so they don't read like AI output.
 
 Build logs go in `docs/build-log/`. Copy from `docs/BUILD_LOG_TEMPLATE.md`.

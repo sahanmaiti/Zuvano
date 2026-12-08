@@ -36,6 +36,12 @@ enum DraftValidator {
         return hasRequiredFields(draft)
     }
 
+    /// An approximate or uncertain draft can still be added, but only after the person
+    /// deliberately includes it or adds it on its own, never by default in a batch.
+    nonisolated static func needsCheckBeforeBatch(_ draft: ActionDraftSnapshot) -> Bool {
+        draft.confidence == .low || validationConcern(for: draft) == .ambiguousReady
+    }
+
     nonisolated static func hasRequiredFields(_ draft: ActionDraftSnapshot) -> Bool {
         switch validationConcern(for: draft) {
         case .ready, .ambiguousReady:

@@ -51,7 +51,7 @@ struct ShareHandoffStore: Sendable {
             }
             let envelope = HandoffEnvelope(sourceType: SourceType.shareImage.rawValue, text: nil)
             let imageURL = imageFileURL(for: token)
-            try imageData.write(to: imageURL, options: .atomic)
+            try imageData.write(to: imageURL, options: [.atomic, .completeFileProtection])
             do {
                 try writeEnvelope(envelope, token: token)
             } catch {
@@ -156,7 +156,7 @@ struct ShareHandoffStore: Sendable {
             payload["text"] = text
         }
         let data = try JSONSerialization.data(withJSONObject: payload, options: [])
-        try data.write(to: envelopeFileURL(for: token), options: .atomic)
+        try data.write(to: envelopeFileURL(for: token), options: [.atomic, .completeFileProtection])
     }
 
     private nonisolated func readEnvelope(token: UUID) throws -> HandoffEnvelope {

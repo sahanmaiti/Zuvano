@@ -359,7 +359,7 @@ Performed **before** `confirmationState` becomes `confirmed`. If validation fail
 
 ## 11. Migration Strategy
 
-MVP is greenfield. Keep the schema minimal. Do not build a migration framework for the hackathon.
+MVP is greenfield. Keep the schema minimal. Do not build a migration framework until the stored model actually needs one.
 
 ---
 

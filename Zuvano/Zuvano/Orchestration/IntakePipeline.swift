@@ -3,6 +3,9 @@ import Foundation
 struct IntakePipeline: Sendable {
     typealias ProgressHandler = @Sendable (IntakeSnapshot) async -> Void
 
+    /// Matches the Share Extension's limit so on-device processing stays bounded.
+    nonisolated static let maxTextLength = 100_000
+
     private let store: ActionStore
     private let extractor: any TextExtracting
     private let understandingEngine: any UnderstandingEngine
@@ -22,6 +25,7 @@ struct IntakePipeline: Sendable {
 
     nonisolated func startIntake(
         from source: Source,
+        handoffToken: UUID? = nil,
         progress: @escaping ProgressHandler = { _ in }
     ) async throws -> ReviewOutcome {
         try Task.checkCancellation()
@@ -31,7 +35,7 @@ struct IntakePipeline: Sendable {
         case .text, .shareText:
             text = source.text?.trimmingCharacters(in: .whitespacesAndNewlines)
             image = nil
-            guard text?.isEmpty == false else { throw PipelineError.invalidInput }
+            guard let text, !text.isEmpty, text.count <= Self.maxTextLength else { throw PipelineError.invalidInput }
         case .image, .shareImage:
             text = nil
             image = source.imageData
@@ -42,7 +46,8 @@ struct IntakePipeline: Sendable {
             sourceType: source.type,
             imageData: image,
             sourceText: text,
-            createdAt: now()
+            createdAt: now(),
+            handoffToken: handoffToken
         )
         do {
             await progress(snapshot)
@@ -224,8 +229,21 @@ struct IntakePipeline: Sendable {
         try await store.purgeIntake(id: intakeID)
     }
 
+    nonisolated func hasAcceptedHandoff(token: UUID) async throws -> Bool {
+        try await store.hasIntake(handoffToken: token)
+    }
+
+    nonisolated func deleteUnreferencedTemporaryImages() async {
+        try? await store.deleteUnreferencedTemporaryImages()
+    }
+
     /// Resumes or recovers in-flight intakes after launch.
     nonisolated func recoverSessionsOnLaunch() async -> [IntakeSnapshot] {
+        (try? await recoverSessions()) ?? []
+    }
+
+    /// Throws when the store can't be read, so callers never mistake a storage failure for "no sessions".
+    nonisolated func recoverSessions() async throws -> [IntakeSnapshot] {
         do {
             let intakes = try await store.fetchActiveSnapshots()
             var recovered: [IntakeSnapshot] = []
@@ -270,8 +288,6 @@ struct IntakePipeline: Sendable {
             }
 
             return recovered.sorted { $0.updatedAt > $1.updatedAt }
-        } catch {
-            return []
         }
     }
 
@@ -308,7 +324,7 @@ struct IntakePipeline: Sendable {
         try Task.checkCancellation()
         return try await runDraftGeneration(
             intake: intake,
-            intents: UserActionableFilter.filter(result.intents),
+            intents: SourceFraming.markQuestionable(UserActionableFilter.filter(result.intents), in: text),
             progress: progress
         )
     }

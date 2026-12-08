@@ -7,19 +7,28 @@ struct EventKitCalendarSnapshot: Equatable, Sendable {
     nonisolated let allowsContentModifications: Bool
     nonisolated let sourceIdentifier: String
     nonisolated let sourceTypeRawValue: Int
+    nonisolated let sourceTitle: String
 
     nonisolated init(
         calendarIdentifier: String,
         title: String,
         allowsContentModifications: Bool,
         sourceIdentifier: String,
-        sourceTypeRawValue: Int
+        sourceTypeRawValue: Int,
+        sourceTitle: String = ""
     ) {
         self.calendarIdentifier = calendarIdentifier
         self.title = title
         self.allowsContentModifications = allowsContentModifications
         self.sourceIdentifier = sourceIdentifier
         self.sourceTypeRawValue = sourceTypeRawValue
+        self.sourceTitle = sourceTitle
+    }
+
+    /// "Home (iCloud)" — the calendar plus the account it syncs through.
+    nonisolated var displayName: String {
+        let account = sourceTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        return account.isEmpty || account == title ? title : "\(title) (\(account))"
     }
 }
 
@@ -35,123 +44,34 @@ struct EventKitSourceSnapshot: Equatable, Sendable {
 
 enum EventKitWritableContainerDecision: Equatable, Sendable {
     case useCalendar(identifier: String)
-    case attemptCreate(sourceIdentifiers: [String])
     case noWritableContainer
 }
 
-/// Source preference when creating a new EventKit calendar (pure ordering for tests and resolution).
+/// Zuvano writes only to the default calendar or list the person chose in Settings.
+/// It never picks another account's calendar or creates one on its own.
 enum EventKitCalendarResolution {
-    nonisolated static let fallbackCalendarTitle = "Zuvano"
-
-    nonisolated static func orderedSourceTypes(for entityType: EKEntityType) -> [EKSourceType] {
-        switch entityType {
-        case .event:
-            return [.local, .calDAV, .exchange]
-        case .reminder:
-            return [.calDAV, .exchange, .local]
-        default:
-            return [.calDAV, .local, .exchange]
-        }
-    }
-
-    nonisolated static func sourcesInPreferredOrder(
-        from allSources: [EKSource],
-        entityType: EKEntityType
-    ) -> [EKSource] {
-        let preferred = orderedSourceTypes(for: entityType)
-        var ordered: [EKSource] = []
-        var seen = Set<ObjectIdentifier>()
-
-        for sourceType in preferred {
-            for source in allSources where source.sourceType == sourceType {
-                let id = ObjectIdentifier(source)
-                guard !seen.contains(id) else { continue }
-                seen.insert(id)
-                ordered.append(source)
-            }
-        }
-
-        for source in allSources {
-            let id = ObjectIdentifier(source)
-            guard !seen.contains(id) else { continue }
-            seen.insert(id)
-            ordered.append(source)
-        }
-
-        return ordered
-    }
-
-    nonisolated static func usableSourceSnapshots(
-        from allSources: [EventKitSourceSnapshot],
-        entityType: EKEntityType
-    ) -> [EventKitSourceSnapshot] {
-        let excluded: Set<Int> = [
-            EKSourceType.birthdays.rawValue,
-            EKSourceType.subscribed.rawValue
-        ]
-        let filtered = allSources.filter { !excluded.contains($0.sourceTypeRawValue) }
-        let preferred = orderedSourceTypes(for: entityType).map(\.rawValue)
-        var ordered: [EventKitSourceSnapshot] = []
-        var seen = Set<String>()
-
-        for sourceType in preferred {
-            for source in filtered where source.sourceTypeRawValue == sourceType {
-                guard !seen.contains(source.sourceIdentifier) else { continue }
-                seen.insert(source.sourceIdentifier)
-                ordered.append(source)
-            }
-        }
-
-        for source in filtered {
-            guard !seen.contains(source.sourceIdentifier) else { continue }
-            seen.insert(source.sourceIdentifier)
-            ordered.append(source)
-        }
-
-        return ordered
-    }
-
     nonisolated static func writableContainerDecision(
-        entityType: EKEntityType,
         defaultCalendarIdentifier: String?,
-        calendars: [EventKitCalendarSnapshot],
-        sources: [EventKitSourceSnapshot],
-        fallbackTitle: String = fallbackCalendarTitle
+        calendars: [EventKitCalendarSnapshot]
     ) -> EventKitWritableContainerDecision {
-        if let defaultCalendarIdentifier,
-           let defaultCalendar = calendars.first(where: { $0.calendarIdentifier == defaultCalendarIdentifier }),
-           defaultCalendar.allowsContentModifications {
-            return .useCalendar(identifier: defaultCalendar.calendarIdentifier)
-        }
-
-        if let zuvano = calendars.first(where: {
-            $0.title == fallbackTitle && $0.allowsContentModifications
-        }) {
-            return .useCalendar(identifier: zuvano.calendarIdentifier)
-        }
-
-        if let writable = calendars.first(where: \.allowsContentModifications) {
-            return .useCalendar(identifier: writable.calendarIdentifier)
-        }
-
-        let usableSources = usableSourceSnapshots(from: sources, entityType: entityType)
-        var createOn: [String] = []
-
-        for source in usableSources {
-            if let existing = calendars.first(where: {
-                $0.sourceIdentifier == source.sourceIdentifier && $0.title == fallbackTitle
-            }) {
-                if existing.allowsContentModifications {
-                    return .useCalendar(identifier: existing.calendarIdentifier)
-                }
-                continue
-            }
-            createOn.append(source.sourceIdentifier)
-        }
-
-        if createOn.isEmpty {
+        guard let defaultCalendar = defaultCalendar(
+            defaultCalendarIdentifier: defaultCalendarIdentifier,
+            calendars: calendars
+        ) else {
             return .noWritableContainer
         }
-        return .attemptCreate(sourceIdentifiers: createOn)
+        return .useCalendar(identifier: defaultCalendar.calendarIdentifier)
+    }
+
+    nonisolated static func defaultCalendar(
+        defaultCalendarIdentifier: String?,
+        calendars: [EventKitCalendarSnapshot]
+    ) -> EventKitCalendarSnapshot? {
+        guard let defaultCalendarIdentifier,
+              let calendar = calendars.first(where: { $0.calendarIdentifier == defaultCalendarIdentifier }),
+              calendar.allowsContentModifications else {
+            return nil
+        }
+        return calendar
     }
 }

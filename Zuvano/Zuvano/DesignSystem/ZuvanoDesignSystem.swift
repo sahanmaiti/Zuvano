@@ -109,7 +109,7 @@ struct ZuvanoCircularButton: View {
             Image(systemName: systemImage)
                 .font(.body.weight(.semibold))
                 .foregroundStyle(ZuvanoColors.primaryText)
-                .frame(width: 40, height: 40)
+                .frame(width: 44, height: 44)
                 .background(Circle().fill(ZuvanoColors.cardBackground))
                 .overlay(Circle().strokeBorder(ZuvanoColors.cardBorder, lineWidth: 0.5))
         }

@@ -28,7 +28,7 @@ struct RecentActionEditSheet: View {
                 VStack(alignment: .leading, spacing: ZuvanoSpacing.section) {
                     ZuvanoScreenHeader(
                         title: "Edit Action",
-                        subtitle: "Update the details saved in your recent history."
+                        subtitle: "Changes this list only. To change the event or reminder itself, edit it in Calendar or Reminders."
                     )
 
                     fieldsCard

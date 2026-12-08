@@ -51,33 +51,3 @@ What's still open. Don't mark the day complete if core roadmap items didn't land
 ## 9. Next day
 
 Concrete next objectives from the roadmap or what you learned today.
-
-## 10. Build-in-public: LinkedIn
-
-Short post based only on verified work from today. First-person is fine.
-
-Suggested shape:
-
-**Day X of building Zuvano in public.**
-
-Today I …
-
-The part that mattered …
-
-Next …
-
-#iOS #SwiftUI #BuildInPublic
-
-## 11. Build-in-public: X
-
-Even shorter. Same rule: only what actually happened.
-
-Day X building Zuvano in public.
-
-Built: …
-
-Next: …
-
-## 12. Media suggestions
-
-Screenshots or clips that show today's work. No private conversations, personal data, API keys, tokens, or sensitive logs.

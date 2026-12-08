@@ -6,6 +6,7 @@ import UIKit
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var coordinator: AppFlowCoordinator?
     @State private var isPhotoPickerPresented = false
     @State private var selectedPhotoItem: PhotosPickerItem?
@@ -26,8 +27,21 @@ struct RootView: View {
                 .onChange(of: coordinator.flow) { _, _ in
                     path.removeAll()
                 }
+                .onChange(of: path) { _, newPath in
+                    coordinator.allowsShareImport = newPath.isEmpty
+                    guard newPath.isEmpty else { return }
+                    Task { await coordinator.drainPendingHandoffs() }
+                }
                 .onOpenURL { url in
                     coordinator.handleHandoffURL(url)
+                }
+                .onChange(of: scenePhase) { _, phase in
+                    guard phase == .active else { return }
+                    Task { await coordinator.handleSceneActivation() }
+                }
+                .onChange(of: coordinator.executionAnnouncementSequence) { _, _ in
+                    guard let message = coordinator.lastExecutionAnnouncement else { return }
+                    UIAccessibility.post(notification: .announcement, argument: message)
                 }
                 .photosPicker(
                     isPresented: $isPhotoPickerPresented,
@@ -42,8 +56,7 @@ struct RootView: View {
                     PermissionAccessView(
                         needsCalendar: coordinator.pendingPermissionActionKinds.contains(.calendarEvent),
                         needsReminders: coordinator.pendingPermissionActionKinds.contains(.reminder),
-                        onContinue: { Task { await coordinator.continueAfterPermissionPreAlert() } },
-                        onCancel: { coordinator.cancelPermissionPreAlert() }
+                        onContinue: { Task { await coordinator.continueAfterPermissionPreAlert() } }
                     )
                 }
                 .alert(
@@ -103,7 +116,7 @@ struct RootView: View {
                     Task { await coordinator.discardActiveIntake() }
                 }
             } else {
-                processingPlaceholder
+                processingPlaceholder(coordinator: coordinator)
             }
         case .actionReview:
             if let intake = coordinator.activeIntake {
@@ -111,17 +124,17 @@ struct RootView: View {
                     intake: intake,
                     drafts: coordinator.drafts,
                     deniedPermissionKinds: coordinator.deniedPermissionKinds,
+                    destinationNames: coordinator.destinationNames,
                     canFinish: coordinator.canFinishReview,
-                    onSkip: { id in Task { await coordinator.skipDraft(id: id) } },
-                    onRestore: { id in Task { await coordinator.restoreDraft(id: id) } },
+                    isIncluded: { coordinator.isIncludedInBatch($0) },
+                    onToggle: { id in Task { await coordinator.toggleInclusion(id: id) } },
                     onCreateAllReady: { Task { await coordinator.createAllReady() } },
                     onOpenSettings: { coordinator.openSystemSettings() },
                     onDone: { Task { await coordinator.finishReview() } },
                     onDiscard: { Task { await coordinator.discardActiveIntake() } }
                 )
-                .accessibilityAnnouncement(coordinator.lastExecutionAnnouncement)
             } else {
-                processingPlaceholder
+                processingPlaceholder(coordinator: coordinator)
             }
         case .pipelineFailure:
             if let intake = coordinator.activeIntake {
@@ -132,7 +145,7 @@ struct RootView: View {
                     onDiscard: { Task { await coordinator.discardActiveIntake() } }
                 )
             } else {
-                processingPlaceholder
+                processingPlaceholder(coordinator: coordinator)
             }
         case .manualTextEntry:
             ManualTextEntryView(
@@ -150,6 +163,8 @@ struct RootView: View {
         switch route {
         case .settings:
             SettingsView(onOpenSystemSettings: { coordinator.openSystemSettings() })
+        case .privacyPolicy:
+            PrivacyPolicyView()
         case .recents:
             RecentActionItemsView(store: coordinator.recentStore)
         case .recentDetail(let item):
@@ -159,8 +174,10 @@ struct RootView: View {
                 ActionDetailView(
                     draft: draft,
                     hasSourceText: coordinator.activeIntake?.extractedText != nil,
+                    destinationName: coordinator.destinationNames[draft.actionKind],
                     onCreate: { Task { await coordinator.createDraft(id: id) } },
-                    onRetry: { Task { await coordinator.retryExecution(id: id) } }
+                    onRetry: { Task { await coordinator.retryExecution(id: id) } },
+                    onAddAgain: { Task { await coordinator.addAgainAfterCheckingDestination(id: id) } }
                 )
             }
         case .editDraft(let id):
@@ -168,7 +185,7 @@ struct RootView: View {
                 EditDraftView(
                     draft: draft,
                     hasSourceText: coordinator.activeIntake?.extractedText != nil,
-                    onSave: { updated in Task { await coordinator.updateDraft(updated) } }
+                    onSave: { updated in Task { await coordinator.saveEdits(updated) } }
                 )
             }
         case .sourceText:
@@ -178,7 +195,7 @@ struct RootView: View {
         }
     }
 
-    private var processingPlaceholder: some View {
+    private func processingPlaceholder(coordinator: AppFlowCoordinator) -> some View {
         ProcessingView(
             intake: IntakeSnapshot(
                 id: UUID(),
@@ -191,7 +208,7 @@ struct RootView: View {
                 createdAt: .now,
                 updatedAt: .now
             ),
-            onCancel: {}
+            onCancel: { Task { await coordinator.discardActiveIntake() } }
         )
     }
 
@@ -216,15 +233,3 @@ struct RootView: View {
     }
 }
 
-private extension View {
-    @ViewBuilder
-    func accessibilityAnnouncement(_ message: String?) -> some View {
-        if let message {
-            self.onChange(of: message) { _, newValue in
-                UIAccessibility.post(notification: .announcement, argument: newValue)
-            }
-        } else {
-            self
-        }
-    }
-}

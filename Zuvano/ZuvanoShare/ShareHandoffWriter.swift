@@ -11,14 +11,18 @@ struct ShareHandoffWriteResult {
 }
 
 enum ShareHandoffWriter {
+    /// Keeps extension memory and the app's on-device processing bounded.
+    static let maxTextLength = 100_000
+    static let maxImageBytes = 20 * 1024 * 1024
+
     static func write(text: String) throws -> ShareHandoffWriteResult {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { throw ShareHandoffWriteError.invalidPayload }
+        guard !trimmed.isEmpty, trimmed.count <= maxTextLength else { throw ShareHandoffWriteError.invalidPayload }
         return try writeEnvelope(sourceType: "shareText", text: trimmed, imageData: nil)
     }
 
     static func write(imageData: Data) throws -> ShareHandoffWriteResult {
-        guard !imageData.isEmpty else { throw ShareHandoffWriteError.invalidPayload }
+        guard !imageData.isEmpty, imageData.count <= maxImageBytes else { throw ShareHandoffWriteError.invalidPayload }
         return try writeEnvelope(sourceType: "shareImage", text: nil, imageData: imageData)
     }
 
@@ -51,11 +55,11 @@ enum ShareHandoffWriter {
         let envelopeURL = directory.appendingPathComponent("\(token.uuidString).json")
         let imageURL = directory.appendingPathComponent("\(token.uuidString).img")
         if let imageData {
-            try imageData.write(to: imageURL, options: .atomic)
+            try imageData.write(to: imageURL, options: [.atomic, .completeFileProtection])
         }
         do {
             // Publish the envelope only once its referenced payload is readable.
-            try JSONEncoder().encode(envelope).write(to: envelopeURL, options: .atomic)
+            try JSONEncoder().encode(envelope).write(to: envelopeURL, options: [.atomic, .completeFileProtection])
         } catch {
             if imageData != nil { try? FileManager.default.removeItem(at: imageURL) }
             throw error

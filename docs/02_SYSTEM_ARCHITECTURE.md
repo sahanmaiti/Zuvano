@@ -11,7 +11,7 @@
 - Implement the conversation→action loop cleanly and safely.
 - Keep the human in the loop: AI proposes, user confirms, system executes.
 - On-device, local-first, offline-capable.
-- Buildable in a hackathon: one orchestrator, focused services, native APIs, no DI framework, no event bus, no extra Clean Architecture layers.
+- Keep the structure small: one orchestrator, focused services, native APIs, no DI framework, no event bus, no extra Clean Architecture layers.
 - Testable without live AI or real Calendar access.
 - Extensible later (App Intents, new action kinds) without rewriting the loop.
 

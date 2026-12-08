@@ -43,21 +43,6 @@ enum EventKitSaveWorker: Sendable {
         )
     }
 
-    @concurrent
-    nonisolated static func saveCalendar(
-        store: EKEventStore,
-        title: String,
-        entityType: EKEntityType,
-        sourceIdentifier: String
-    ) async throws -> String {
-        try saveCalendarSynchronously(
-            store: store,
-            title: title,
-            entityType: entityType,
-            sourceIdentifier: sourceIdentifier
-        )
-    }
-
     nonisolated private static func saveEventSynchronously(
         store: EKEventStore,
         title: String,
@@ -112,27 +97,5 @@ enum EventKitSaveWorker: Sendable {
         reminder.calendar = calendar
         try store.save(reminder, commit: true)
         return reminder.calendarItemIdentifier
-    }
-
-    nonisolated private static func saveCalendarSynchronously(
-        store: EKEventStore,
-        title: String,
-        entityType: EKEntityType,
-        sourceIdentifier: String
-    ) throws -> String {
-        guard let source = store.sources.first(where: { $0.sourceIdentifier == sourceIdentifier }) else {
-            throw NSError(domain: "ZuvanoEventKit", code: 1)
-        }
-
-        let calendar = EKCalendar(for: entityType, eventStore: store)
-        calendar.title = title
-        calendar.source = source
-        try store.saveCalendar(calendar, commit: true)
-
-        guard calendar.allowsContentModifications else {
-            throw NSError(domain: "ZuvanoEventKit", code: 2)
-        }
-
-        return calendar.calendarIdentifier
     }
 }

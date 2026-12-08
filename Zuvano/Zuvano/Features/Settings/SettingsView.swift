@@ -31,6 +31,22 @@ struct SettingsView: View {
                     )
                 }
 
+                NavigationLink(value: ZuvanoRoute.privacyPolicy) {
+                    HStack(spacing: 14) {
+                        ZuvanoIconTile(systemImage: "hand.raised.fill", tint: ZuvanoColors.scanTint)
+                        Text("Privacy Policy")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(ZuvanoColors.primaryText)
+                        Spacer(minLength: 8)
+                        Image(systemName: "chevron.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(ZuvanoColors.tertiaryText)
+                            .accessibilityHidden(true)
+                    }
+                    .zuvanoCard()
+                }
+                .buttonStyle(.plain)
+
                 privacyLine
             }
             .padding(.horizontal, 20)
@@ -84,7 +100,7 @@ struct SettingsView: View {
 
     private var privacyLine: some View {
         Label {
-            Text("Your data stays on your device. Zuvano only uses access to add items you approve.")
+            Text("Conversations are read on this iPhone. Zuvano only uses access to add items you approve, and Calendar and Reminders may sync them through your accounts.")
                 .font(.footnote)
                 .foregroundStyle(ZuvanoColors.tertiaryText)
                 .multilineTextAlignment(.center)
@@ -106,15 +122,22 @@ struct SettingsView: View {
 
 enum PermissionDisplayStatus {
     case allowed
+    /// Add-only access. Zuvano needs Full Access to find the default calendar it saves to.
+    case limited
     case denied
+    case restricted
     case notDetermined
 
     static func current(for entityType: EKEntityType) -> PermissionDisplayStatus {
         switch EKEventStore.authorizationStatus(for: entityType) {
-        case .fullAccess, .writeOnly, .authorized:
+        case .fullAccess:
             return .allowed
-        case .denied, .restricted:
+        case .writeOnly:
+            return .limited
+        case .denied:
             return .denied
+        case .restricted:
+            return .restricted
         case .notDetermined:
             return .notDetermined
         @unknown default:
@@ -125,7 +148,9 @@ enum PermissionDisplayStatus {
     var label: String {
         switch self {
         case .allowed: "Allowed"
+        case .limited: "Add Only"
         case .denied: "Off"
+        case .restricted: "Restricted"
         case .notDetermined: "Not set"
         }
     }
@@ -133,7 +158,8 @@ enum PermissionDisplayStatus {
     var color: Color {
         switch self {
         case .allowed: ZuvanoColors.success
-        case .denied: ZuvanoColors.error
+        case .limited: ZuvanoColors.warning
+        case .denied, .restricted: ZuvanoColors.error
         case .notDetermined: ZuvanoColors.secondaryText
         }
     }

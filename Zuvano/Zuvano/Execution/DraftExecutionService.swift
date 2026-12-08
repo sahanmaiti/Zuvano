@@ -176,44 +176,40 @@ final class DraftExecutionService {
         defer { EventKitExecutionDiagnostics.boundary("resolution.end", draftID: draftID, entity: entityType == .event ? "event" : "reminder") }
 
         let decision = EventKitCalendarResolution.writableContainerDecision(
-            entityType: entityType,
             defaultCalendarIdentifier: environment.defaultCalendarIdentifier,
-            calendars: environment.calendars,
-            sources: environment.sources
+            calendars: environment.calendars
         )
 
         switch decision {
         case .useCalendar(let identifier):
-            guard environment.calendars.contains(where: {
-                $0.calendarIdentifier == identifier && $0.allowsContentModifications
-            }) else {
-                logNoWritableContainer(entityType: entityType, environment: environment)
-                throw noWritableFailure(for: entityType)
-            }
             return identifier
-
-        case .attemptCreate(let sourceIdentifiers):
-            for sourceIdentifier in sourceIdentifiers {
-                do {
-                    let identifier = try await store.createCalendar(
-                        title: EventKitCalendarResolution.fallbackCalendarTitle,
-                        entityType: entityType,
-                        sourceIdentifier: sourceIdentifier
-                    )
-                    logger.info("Created fallback calendar container (entityType=\(entityType == .event ? "event" : "reminder", privacy: .public))")
-                    return identifier
-                } catch {
-                    let nsError = error as NSError
-                    logger.error("saveCalendar failed (entityType=\(entityType == .event ? "event" : "reminder", privacy: .public), sourceIdentifier=\(sourceIdentifier, privacy: .private)): domain=\(nsError.domain, privacy: .public) code=\(nsError.code)")
-                }
-            }
-            logNoWritableContainer(entityType: entityType, environment: environment)
-            throw noWritableFailure(for: entityType)
-
         case .noWritableContainer:
             logNoWritableContainer(entityType: entityType, environment: environment)
             throw noWritableFailure(for: entityType)
         }
+    }
+
+    /// The calendar or list a new item of this kind would be saved to, when access allows reading it.
+    func destinationName(for actionKind: ActionKind) -> String? {
+        let entityType: EKEntityType = actionKind == .calendarEvent ? .event : .reminder
+        guard store.authorizationStatus(for: entityType) == .fullAccess else { return nil }
+        let environment = store.containerEnvironment(for: entityType)
+        return EventKitCalendarResolution.defaultCalendar(
+            defaultCalendarIdentifier: environment.defaultCalendarIdentifier,
+            calendars: environment.calendars
+        )?.displayName
+    }
+
+    /// Kinds whose system permission prompt hasn't been shown yet.
+    func undeterminedKinds(for actionKinds: Set<ActionKind>) -> Set<PermissionKind> {
+        var undetermined = Set<PermissionKind>()
+        if actionKinds.contains(.calendarEvent), store.authorizationStatus(for: .event) == .notDetermined {
+            undetermined.insert(.calendar)
+        }
+        if actionKinds.contains(.reminder), store.authorizationStatus(for: .reminder) == .notDetermined {
+            undetermined.insert(.reminders)
+        }
+        return undetermined
     }
 
     private func noWritableFailure(for entityType: EKEntityType) -> ExecutionFailure {
@@ -298,9 +294,13 @@ final class DraftExecutionService {
             return components
         }
 
+        // Reminders has no plain-text location field, so the approved location goes in the notes.
         var noteParts: [String] = []
         if let notes = draft.notes?.trimmingCharacters(in: .whitespacesAndNewlines), !notes.isEmpty {
             noteParts.append(notes)
+        }
+        if let location = draft.location?.trimmingCharacters(in: .whitespacesAndNewlines), !location.isEmpty {
+            noteParts.append("Location: \(location)")
         }
         if let person = draft.person?.trimmingCharacters(in: .whitespacesAndNewlines), !person.isEmpty {
             noteParts.append("With: \(person)")

@@ -9,7 +9,7 @@
 ## TD-01: UI Framework: SwiftUI
 
 - **Status:** Accepted
-- **Context:** Native iOS app for a hackathon; speed and modern APIs matter.
+- **Context:** Native iOS product. Speed and modern APIs matter.
 - **Decision:** Use SwiftUI for all UI.
 - **Alternatives:** UIKit; UIKit+SwiftUI hybrid.
 - **Why:** Fastest path to a native, modern iPhone UI; integrates with Observation and Swift Concurrency. UI is designed later, so SwiftUI keeps layout flexible.
@@ -42,9 +42,9 @@
 - **Context:** Need clear boundaries without enterprise over-engineering.
 - **Decision:** Focused modules (ingestion, extraction, intelligence, normalization, execution, permissions, persistence, domain types) coordinated by one pipeline orchestrator. The orchestrator owns the user-actionable filter and ActionDraft creation. Unidirectional dependencies. No DI framework, no event bus, no use-case-per-feature layer.
 - **Alternatives:** MVVM-only; heavy Clean Architecture; event bus.
-- **Why:** Matches the linear conversation→action loop; keeps it hackathon-buildable and testable.
+- **Why:** Matches the linear conversation→action loop and stays testable without extra architecture.
 - **Consequences:** One place owns pipeline lifecycle; draft confirmation/execution stay on ActionDraft.
-- **Revisit when:** feature scope grows substantially post-hackathon.
+- **Revisit when:** feature scope grows enough that one orchestrator is no longer clear.
 
 ## TD-05: Dependency Injection: Manual constructor injection, no framework
 
@@ -102,7 +102,7 @@
 - **Context:** May assist entity/date detection as a signal.
 - **Decision:** Do not implement NaturalLanguage in MVP. Optionally consider later as a supporting signal inside normalization, not as the primary understanding engine.
 - **Alternatives:** Rely solely on Foundation Models (MVP choice).
-- **Why:** Avoid a second NLP path during the hackathon.
+- **Why:** Avoid a second NLP path in the MVP.
 - **Consequences:** Normalization uses explicit rules + model-provided expressions.
 - **Revisit when:** normalization accuracy is evaluated on device post-MVP.
 

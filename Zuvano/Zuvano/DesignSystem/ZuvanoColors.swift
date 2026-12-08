@@ -1,7 +1,9 @@
 import SwiftUI
 import UIKit
 
-enum ZuvanoColors {
+/// UIKit resolves dynamic colors on whichever thread renders, including SwiftUI's
+/// asynchronous render pass, so these providers must stay free of actor isolation.
+nonisolated enum ZuvanoColors {
     static let primaryText = Color.primary
     static let secondaryText = Color.secondary
     static let tertiaryText = Color(.tertiaryLabel)

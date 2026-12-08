@@ -285,4 +285,21 @@ enum FoundationModelsAvailability {
             return false
         }
     }
+
+    /// Explains reduced detection when only the built-in rules can run. Nil when the model is usable.
+    nonisolated static var reducedCoverageMessage: String? {
+        let consequence = "Zuvano used basic detection, which can miss items in longer conversations."
+        switch SystemLanguageModel.default.availability {
+        case .available:
+            return isAvailable ? nil : "Apple Intelligence doesn't support your language yet. \(consequence)"
+        case .unavailable(.appleIntelligenceNotEnabled):
+            return "Apple Intelligence is off. \(consequence) You can turn it on in Settings."
+        case .unavailable(.modelNotReady):
+            return "Apple Intelligence is still getting ready. \(consequence) Try again later."
+        case .unavailable(.deviceNotEligible):
+            return "This iPhone doesn't support Apple Intelligence. \(consequence)"
+        case .unavailable(_):
+            return "Apple Intelligence isn't available. \(consequence)"
+        }
+    }
 }

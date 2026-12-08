@@ -123,7 +123,7 @@ struct AppFlowCoordinatorExecutionTests {
 
     @Test @MainActor func permissionDeniedAfterPreAlertDoesNotPersistExecuting() async throws {
         let mock = MockEventKitExecutionStore()
-        mock.eventAuthorization = .denied
+        mock.eventAuthorization = .notDetermined
         mock.requestEventsGranted = false
         let service = DraftExecutionService(store: mock)
         let (coordinator, store) = try makeCoordinator(executionService: service)

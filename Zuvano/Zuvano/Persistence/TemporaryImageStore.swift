@@ -31,6 +31,11 @@ struct TemporaryImageStore: Sendable {
         try? FileManager.default.removeItem(at: fileURL)
     }
 
+    nonisolated func fileNames() -> [String] {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: directoryURL.path)) ?? []
+        return names.filter { $0.hasSuffix(".img") }
+    }
+
     nonisolated func deleteAll(for intakeID: UUID) {
         delete(fileName: "\(intakeID.uuidString).img")
     }

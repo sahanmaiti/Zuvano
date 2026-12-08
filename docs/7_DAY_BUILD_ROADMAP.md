@@ -16,7 +16,7 @@ Rules for every day:
 - Treat `docs/00`–`05`, `UI_UX_INSTRUCTIONS.md`, and the data model as frozen unless you explicitly change the spec.
 - No third-party dependencies.
 - No future features unless the MVP actually needs them.
-- End each day: build, test, review, fix, log, post.
+- End each day: build, test, review, fix, log.
 - Don't call a feature done without running the verification steps for that day.
 - Build logs are factual. No marketing fiction.
 
@@ -53,12 +53,6 @@ Get a clean, native SwiftUI application running with the project's architecture 
 ### End-of-day definition of done
 
 A user can launch Zuvano and see a polished, native Home / Capture experience, even though the processing pipeline is not yet connected.
-
-### Public build-in-public post
-
-**LinkedIn:** Explain that the architecture and UX are frozen and Day 1 is about turning the specification into a real native iOS shell.
-
-**X:** Short progress update + screenshot/video of the Home screen + what is being built next.
 
 ---
 
@@ -97,14 +91,6 @@ Test:
 ### End-of-day definition of done
 
 Text and screenshot inputs can enter the pipeline and reliably become extracted text with recoverable OCR failure handling.
-
-### Public build-in-public post
-
-Show the first real end-to-end moment:
-
-**Screenshot → OCR → extracted conversation**
-
-Do not expose private conversation content in the post.
 
 ---
 
@@ -146,14 +132,6 @@ Create a controlled test set covering:
 ### End-of-day definition of done
 
 Conversation text can be interpreted on-device into structured candidate intents without turning every sentence into an action.
-
-### Public build-in-public post
-
-Talk about the interesting technical challenge:
-
-**How do you teach an on-device model the difference between something someone said and something the user actually needs to do?**
-
-Do not reveal prompts, private data, or model internals.
 
 ---
 
@@ -202,12 +180,6 @@ Zuvano's core value proposition is visible:
 
 No EventKit execution is required yet.
 
-### Public build-in-public post
-
-This is a major milestone.
-
-Show the Action Review experience using safe demo data.
-
 ---
 
 # Day 5: EventKit Execution + Permissions + Recovery
@@ -254,14 +226,6 @@ Test:
 ### End-of-day definition of done
 
 Zuvano can safely turn user-created proposals into real native Calendar/Reminder items while preserving the confirmation and recovery boundaries.
-
-### Public build-in-public post
-
-Show the first real native action being created.
-
-Emphasize:
-
-**Zuvano suggests. You decide. iOS creates.**
 
 ---
 
@@ -312,16 +276,12 @@ Run complete flows:
 
 The complete product loop works from real user input to real native actions.
 
-### Public build-in-public post
-
-Post a short demo of the complete flow.
-
 ---
 
 # Day 7: Hardening + Visual QA + Release Candidate
 
 ### Goal
-Turn the working MVP into a stable, polished hackathon submission candidate.
+Turn the working MVP into a stable release candidate.
 
 ### Build / QA
 
@@ -366,15 +326,7 @@ Ask:
 
 ### End-of-day definition of done
 
-A stable, tested, polished Zuvano release candidate exists and is ready for final hackathon submission preparation.
-
-### Public build-in-public post
-
-Share the final journey:
-
-**Day 1 → Day 7**
-
-Focus on what was built, what changed, what was difficult, and what you learned.
+A stable, tested, polished Zuvano release candidate exists.
 
 ---
 
@@ -391,8 +343,7 @@ At the end of every implementation day, Cursor must perform this sequence:
 7. Do not silently change frozen specifications.
 8. Create/update the daily build log.
 9. Summarize what was actually completed.
-10. Prepare a public build-in-public post.
-11. Clearly list unfinished work and risks for the next day.
+10. Clearly list unfinished work and risks for the next day.
 
 Never mark a feature complete merely because code was written.
 
@@ -436,9 +387,6 @@ Each daily log must contain:
 10. Fixes applied
 11. Known limitations
 12. Next day
-13. Build-in-public LinkedIn post
-14. Build-in-public X post
-15. Optional screenshot/video suggestions
 
 Do not invent accomplishments.
 
