@@ -66,9 +66,11 @@ struct ProcessingView: View {
                 .offset(y: hasAppeared ? 0 : 16)
                 .animation(entryAnimation.delay(0.2), value: hasAppeared)
 
-                Text("This stays on your iPhone.")
+                Text("Extracting on this iPhone. Not uploaded to Zuvano.")
                     .font(.footnote)
                     .foregroundStyle(ZuvanoColors.tertiaryText)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 28)
                     .padding(.top, 20)
                     .padding(.bottom, ZuvanoSpacing.emptyStateVertical)
                     .opacity(hasAppeared ? 1 : 0)

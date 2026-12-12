@@ -19,7 +19,7 @@ actor ActionStore {
         }
         modelContext.insert(intake)
         do {
-            try modelContext.save()
+            try saveContext()
             return intake.snapshot()
         } catch {
             deleteTemporaryImage(fileName: intake.temporaryImageRef)
@@ -78,7 +78,7 @@ actor ActionStore {
         }
         intake.updatedAt = .now
         do {
-            try modelContext.save()
+            try saveContext()
             return intake.snapshot()
         } catch {
             modelContext.rollback()
@@ -99,7 +99,7 @@ actor ActionStore {
         let imageRef = intake.temporaryImageRef
         modelContext.delete(intake)
         do {
-            try modelContext.save()
+            try saveContext()
             deleteTemporaryImage(fileName: imageRef)
         } catch {
             modelContext.rollback()
@@ -147,7 +147,7 @@ actor ActionStore {
         }
         intake.updatedAt = .now
         do {
-            try modelContext.save()
+            try saveContext()
             return drafts
         } catch {
             modelContext.rollback()
@@ -161,7 +161,7 @@ actor ActionStore {
         }
         draft.apply(snapshot: snapshot)
         do {
-            try modelContext.save()
+            try saveContext()
             return draft.snapshot()
         } catch {
             modelContext.rollback()
@@ -178,7 +178,16 @@ actor ActionStore {
         }
         intake.drafts.removeAll()
         intake.updatedAt = .now
+        try saveContext()
+    }
+
+    private func saveContext() throws {
         try modelContext.save()
+        for configuration in modelContext.container.configurations {
+            let directory = configuration.url.deletingLastPathComponent()
+            guard directory.lastPathComponent == "ZuvanoStore" else { continue }
+            ZuvanoBackupExclusion.excludeFromBackup(directory)
+        }
     }
 
     private func fetchDraft(id: UUID) throws -> ActionDraftRecord? {

@@ -34,6 +34,30 @@ final class ZuvanoUITests: XCTestCase {
     }
 
     @MainActor
+    func testSettingsShowsProductionLinksWithoutPermissionPrompts() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        XCTAssertFalse(springboard.alerts.element.exists, "Launch must not ask for Calendar, Reminders, or Photos access.")
+
+        app.buttons["Settings"].tap()
+
+        let titles = ["Privacy Policy", "Website", "Terms of Use", "Support", "Support Email"]
+        for title in titles {
+            let link = app.links[title]
+            if !link.waitForExistence(timeout: 2) {
+                app.swipeUp()
+            }
+            XCTAssertTrue(link.waitForExistence(timeout: 2), "Missing Settings link: \(title)")
+        }
+
+        XCTAssertTrue(app.staticTexts["Calendar Access"].exists)
+        XCTAssertTrue(app.staticTexts["Reminders Access"].exists)
+        XCTAssertFalse(springboard.alerts.element.exists, "Opening Settings must not ask for Calendar, Reminders, or Photos access.")
+    }
+
+    @MainActor
     func testLaunchPerformance() throws {
         // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {

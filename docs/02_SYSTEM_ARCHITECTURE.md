@@ -244,8 +244,8 @@ A Share Extension target registers for text and image UTTypes.
 
 1. Write payload to an App Group temporary file with a unique name.
 2. Do not put conversation body in URL query strings or the general pasteboard.
-3. Open the main app; main app runs the full pipeline (OCR, understanding, review, EventKit).
-4. Delete the handoff file after ingest and on ingest failure; delete stale files on launch.
+3. Tell the person to open Zuvano. Do not open it from the extension. The main app imports the oldest saved share on its next activation, when no review is open, and then runs the pipeline.
+4. Delete the handoff file after the intake is stored. Delete a file that cannot be read. Delete unopened shares older than 7 days on launch.
 5. Extension must not run Foundation Models or EventKit.
 
 *REQUIRES DEVICE VALIDATION* for handoff UX and extension memory during capture (not inference).

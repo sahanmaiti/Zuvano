@@ -222,7 +222,7 @@
 - **Processing:**
   - Pipeline fail: set `failed` + `failedStage` + `failureReason`; preserve `extractedText` if it exists; preserve temp image only if extraction has not succeeded.
   - Retry: re-enter **that** stage (F2/F3/F5 or per-draft F10/F11). Never restart import/OCR if `extractedText` exists.
-  - Launch recovery for drafts: `executing` + `nativeIdentifier` → `executed` (no EventKit). `executing` + no id → `failed` + `interrupted`. The draft directs the user to check the destination and cannot retry the save.
+  - Launch recovery for drafts: `executing` + `nativeIdentifier` → `executed` (no EventKit). `executing` + no id → `failed` + `interrupted`. Launch recovery never writes to EventKit. The detail tells the user the save may have finished. They can close the review, or confirm the item is missing and add it again.
   - Discard/cancel: `discarded`, then purge temp image, handoff files, and extracted text per [Data Model §9.1](./03_DATA_MODEL.md).
 - **Outputs:** recoverable state or purged intake.
 - **State changes:** as above. `interrupted` is a `FailureReason`, not a `ProcessingState`.
@@ -241,7 +241,7 @@
 - **User goal:** "Share this into Zuvano from anywhere."
 - **Preconditions:** Share Extension installed; content shared.
 - **Inputs:** shared text or image UTTypes.
-- **Processing:** Extension **captures only**: write a `Source` payload to an App Group temporary file (unique name, no conversation body in URL queries or the general pasteboard). Open the main app. Main app ingests the file into F1, then **deletes** the handoff file (also delete on ingest failure). The extension does **not** run Foundation Models, OCR pipeline beyond capture, or EventKit.
+- **Processing:** Extension **captures only**: write a `Source` payload to an App Group temporary file (unique name, no conversation body in URL queries or the general pasteboard). Tell the person to open Zuvano. A share extension cannot bring its app forward, so the extension does not try. The main app imports the oldest saved share when it becomes active and no review is open, then deletes that file. It does not replace an open review. Unreadable files are deleted. Unopened shares older than 7 days are deleted on the next launch. The extension does **not** run Foundation Models, OCR, or EventKit.
 - **Outputs:** an Intake in the main app.
 - **State changes:** Intake created in the main app.
 - **Dependencies:** F1.

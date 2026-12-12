@@ -17,14 +17,14 @@ struct SettingsView: View {
                 VStack(spacing: 12) {
                     accessRow(
                         title: "Calendar Access",
-                        subtitle: "Add events to your Apple Calendar.",
+                        subtitle: "Choose a calendar and add events you approve.",
                         symbol: "calendar",
                         tint: ZuvanoColors.calendarTint,
                         status: calendarStatus
                     )
                     accessRow(
                         title: "Reminders Access",
-                        subtitle: "Add tasks and reminders to your Apple Reminders.",
+                        subtitle: "Choose a list and add reminders you approve.",
                         symbol: "checklist",
                         tint: ZuvanoColors.reminderTint,
                         status: remindersStatus
@@ -32,6 +32,15 @@ struct SettingsView: View {
                 }
 
                 privacyLine
+
+                let links = ZuvanoExternalLinks.current
+                if !links.isEmpty {
+                    VStack(spacing: 12) {
+                        ForEach(links) { link in
+                            externalLink(link)
+                        }
+                    }
+                }
             }
             .padding(.horizontal, 20)
             .padding(.top, 8)
@@ -78,13 +87,30 @@ struct SettingsView: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title). \(status.label).")
+        .accessibilityLabel("\(title). \(status.accessibilityDescription).")
         .accessibilityHint("Opens Settings to change access.")
+    }
+
+    private func externalLink(_ link: ZuvanoExternalLinks.Link) -> some View {
+        Link(destination: link.url) {
+            HStack(spacing: 14) {
+                ZuvanoIconTile(systemImage: link.systemImage, tint: ZuvanoColors.accent)
+                Text(link.title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(ZuvanoColors.primaryText)
+                Spacer(minLength: 8)
+                Image(systemName: "arrow.up.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(ZuvanoColors.tertiaryText)
+            }
+            .zuvanoCard()
+        }
+        .accessibilityHint(link.accessibilityHint)
     }
 
     private var privacyLine: some View {
         Label {
-            Text("Your data stays on your device. Zuvano only uses access to add items you approve.")
+            Text("Extraction happens on your device. Screenshots and text are not uploaded to Zuvano. You decide what gets saved. A place is sent to Apple Maps only if you choose Show map. Saved items can sync with the account for that calendar or reminder list.")
                 .font(.footnote)
                 .foregroundStyle(ZuvanoColors.tertiaryText)
                 .multilineTextAlignment(.center)
@@ -106,13 +132,16 @@ struct SettingsView: View {
 
 enum PermissionDisplayStatus {
     case allowed
+    case needsFullAccess
     case denied
     case notDetermined
 
     static func current(for entityType: EKEntityType) -> PermissionDisplayStatus {
         switch EKEventStore.authorizationStatus(for: entityType) {
-        case .fullAccess, .writeOnly, .authorized:
+        case .fullAccess, .authorized:
             return .allowed
+        case .writeOnly:
+            return .needsFullAccess
         case .denied, .restricted:
             return .denied
         case .notDetermined:
@@ -125,6 +154,16 @@ enum PermissionDisplayStatus {
     var label: String {
         switch self {
         case .allowed: "Allowed"
+        case .needsFullAccess: "Limited"
+        case .denied: "Off"
+        case .notDetermined: "Not set"
+        }
+    }
+
+    var accessibilityDescription: String {
+        switch self {
+        case .allowed: "Allowed"
+        case .needsFullAccess: "Limited. Full access is required to choose a list and add items you approve."
         case .denied: "Off"
         case .notDetermined: "Not set"
         }
@@ -133,6 +172,7 @@ enum PermissionDisplayStatus {
     var color: Color {
         switch self {
         case .allowed: ZuvanoColors.success
+        case .needsFullAccess: ZuvanoColors.error
         case .denied: ZuvanoColors.error
         case .notDetermined: ZuvanoColors.secondaryText
         }

@@ -38,6 +38,7 @@ struct ShareHandoffStore: Sendable {
     nonisolated func write(source: Source) throws -> ShareHandoffWriteResult {
         let token = UUID()
         try FileManager.default.createDirectory(at: handoffDirectoryURL, withIntermediateDirectories: true)
+        ZuvanoBackupExclusion.excludeFromBackup(handoffDirectoryURL)
 
         switch source.type {
         case .shareText, .text:

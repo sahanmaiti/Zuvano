@@ -30,6 +30,7 @@ final class DraftExecutionService {
         if actionKinds.contains(.calendarEvent) {
             if !calendarAccessGranted() {
                 do {
+                    // Write-only access cannot read calendars or sources. Destination selection needs that metadata.
                     let granted = try await store.requestFullAccessToEvents()
                     if !granted {
                         logger.error("Calendar access request returned granted=false (status: \(self.store.authorizationStatus(for: .event).rawValue))")
@@ -46,6 +47,7 @@ final class DraftExecutionService {
         if actionKinds.contains(.reminder) {
             if !remindersAccessGranted() {
                 do {
+                    // EventKit offers no write-only reminders access.
                     let granted = try await store.requestFullAccessToReminders()
                     if !granted {
                         logger.error("Reminders access request returned granted=false (status: \(self.store.authorizationStatus(for: .reminder).rawValue))")

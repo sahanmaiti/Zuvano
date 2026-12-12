@@ -2,6 +2,16 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>ZuvanoPrivacyPolicyURL</key>
+	<string>https://zuvano.sahanmaiti.workers.dev/privacy</string>
+	<key>ZuvanoWebsiteURL</key>
+	<string>https://zuvano.sahanmaiti.workers.dev</string>
+	<key>ZuvanoTermsOfUseURL</key>
+	<string>https://zuvano.sahanmaiti.workers.dev/terms</string>
+	<key>ZuvanoSupportURL</key>
+	<string>https://zuvano.sahanmaiti.workers.dev/support</string>
+	<key>ZuvanoSupportEmail</key>
+	<string>sahanmaiti@gmail.com</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

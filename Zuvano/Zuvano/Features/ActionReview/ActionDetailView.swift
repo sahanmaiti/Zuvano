@@ -10,7 +10,7 @@ struct ActionDetailView: View {
 
     @Environment(\.dismiss) private var dismiss
     @State private var selectedTab = 0
-    @State private var resolvedPlacemark: ResolvedPlacemark?
+    @State private var mapLookup: MapLookup = .idle
     @State private var geocodeTask: Task<Void, Never>?
 
     private var validationConcern: DraftValidationConcern {
@@ -44,8 +44,12 @@ struct ActionDetailView: View {
         .safeAreaInset(edge: .top) {
             ZuvanoTopBar(onBack: { dismiss() })
         }
-        .onAppear(perform: resolveLocationIfNeeded)
-        .onDisappear { geocodeTask?.cancel() }
+        .onDisappear {
+            geocodeTask?.cancel()
+            if case .loading = mapLookup {
+                mapLookup = .idle
+            }
+        }
     }
 
     private var header: some View {
@@ -80,16 +84,65 @@ struct ActionDetailView: View {
             }
             if let location = draft.location, !location.isEmpty {
                 row(label: "Location", value: location)
-                if let placemark = resolvedPlacemark {
-                    locationMap(placemark)
-                        .padding(.horizontal, 16)
-                        .padding(.bottom, 14)
-                }
+                locationLookup
                 Divider().padding(.leading, 16)
             }
             row(label: "Notes", value: draft.notes?.isEmpty == false ? draft.notes! : "—")
         }
         .zuvanoCard(padding: 4)
+    }
+
+    @ViewBuilder
+    private var locationLookup: some View {
+        switch mapLookup {
+        case .idle:
+            mapRequestButton(title: "Show map", action: requestMapLookup)
+            mapDisclosure("Sends this address to Apple Maps.")
+        case .loading:
+            HStack(spacing: 8) {
+                ProgressView()
+                Text("Looking up this place with Apple Maps.")
+                    .font(.caption)
+                    .foregroundStyle(ZuvanoColors.secondaryText)
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
+            .accessibilityElement(children: .combine)
+        case .failed:
+            mapRequestButton(title: "Try again", action: requestMapLookup)
+            mapDisclosure("Apple Maps couldn't find that place. You can still save without a map.")
+        case .resolved(let placemark):
+            locationMap(placemark)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 14)
+        }
+    }
+
+    private func mapRequestButton(title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Text(title)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(ZuvanoColors.accent)
+                Spacer()
+                Image(systemName: "map")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(ZuvanoColors.tertiaryText)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Sends this address to Apple Maps. Saving does not require a map.")
+    }
+
+    private func mapDisclosure(_ text: String) -> some View {
+        Text(text)
+            .font(.caption)
+            .foregroundStyle(ZuvanoColors.secondaryText)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 14)
     }
 
     private func locationMap(_ placemark: ResolvedPlacemark) -> some View {
@@ -260,26 +313,40 @@ struct ActionDetailView: View {
         return ZuvanoDateFormatting.timeRange(start: start, end: when.endDate)
     }
 
-    private func resolveLocationIfNeeded() {
-        guard resolvedPlacemark == nil,
-              let location = draft.location,
-              !location.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+    private func requestMapLookup() {
+        switch mapLookup {
+        case .loading, .resolved:
+            return
+        case .idle, .failed:
+            break
+        }
+        guard let location = draft.location?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !location.isEmpty,
               let request = MKGeocodingRequest(addressString: location) else {
+            mapLookup = .failed
             return
         }
         geocodeTask?.cancel()
+        mapLookup = .loading
         geocodeTask = Task {
-            guard let mapItems = try? await request.mapItems,
-                  let mapItem = mapItems.first else {
-                return
-            }
+            let mapItems = try? await request.mapItems
             if Task.isCancelled { return }
-            resolvedPlacemark = ResolvedPlacemark(
-                coordinate: mapItem.location.coordinate,
-                subtitle: nil
-            )
+            if let mapItem = mapItems?.first {
+                mapLookup = .resolved(
+                    ResolvedPlacemark(coordinate: mapItem.location.coordinate, subtitle: nil)
+                )
+            } else {
+                mapLookup = .failed
+            }
         }
     }
+}
+
+private enum MapLookup: Equatable {
+    case idle
+    case loading
+    case failed
+    case resolved(ResolvedPlacemark)
 }
 
 struct ResolvedPlacemark: Equatable {

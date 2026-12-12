@@ -130,7 +130,7 @@ struct PermissionAccessView: View {
 
     private var privacyLine: some View {
         Label {
-            Text("Your data stays on your device. We only request access to add items to your apps.")
+            Text("Extraction happens on your device. Screenshots and text are not uploaded to Zuvano. You decide what gets saved. Items you add can sync with the account for that calendar or reminder list.")
                 .font(.footnote)
                 .foregroundStyle(ZuvanoColors.tertiaryText)
                 .multilineTextAlignment(.center)

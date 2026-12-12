@@ -476,8 +476,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Zuvano/AppInfo.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Zuvano adds events you approve to Calendar.";
-				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Zuvano adds reminders you approve to Reminders.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Zuvano reads your calendar list to choose where to save an event, then adds only the events you approve.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Zuvano reads your reminder lists to choose where to save a reminder, then adds only the reminders you approve.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;
@@ -529,8 +529,8 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = Zuvano/AppInfo.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
-				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Zuvano adds events you approve to Calendar.";
-				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Zuvano adds reminders you approve to Reminders.";
+				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Zuvano reads your calendar list to choose where to save an event, then adds only the events you approve.";
+				INFOPLIST_KEY_NSRemindersFullAccessUsageDescription = "Zuvano reads your reminder lists to choose where to save a reminder, then adds only the reminders you approve.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphoneos*]" = YES;
 				"INFOPLIST_KEY_UIApplicationSceneManifest_Generation[sdk=iphonesimulator*]" = YES;

@@ -143,7 +143,7 @@
 - **Decision:** Use EventKit. `CalendarService` creates `EKEvent`s; `ReminderService` creates `EKReminder`s; both behind `ActionExecutor`. Persist `executing` before the save; persist `nativeIdentifier` after success. Launch recovery must not auto-execute `executing` without an id. Do not read existing items for duplicates. Confirm access-request APIs against the SDK. **REQUIRES SDK VALIDATION.**
 - **Alternatives:** Open the Calendar/Reminders apps with URLs (no programmatic creation); third-party.
 - **Why:** Native programmatic creation is the product's point.
-- **Consequences:** The same interrupted draft cannot retry a write with an unknown outcome. The user checks the destination. A crash before the native write can therefore require a fresh intake after that check.
+- **Consequences:** An interrupted draft is not retried on launch. The user checks the destination. If the item is missing, they can add it again from the detail. A crash before the native write does not require a new intake.
 - **Revisit when:** none expected.
 
 ## TD-15: Permission Handling: lazy, purpose-explained
@@ -163,7 +163,7 @@
 - **Decision:** The Share Extension captures the `Source` into an App Group temp file and hands off to the main app, which runs OCR, understanding, review, and EventKit. Cleanup after ingest. No Foundation Models or EventKit in the extension. **REQUIRES DEVICE VALIDATION** for handoff UX.
 - **Alternatives:** Run the whole pipeline in the extension (rejected for MVP).
 - **Why:** Avoids extension memory limits and keeps one pipeline path.
-- **Consequences:** Hand-off UX must open the main app to show review.
+- **Consequences:** The extension cannot open Zuvano. It saves the share and tells the person to open the app. The app imports that share the next time it is active and no review is open.
 - **Revisit when:** post-MVP device testing shows in-extension processing is reliable (still not required).
 
 ## TD-17: App Intents / Siri / Shortcuts

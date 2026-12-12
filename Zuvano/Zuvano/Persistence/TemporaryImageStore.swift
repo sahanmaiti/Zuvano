@@ -17,6 +17,7 @@ struct TemporaryImageStore: Sendable {
         let fileName = "\(intakeID.uuidString).img"
         let fileURL = directoryURL.appendingPathComponent(fileName)
         try imageData.write(to: fileURL, options: .atomic)
+        ZuvanoBackupExclusion.excludeFromBackup(fileURL)
         return fileName
     }
 

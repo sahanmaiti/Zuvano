@@ -162,7 +162,8 @@ struct HomeView: View {
             .accessibilityElement(children: .combine)
 
             Label {
-                Text("On-device. Your conversation stays on this iPhone.")
+                Text("Extraction happens on this iPhone. Screenshots and text are not uploaded to Zuvano.")
+                    .multilineTextAlignment(.center)
                     .font(.footnote)
                     .foregroundStyle(ZuvanoColors.tertiaryText)
             } icon: {

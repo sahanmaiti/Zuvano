@@ -14,7 +14,7 @@ struct ManualTextEntryView: View {
             VStack(alignment: .leading, spacing: ZuvanoSpacing.section) {
                 ZuvanoScreenHeader(
                     title: "Enter Text",
-                    subtitle: "Paste or type a conversation. Zuvano reads it on this iPhone."
+                    subtitle: "Paste or type a conversation. Zuvano reads it on this iPhone and does not upload it."
                 )
 
                 ZStack(alignment: .topLeading) {

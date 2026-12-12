@@ -46,16 +46,19 @@ enum ShareHandoffWriter {
         let token = UUID()
         let directory = try handoffDirectoryURL()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        excludeFromBackup(directory)
 
         let envelope = Envelope(sourceType: sourceType, text: text)
         let envelopeURL = directory.appendingPathComponent("\(token.uuidString).json")
         let imageURL = directory.appendingPathComponent("\(token.uuidString).img")
         if let imageData {
             try imageData.write(to: imageURL, options: .atomic)
+            excludeFromBackup(imageURL)
         }
         do {
             // Publish the envelope only once its referenced payload is readable.
             try JSONEncoder().encode(envelope).write(to: envelopeURL, options: .atomic)
+            excludeFromBackup(envelopeURL)
         } catch {
             if imageData != nil { try? FileManager.default.removeItem(at: imageURL) }
             throw error
@@ -70,5 +73,13 @@ enum ShareHandoffWriter {
         }
 
         return ShareHandoffWriteResult(token: token, openURL: openURL)
+    }
+
+    /// Handoff files live in Library/Caches, which iOS already omits from backup. The flag records that intent on each file.
+    private static func excludeFromBackup(_ url: URL) {
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var mutableURL = url
+        try? mutableURL.setResourceValues(values)
     }
 }

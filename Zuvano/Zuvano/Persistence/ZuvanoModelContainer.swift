@@ -9,7 +9,8 @@ enum ZuvanoModelContainer: Sendable {
             for: .applicationSupportDirectory,
             in: .userDomainMask
         ).first else {
-            return try ModelContainer(for: schema)
+            let configuration = ModelConfiguration(schema: schema, cloudKitDatabase: .none)
+            return try ModelContainer(for: schema, configurations: configuration)
         }
 
         let storeDirectory = appSupport.appendingPathComponent("ZuvanoStore", isDirectory: true)
@@ -17,17 +18,13 @@ enum ZuvanoModelContainer: Sendable {
             at: storeDirectory,
             withIntermediateDirectories: true
         )
-        excludeFromBackup(storeDirectory)
+        ZuvanoBackupExclusion.excludeFromBackup(storeDirectory)
 
         let storeURL = storeDirectory.appendingPathComponent("default.store")
-        let configuration = ModelConfiguration(url: storeURL)
-        return try ModelContainer(for: schema, configurations: configuration)
-    }
-
-    nonisolated private static func excludeFromBackup(_ directoryURL: URL) {
-        var values = URLResourceValues()
-        values.isExcludedFromBackup = true
-        var mutableURL = directoryURL
-        try? mutableURL.setResourceValues(values)
+        let configuration = ModelConfiguration(schema: schema, url: storeURL, cloudKitDatabase: .none)
+        let container = try ModelContainer(for: schema, configurations: configuration)
+        // The store file and its sidecars are created by SwiftData after the directory exists.
+        ZuvanoBackupExclusion.excludeFromBackup(storeDirectory)
+        return container
     }
 }
