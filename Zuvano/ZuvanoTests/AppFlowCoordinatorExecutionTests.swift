@@ -96,6 +96,96 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(loaded.allSatisfy { $0.executionState == .executed })
         #expect(loaded.allSatisfy { $0.nativeIdentifier != nil })
         #expect(coordinator.canFinishReview)
+        let result = try #require(coordinator.feedback)
+        #expect(result.haptic == .success)
+        #expect(result.announcement == "Added 1 event to Calendar. Added 1 reminder to Reminders.")
+        await coordinator.createAllReady()
+        #expect(coordinator.feedback == result)
+        #expect(mock.saveEventCallCount == 1)
+        #expect(mock.saveReminderCallCount == 1)
+    }
+
+    @Test func partialBatchWarnsThenOnlyRetriesFailedItem() async throws {
+        let mock = MockEventKitExecutionStore()
+        mock.saveReminderError = NSError(domain: "EKErrorDomain", code: 1)
+        let (coordinator, store) = try makeCoordinator(executionService: DraftExecutionService(store: mock))
+        try await seedReview(coordinator: coordinator, store: store) { intake in
+            [sampleDraft(intakeID: intake), sampleDraft(intakeID: intake, actionKind: .reminder)]
+        }
+
+        await coordinator.createAllReady()
+        let result = try #require(coordinator.feedback)
+        #expect(result.haptic == .warning)
+        #expect(result.announcement?.contains("Added 1 event to Calendar") == true)
+        #expect(result.announcement?.contains("Added 1 reminder") == false)
+        let failed = try #require(coordinator.drafts.first { $0.executionState == .failed })
+        mock.saveReminderError = nil
+        await coordinator.retryExecution(id: failed.id)
+        let retry = try #require(coordinator.feedback)
+        #expect(retry.haptic == .success)
+        #expect(retry.announcement == "Added 1 reminder to Reminders.")
+        await coordinator.retryExecution(id: failed.id)
+        #expect(coordinator.feedback == retry)
+        #expect(mock.saveEventCallCount == 1)
+        #expect(mock.saveReminderCallCount == 2)
+    }
+
+    @Test func reviewIsImmediateAndSelectionOnlySignalsPersistedChanges() async throws {
+        let mock = MockEventKitExecutionStore()
+        let (coordinator, _) = try makeCoordinator(executionService: DraftExecutionService(store: mock))
+        await coordinator.startIntake(from: .pastedText("Remind me to call Nia tomorrow."))
+        #expect(coordinator.flow == .actionReview)
+        #expect(coordinator.feedback?.haptic == .imported)
+        let draft = try #require(coordinator.drafts.first)
+        await coordinator.skipDraft(id: draft.id)
+        let excluded = try #require(coordinator.feedback)
+        #expect(excluded.haptic == .selection)
+        await coordinator.skipDraft(id: draft.id)
+        #expect(coordinator.feedback == excluded)
+        await coordinator.restoreDraft(id: draft.id)
+        #expect(coordinator.feedback?.haptic == .selection)
+        #expect(coordinator.feedback != excluded)
+        #expect(mock.saveReminderCallCount == 0)
+    }
+
+    @Test func failedProcessingOnlySignalsAgainOnExplicitRetry() async throws {
+        let container = try ModelContainer(
+            for: IntakeRecord.self, ActionDraftRecord.self,
+            configurations: ModelConfiguration(isStoredInMemoryOnly: true)
+        )
+        let store = ActionStore(modelContainer: container)
+        let pipeline = IntakePipeline(
+            store: store,
+            understandingEngine: MockUnderstandingEngine(result: .failure(.extractionFailed))
+        )
+        let coordinator = makeCoordinatorWithPipeline(
+            pipeline: pipeline, store: store,
+            executionService: DraftExecutionService(store: MockEventKitExecutionStore())
+        )
+        await coordinator.startIntake(from: .sharedText("Try this conversation."))
+        #expect(coordinator.flow == .pipelineFailure)
+        let failure = try #require(coordinator.feedback)
+        #expect(failure.haptic == .error)
+        await coordinator.retryFromFailure()
+        #expect(coordinator.flow == .pipelineFailure)
+        #expect(coordinator.feedback?.haptic == .error)
+        #expect(coordinator.feedback != failure)
+        #expect(!coordinator.isWorking)
+    }
+
+    @Test func feedbackCanBeMutedAndNeverSignalsUncertainSuccess() {
+        for signal in [ZuvanoHaptics.imported, .discarded, .selection, .warning, .error, .success] {
+            #expect(signal.feedback(enabled: false) == nil)
+            #expect(signal.feedback(enabled: true) != nil)
+        }
+        var batch = CreationFeedback()
+        #expect(batch.result == nil)
+        batch.needsVerification = true
+        #expect(batch.result?.haptic == .warning)
+        #expect(!ProcessingState.failed.isInProgress)
+        #expect(!ProcessingState.readyForReview.isInProgress)
+        #expect(!ProcessingState.discarded.isInProgress)
+        #expect(ProcessingState.understanding.isInProgress)
     }
 
     @Test @MainActor func saveFailurePersistsFailedNotExecuting() async throws {
@@ -117,6 +207,7 @@ struct AppFlowCoordinatorExecutionTests {
         let loaded = try await store.fetchDrafts(for: intakeID)[0]
         #expect(loaded.executionState == .failed)
         #expect(loaded.executionError == .calendarSaveFailed)
+        #expect(coordinator.feedback?.haptic == .error)
         #expect(loaded.nativeIdentifier == nil)
         #expect(DraftExecutionEligibility.canRetry(loaded))
     }
@@ -138,7 +229,9 @@ struct AppFlowCoordinatorExecutionTests {
 
         await coordinator.createAllReady()
         #expect(coordinator.showPermissionPreAlert)
+        #expect(coordinator.feedback == nil)
         await coordinator.continueAfterPermissionPreAlert()
+        #expect(coordinator.feedback?.haptic == .warning)
 
         let loaded = coordinator.drafts[0]
         #expect(loaded.executionState == .notStarted)
@@ -232,6 +325,7 @@ struct AppFlowCoordinatorExecutionTests {
         await coordinator.retryExecution(id: draft.id)
         await coordinator.retryExecution(id: draft.id)
         #expect(eventKit.saveEventCallCount + eventKit.saveReminderCallCount == 1)
+        #expect(coordinator.feedback == nil)
     }
 
     @Test @MainActor func discardDuringProcessingIgnoresLateOutcome() async throws {
@@ -259,6 +353,7 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(coordinator.flow == .home)
         #expect(coordinator.activeIntake == nil)
         #expect(coordinator.isWorking == false)
+        #expect(coordinator.feedback?.haptic == .discarded)
         let active = try await store.fetchActiveSnapshots()
         #expect(active.isEmpty)
     }
@@ -288,9 +383,14 @@ struct AppFlowCoordinatorExecutionTests {
 
         #expect(coordinator.flow == .processing)
         #expect(coordinator.activeIntake?.processingState == .understanding)
+        #expect(coordinator.feedback == nil)
 
         await gate.release()
         await processing
+        #expect(coordinator.flow == .actionReview)
+        #expect(coordinator.drafts.isEmpty)
+        #expect(coordinator.feedback?.announcement == "Nothing actionable found.")
+        #expect(coordinator.feedback?.haptic == .imported)
     }
 
     @Test @MainActor func failedShareHandoffRecoversExistingIntake() async throws {
@@ -431,6 +531,7 @@ struct AppFlowCoordinatorExecutionTests {
 
         #expect(mock.saveEventCallCount == 1)
         #expect(coordinator.lastExecutionAnnouncement == nil)
+        #expect(coordinator.feedback?.haptic == .error)
         #expect(coordinator.drafts[0].executionError == .persistenceFailed)
 
         await coordinator.retryExecution(id: draftID)
@@ -440,6 +541,7 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(loaded.executionState == .executed)
         #expect(loaded.nativeIdentifier != nil)
         #expect(coordinator.lastExecutionAnnouncement != nil)
+        #expect(coordinator.feedback?.haptic == nil)
     }
 
     @Test @MainActor func overlappingCreateAndRetrySerializeEventKitSaves() async throws {

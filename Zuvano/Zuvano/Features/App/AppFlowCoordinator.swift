@@ -16,7 +16,6 @@ enum AppFlow: Equatable {
 @MainActor
 final class AppFlowCoordinator {
     var flow: AppFlow = .home
-    var isCelebrating = false
     var activeIntake: IntakeSnapshot?
     var drafts: [ActionDraftSnapshot] = []
     var isWorking = false
@@ -26,7 +25,9 @@ final class AppFlowCoordinator {
     var showPermissionPreAlert = false
     var pendingPermissionActionKinds: Set<ActionKind> = []
     var pendingCreateDraftIDs: [UUID] = []
-    var lastExecutionAnnouncement: String?
+    private(set) var feedback: ZuvanoFeedback?
+    private(set) var lastExecutionAnnouncement: String?
+    @ObservationIgnored private var creationFeedback = CreationFeedback()
     var dismissedFailedDraftIDs: Set<UUID> = []
 
     let recentStore: RecentActionStore
@@ -128,6 +129,7 @@ final class AppFlowCoordinator {
     }
 
     private func showShareHandoffFailure() {
+        feedback = ZuvanoFeedback(haptic: .error)
         flow = .home
         alertTitle = "Couldn't open that share"
         alertMessage = "Try pasting the text instead."
@@ -137,6 +139,7 @@ final class AppFlowCoordinator {
         alertMessage = nil
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
+            feedback = ZuvanoFeedback(haptic: .warning)
             alertTitle = "Couldn't paste"
             alertMessage = "No text was pasted. Copy a conversation in another app and try again."
             return
@@ -161,6 +164,7 @@ final class AppFlowCoordinator {
     }
 
     func showPhotoImportError() {
+        feedback = ZuvanoFeedback(haptic: .error)
         alertTitle = "That content can't be used"
         alertMessage = "Try choosing another photo, pasting the conversation text, or entering it manually."
     }
@@ -200,6 +204,7 @@ final class AppFlowCoordinator {
                 self.activeIntake = nil
                 self.drafts = []
                 self.flow = .home
+                self.feedback = ZuvanoFeedback(haptic: .error)
                 self.alertTitle = "That content can't be used"
                 self.alertMessage = "Try copying the conversation again or entering the text manually."
             }
@@ -353,6 +358,7 @@ final class AppFlowCoordinator {
         if let intakeID = activeIntake?.id {
             try? await pipeline.discard(intakeID: intakeID)
         }
+        feedback = ZuvanoFeedback(haptic: .discarded)
         returnToHome()
     }
 
@@ -372,12 +378,15 @@ final class AppFlowCoordinator {
         do {
             let updated = try await pipeline.updateDraft(draft)
             if let index = drafts.firstIndex(where: { $0.id == updated.id }) {
+                let changedSelection = drafts[index].confirmationState != updated.confirmationState
                 drafts[index] = updated
+                if changedSelection { feedback = ZuvanoFeedback(haptic: .selection) }
             }
             refreshDeniedPermissions()
         } catch {
             alertTitle = "Couldn't save changes"
             alertMessage = "Try editing again."
+            feedback = ZuvanoFeedback(haptic: .error)
         }
     }
 
@@ -432,7 +441,7 @@ final class AppFlowCoordinator {
         }
     }
 
-    func resumeExecution(id: UUID) async {
+    private func resumeExecution(id: UUID) async {
         guard let draft = drafts.first(where: { $0.id == id }),
               canResumeExecution(draft) else {
             return
@@ -443,7 +452,10 @@ final class AppFlowCoordinator {
         deniedPermissionKinds = outcome.deniedKinds
         refreshDeniedPermissions()
 
-        guard !outcome.deniedKinds.contains(permissionKind) else { return }
+        guard !outcome.deniedKinds.contains(permissionKind) else {
+            creationFeedback.denied = true
+            return
+        }
         await executeDraft(draft)
     }
 
@@ -491,7 +503,6 @@ final class AppFlowCoordinator {
         deniedPermissionKinds = []
         dismissedFailedDraftIDs = []
         isWorking = false
-        isCelebrating = false
         flow = .home
     }
 
@@ -506,7 +517,12 @@ final class AppFlowCoordinator {
         let previous = runningCreateOperation
         let task = Task { @MainActor in
             await previous?.value
+            self.creationFeedback = CreationFeedback()
             await operation()
+            if let result = self.creationFeedback.result, self.flow == .actionReview {
+                self.lastExecutionAnnouncement = result.announcement
+                self.feedback = result
+            }
         }
         runningCreateOperation = task
         await task.value
@@ -558,6 +574,7 @@ final class AppFlowCoordinator {
 
             let permissionKind = DraftExecutionService.permissionKind(for: draft.actionKind)
             if permissionOutcome.deniedKinds.contains(permissionKind) {
+                creationFeedback.denied = true
                 continue
             }
 
@@ -623,7 +640,11 @@ final class AppFlowCoordinator {
                 actionKind: current.actionKind
             )
             await persistExecutionFailure(for: current, reason: reason)
-            announceFailure(for: current.updating(executionState: .failed, executionError: .some(reason)))
+            if reason == .interrupted {
+                creationFeedback.needsVerification = true
+            } else {
+                creationFeedback.failed = true
+            }
         }
     }
 
@@ -649,6 +670,7 @@ final class AppFlowCoordinator {
             draftID: draft.id,
             entity: draft.actionKind == .calendarEvent ? "event" : "reminder"
         )
+        if reason == .persistenceFailed { creationFeedback.persistenceFailed = true }
         let latest = drafts.first(where: { $0.id == draft.id }) ?? draft
         guard latest.executionState == .executing else { return }
 
@@ -686,6 +708,7 @@ final class AppFlowCoordinator {
         } catch {
             alertTitle = "Couldn't save changes"
             alertMessage = "Try again."
+            creationFeedback.persistenceFailed = true
             return nil
         }
     }
@@ -700,8 +723,13 @@ final class AppFlowCoordinator {
             executionError: .some(nil)
         )
         if let persisted = await persistDraftAndUpdate(executed) {
-            unpersistedNativeIdentifiers.removeValue(forKey: current.id)
-            announceSuccess(for: persisted)
+            if unpersistedNativeIdentifiers.removeValue(forKey: current.id) != nil {
+                creationFeedback.repaired = true
+            }
+            recentStore.record(persisted)
+            if persisted.executionState == .executed, persisted.nativeIdentifier != nil {
+                creationFeedback.record(persisted.actionKind)
+            }
         } else {
             unpersistedNativeIdentifiers[current.id] = nativeIdentifier
             let inMemory = current.updating(
@@ -747,7 +775,6 @@ final class AppFlowCoordinator {
     private func applyProcessingProgress(_ snapshot: IntakeSnapshot, for epoch: Int) {
         guard intakeEpoch == epoch else { return }
         activeIntake = snapshot
-        isCelebrating = false
         flow = .processing
     }
 
@@ -768,20 +795,6 @@ final class AppFlowCoordinator {
         deniedPermissionKinds = executionService.currentDeniedKinds(for: actionKinds)
     }
 
-    private func announceSuccess(for draft: ActionDraftSnapshot) {
-        ZuvanoHaptics.success()
-        recentStore.record(draft)
-        let destination = draft.actionKind == .calendarEvent ? "Calendar" : "Reminders"
-        let title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
-        lastExecutionAnnouncement = "Added \(title) to \(destination)."
-    }
-
-    private func announceFailure(for draft: ActionDraftSnapshot) {
-        ZuvanoHaptics.failure()
-        let destination = draft.actionKind == .calendarEvent ? "Calendar" : "Reminders"
-        lastExecutionAnnouncement = "Couldn't add to \(destination)."
-    }
-
     private func resumeIntake(_ snapshot: IntakeSnapshot) async {
         switch snapshot.processingState {
         case .understanding:
@@ -798,7 +811,7 @@ final class AppFlowCoordinator {
                         try? await self.pipeline.discard(intakeID: outcome.snapshot.id)
                         return
                     }
-                    self.applyOutcome(outcome)
+                    self.applyOutcome(outcome, recovered: true)
                 } catch is CancellationError {
                     return
                 } catch {
@@ -824,36 +837,22 @@ final class AppFlowCoordinator {
         }
     }
 
-    private func applyOutcome(_ outcome: ReviewOutcome) {
-        let wasProcessing = flow == .processing
-        let reachedReview = outcome.snapshot.processingState == .readyForReview
-        if wasProcessing && reachedReview {
-            ZuvanoHaptics.selection()
-        }
+    private func applyOutcome(_ outcome: ReviewOutcome, recovered: Bool = false) {
         activeIntake = outcome.snapshot
         drafts = outcome.drafts
         refreshDeniedPermissions()
+        route(for: outcome.snapshot)
 
-        // Play the brief "All set!" celebration before revealing found items.
-        if wasProcessing && reachedReview && !outcome.drafts.isEmpty {
-            celebrateThenRoute(for: outcome.snapshot)
-        } else {
-            route(for: outcome.snapshot)
-        }
-    }
-
-    private func celebrateThenRoute(for snapshot: IntakeSnapshot) {
-        let epoch = intakeEpoch
-        isCelebrating = true
-        ZuvanoHaptics.success()
-        Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(1100))
-            guard self.intakeEpoch == epoch, self.flow == .processing else {
-                self.isCelebrating = false
-                return
-            }
-            self.isCelebrating = false
-            self.route(for: snapshot)
+        guard !recovered else { return }
+        switch flow {
+        case .actionReview:
+            let count = drafts.count
+            let message = count == 0 ? "Nothing actionable found." : "Found \(count) \(count == 1 ? "item" : "items") to review."
+            feedback = ZuvanoFeedback(haptic: .imported, announcement: message)
+        case .pipelineFailure:
+            feedback = ZuvanoFeedback(haptic: .error, announcement: "Processing failed. Review your options.")
+        default:
+            break
         }
     }
 

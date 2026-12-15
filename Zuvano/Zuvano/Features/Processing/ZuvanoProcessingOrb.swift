@@ -5,7 +5,8 @@ import SwiftUI
 struct ZuvanoProcessingIllustration: View {
     let sourceType: SourceType
     let state: ProcessingState
-    let isComplete: Bool
+    let isWorking: Bool
+    @Environment(\.scenePhase) private var scenePhase
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -14,17 +15,16 @@ struct ZuvanoProcessingIllustration: View {
     }
 
     private var phaseSymbol: String {
-        if isComplete { return "checkmark" }
         switch state {
         case .importing, .extracting: return sourceType.isImage ? "text.viewfinder" : "text.magnifyingglass"
         case .understanding: return "sparkle.magnifyingglass"
         case .generatingDrafts: return "checklist"
-        default: return "checkmark"
+        default: return "ellipsis"
         }
     }
 
     private var accent: Color {
-        isComplete ? ZuvanoColors.success : ZuvanoColors.LogoGradient.periwinkle
+        ZuvanoColors.LogoGradient.periwinkle
     }
 
     var body: some View {
@@ -49,12 +49,11 @@ struct ZuvanoProcessingIllustration: View {
                         .padding(22)
                 }
                 .overlay(alignment: .bottomLeading) {
-                    ZuvanoProcessingSourceLines(
-                        accent: accent,
-                        isWorking: !isComplete,
-                        phase: state,
-                        reduceMotion: reduceMotion
-                    )
+                    VStack(alignment: .leading, spacing: 8) {
+                        Capsule().fill(accent.opacity(0.45)).frame(width: 76, height: 6)
+                        Capsule().fill(ZuvanoColors.neutralFill).frame(width: 52, height: 6)
+                        Capsule().fill(ZuvanoColors.neutralFill).frame(width: 64, height: 6)
+                    }
                     .padding(22)
                 }
                 .shadow(color: .black.opacity(0.06), radius: 14, y: 8)
@@ -62,15 +61,13 @@ struct ZuvanoProcessingIllustration: View {
             ZuvanoProcessingStateBadge(
                 symbol: phaseSymbol,
                 tint: accent,
-                isActive: !isComplete,
+                isActive: isWorking && state.isInProgress && scenePhase == .active,
                 reduceMotion: reduceMotion
             )
             .offset(x: 15, y: 13)
         }
         .frame(width: 184, height: 184)
         .accessibilityHidden(true)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: state)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: isComplete)
     }
 }
 
@@ -86,12 +83,11 @@ struct ZuvanoProcessingStepIndicator: View {
                 .foregroundStyle(.white)
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(ZuvanoColors.success))
-                .symbolEffect(.bounce, isActive: !reduceMotion && state == .done)
         case .active:
             ZuvanoProcessingStateBadge(
                 symbol: "ellipsis",
                 tint: ZuvanoColors.LogoGradient.periwinkle,
-                isActive: true,
+                isActive: false,
                 reduceMotion: reduceMotion,
                 compact: true
             )
@@ -110,8 +106,6 @@ private struct ZuvanoProcessingStateBadge: View {
     let reduceMotion: Bool
     var compact = false
 
-    @State private var isBreathing = false
-
     private var size: CGFloat { compact ? 24 : 48 }
 
     var body: some View {
@@ -119,73 +113,14 @@ private struct ZuvanoProcessingStateBadge: View {
             .font(.system(size: compact ? 12 : 19, weight: .semibold))
             .foregroundStyle(.white)
             .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+            .symbolEffect(.pulse, isActive: isActive && !reduceMotion)
+            .symbolEffectsRemoved(reduceMotion || !isActive)
             .frame(width: size, height: size)
             .background(Circle().fill(tint))
             .overlay {
                 Circle()
                     .strokeBorder(.white.opacity(0.65), lineWidth: 1)
             }
-            .shadow(color: tint.opacity(0.22), radius: isBreathing ? 9 : 5, y: 3)
-            .scaleEffect(isBreathing ? 1.06 : 1)
-            .onAppear {
-                guard isActive, !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
-                    isBreathing = true
-                }
-            }
-            .onChange(of: isActive) { _, active in
-                guard !reduceMotion else { return }
-                if active {
-                    withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
-                        isBreathing = true
-                    }
-                } else {
-                    isBreathing = false
-                }
-            }
-            .onChange(of: reduceMotion) { _, shouldReduceMotion in
-                if shouldReduceMotion {
-                    isBreathing = false
-                } else if isActive {
-                    withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
-                        isBreathing = true
-                    }
-                }
-            }
-    }
-}
-
-private struct ZuvanoProcessingSourceLines: View {
-    let accent: Color
-    let isWorking: Bool
-    let phase: ProcessingState
-    let reduceMotion: Bool
-
-    @State private var isAccented = false
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Capsule()
-                .fill(isWorking ? accent.opacity(isAccented ? 0.68 : 0.24) : ZuvanoColors.neutralFill)
-                .frame(width: isWorking && isAccented ? 76 : 52, height: 6)
-            Capsule().fill(ZuvanoColors.neutralFill).frame(width: 52, height: 6)
-            Capsule().fill(ZuvanoColors.neutralFill).frame(width: 64, height: 6)
-        }
-        .onAppear { animateAccent() }
-        .onChange(of: phase) { _, _ in animateAccent() }
-        .onChange(of: reduceMotion) { _, shouldReduceMotion in
-            if shouldReduceMotion { isAccented = false }
-        }
-    }
-
-    private func animateAccent() {
-        guard isWorking, !reduceMotion else {
-            isAccented = false
-            return
-        }
-        isAccented = false
-        withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
-            isAccented = true
-        }
+            .shadow(color: tint.opacity(0.22), radius: 5, y: 3)
     }
 }

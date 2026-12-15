@@ -51,7 +51,7 @@ private struct PasteControlRepresentable: UIViewRepresentable {
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: PasteHostView, context: Context) -> CGSize {
         CGSize(
             width: proposal.width ?? UIView.noIntrinsicMetric,
-            height: max(ZuvanoSpacing.homeActionButtonHeight, ZuvanoSpacing.minimumTouchTarget)
+            height: max(proposal.height ?? 0, ZuvanoSpacing.homeActionButtonHeight)
         )
     }
 }
@@ -97,7 +97,7 @@ final class PasteHostView: UIView {
         addSubview(pasteControl)
 
         setContentHuggingPriority(.defaultLow, for: .horizontal)
-        setContentHuggingPriority(.required, for: .vertical)
+        setContentHuggingPriority(.defaultLow, for: .vertical)
         setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         setContentCompressionResistancePriority(.required, for: .vertical)
 
@@ -105,8 +105,7 @@ final class PasteHostView: UIView {
             pasteControl.leadingAnchor.constraint(equalTo: leadingAnchor),
             pasteControl.trailingAnchor.constraint(equalTo: trailingAnchor),
             pasteControl.topAnchor.constraint(equalTo: topAnchor),
-            pasteControl.heightAnchor.constraint(equalToConstant: ZuvanoSpacing.homeActionButtonHeight),
-            heightAnchor.constraint(equalToConstant: ZuvanoSpacing.homeActionButtonHeight),
+            pasteControl.bottomAnchor.constraint(equalTo: bottomAnchor),
         ])
     }
 
@@ -116,7 +115,7 @@ final class PasteHostView: UIView {
     }
 
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: ZuvanoSpacing.homeActionButtonHeight)
+        CGSize(width: UIView.noIntrinsicMetric, height: max(pasteControl.intrinsicContentSize.height, ZuvanoSpacing.homeActionButtonHeight))
     }
 
     override func canPaste(_ itemProviders: [NSItemProvider]) -> Bool {

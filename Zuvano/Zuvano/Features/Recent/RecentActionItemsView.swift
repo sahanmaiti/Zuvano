@@ -3,6 +3,8 @@ import SwiftUI
 struct RecentActionItemsView: View {
     let store: RecentActionStore
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var removalCount = 0
     @Environment(\.dismiss) private var dismiss
     @State private var editingItem: RecentActionItem?
     @State private var deletionCandidate: RecentActionItem?
@@ -29,7 +31,8 @@ struct RecentActionItemsView: View {
                                 RecentActionRow(item: item)
                                     .padding(.vertical, 12)
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(ZuvanoCardButtonStyle())
+                            .transition(.opacity)
                             .contextMenu {
                                 Button {
                                     editingItem = item
@@ -68,6 +71,7 @@ struct RecentActionItemsView: View {
                 }
             }
             .padding(.horizontal, 20)
+            .animation(reduceMotion ? nil : ZuvanoMotion.card, value: items.map(\.id))
             .padding(.top, 8)
             .padding(.bottom, ZuvanoSpacing.emptyStateVertical)
         }
@@ -78,6 +82,7 @@ struct RecentActionItemsView: View {
                 clearRecentsMenu
             }
         }
+        .zuvanoFeedback(.discarded, trigger: removalCount)
         .sheet(item: $editingItem) { item in
             RecentActionEditSheet(item: item) { updatedItem in
                 store.update(updatedItem)
@@ -95,7 +100,7 @@ struct RecentActionItemsView: View {
         ) {
             Button("Delete", role: .destructive) {
                 if let deletionCandidate {
-                    store.delete(deletionCandidate)
+                    removeItems { store.delete(deletionCandidate) }
                 }
                 deletionCandidate = nil
             }
@@ -107,12 +112,18 @@ struct RecentActionItemsView: View {
         }
     }
 
+    private func removeItems(_ action: () -> Void) {
+        let previous = items.count
+        action()
+        if items.count < previous { removalCount += 1 }
+    }
+
     private var clearRecentsMenu: some View {
         Menu {
             Section("Clear For") {
                 ForEach(RecentActionClearRange.allCases, id: \.self) { range in
                     Button(role: .destructive) {
-                        store.clear(range)
+                        removeItems { store.clear(range) }
                     } label: {
                         Label(range.title, systemImage: range.systemImage)
                     }
@@ -122,7 +133,7 @@ struct RecentActionItemsView: View {
             Label("Clear Recents", systemImage: "trash")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(ZuvanoColors.primaryText)
-                .frame(minHeight: 40)
+                .frame(minHeight: 44)
                 .padding(.horizontal, 14)
                 .background(
                     Capsule(style: .continuous)

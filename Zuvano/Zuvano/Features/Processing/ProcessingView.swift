@@ -4,12 +4,10 @@ import SwiftUI
 /// Progress is expressed by the steps themselves; the illustration only provides a gentle focal point.
 struct ProcessingView: View {
     let intake: IntakeSnapshot
-    var isCelebrating: Bool = false
+    var isWorking = true
     let onCancel: () -> Void
 
-    @State private var showDiscardConfirmation = false
     @State private var announcedPhase: ProcessingState?
-    @State private var hasAppeared = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -18,14 +16,10 @@ struct ProcessingView: View {
                 ZuvanoProcessingIllustration(
                     sourceType: intake.sourceType,
                     state: intake.processingState,
-                    isComplete: isCelebrating
+                    isWorking: isWorking
                 )
                 .padding(.top, 52)
                 .padding(.bottom, 30)
-                .opacity(hasAppeared ? 1 : 0)
-                .scaleEffect(hasAppeared ? 1 : 0.94)
-                .offset(y: hasAppeared ? 0 : 14)
-                .animation(entryAnimation.delay(0.04), value: hasAppeared)
 
                 VStack(spacing: 10) {
                     Text(headline)
@@ -44,9 +38,6 @@ struct ProcessingView: View {
                 }
                 .padding(.horizontal, 28)
                 .padding(.bottom, 32)
-                .opacity(hasAppeared ? 1 : 0)
-                .offset(y: hasAppeared ? 0 : 12)
-                .animation(entryAnimation.delay(0.12), value: hasAppeared)
 
                 VStack(spacing: 0) {
                     ForEach(Array(ProcessingPhase.allCases.enumerated()), id: \.element) { index, phase in
@@ -60,21 +51,15 @@ struct ProcessingView: View {
                 }
                 .zuvanoCard()
                 .padding(.horizontal, 20)
-                .opacity(isCelebrating ? 0.72 : 1)
                 .accessibilityElement(children: .contain)
-                .opacity(hasAppeared ? 1 : 0)
-                .offset(y: hasAppeared ? 0 : 16)
-                .animation(entryAnimation.delay(0.2), value: hasAppeared)
 
                 Text("Extracting on this iPhone. Not uploaded to Zuvano.")
                     .font(.footnote)
-                    .foregroundStyle(ZuvanoColors.tertiaryText)
+                    .foregroundStyle(ZuvanoColors.secondaryText)
                     .multilineTextAlignment(.center)
                     .padding(.horizontal, 28)
                     .padding(.top, 20)
                     .padding(.bottom, ZuvanoSpacing.emptyStateVertical)
-                    .opacity(hasAppeared ? 1 : 0)
-                    .animation(entryAnimation.delay(0.28), value: hasAppeared)
             }
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
@@ -83,37 +68,23 @@ struct ProcessingView: View {
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .top) {
             HStack {
-                Button("Cancel") { showDiscardConfirmation = true }
-                    .font(.body)
-                    .foregroundStyle(ZuvanoColors.primaryText)
-                    .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
-                    .accessibilityHint("Stops processing and discards this conversation.")
-                    .opacity(isCelebrating ? 0 : 1)
-                    .disabled(isCelebrating)
+                Button(action: onCancel) {
+                    Text("Cancel")
+                        .font(.body)
+                        .foregroundStyle(ZuvanoColors.primaryText)
+                        .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityHint("Stops processing and discards this conversation.")
                 Spacer()
             }
             .padding(.horizontal, 20)
             .padding(.top, 6)
             .background(ZuvanoColors.canvas)
         }
-        .discardConversationConfirmation(
-            isPresented: $showDiscardConfirmation,
-            cancelTitle: "Keep Processing",
-            onDiscard: onCancel
-        )
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: intake.processingState)
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.28), value: isCelebrating)
-        .onChange(of: intake.processingState) { _, newPhase in
-            announcePhaseIfNeeded(newPhase)
-        }
-        .onAppear {
+        .animation(reduceMotion ? nil : ZuvanoMotion.content, value: activeIndex)
+        .onChange(of: activeIndex, initial: true) { _, _ in
             announcePhaseIfNeeded(intake.processingState)
-            guard !hasAppeared else { return }
-            if reduceMotion {
-                hasAppeared = true
-            } else {
-                withAnimation(entryAnimation) { hasAppeared = true }
-            }
         }
     }
 
@@ -121,6 +92,7 @@ struct ProcessingView: View {
         HStack(spacing: 16) {
             ZuvanoProcessingStepIndicator(state: state)
                 .frame(width: 26, height: 26)
+                .accessibilityHidden(true)
 
             VStack(alignment: .leading, spacing: 3) {
                 Text(phase.label(for: intake.sourceType))
@@ -147,13 +119,11 @@ struct ProcessingView: View {
                     .transition(reduceMotion ? .identity : .opacity)
             }
         }
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: state)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(phase.label(for: intake.sourceType)). \(state.accessibilityWord)")
     }
 
     private var headline: String {
-        if isCelebrating { return "Ready to review" }
         switch intake.processingState {
         case .importing, .extracting: return "Reading your input"
         case .understanding: return "Understanding the details"
@@ -163,7 +133,6 @@ struct ProcessingView: View {
     }
 
     private var detail: String {
-        if isCelebrating { return "Your suggested events and reminders are ready to check." }
         switch intake.processingState {
         case .importing, .extracting:
             return intake.sourceType.isImage ? "Turning your screenshot into readable text." : "Looking through the conversation you shared."
@@ -197,7 +166,7 @@ struct ProcessingView: View {
     }
 
     private func announcePhaseIfNeeded(_ phase: ProcessingState) {
-        guard announcedPhase != phase else { return }
+        guard isWorking, phase.isInProgress, announcedPhase != phase else { return }
         announcedPhase = phase
         AccessibilityNotification.Announcement(statusCopy).post()
     }
@@ -212,8 +181,14 @@ struct ProcessingView: View {
         }
     }
 
-    private var entryAnimation: Animation {
-        .spring(duration: 0.58, bounce: 0.12)
+}
+
+extension ProcessingState {
+    var isInProgress: Bool {
+        switch self {
+        case .importing, .extracting, .understanding, .generatingDrafts: true
+        case .readyForReview, .failed, .discarded: false
+        }
     }
 }
 

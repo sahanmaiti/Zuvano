@@ -6,6 +6,7 @@ struct EditDraftView: View {
     let hasSourceText: Bool
     let onSave: (ActionDraftSnapshot) -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab = 0
@@ -47,11 +48,14 @@ struct EditDraftView: View {
                 VStack(spacing: ZuvanoSpacing.section) {
                     header
                     ZuvanoSegmentedControl(selection: $selectedTab, titles: ["Event", "Details"])
-                    if selectedTab == 0 {
-                        eventCard
-                    } else {
-                        detailsCard
+                    ZStack(alignment: .top) {
+                        if selectedTab == 0 {
+                            eventCard.transition(ZuvanoMotion.tabContent)
+                        } else {
+                            detailsCard.transition(ZuvanoMotion.tabContent)
+                        }
                     }
+                    .animation(reduceMotion ? nil : ZuvanoMotion.emphasis, value: selectedTab)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -81,6 +85,7 @@ struct EditDraftView: View {
                 size: 64,
                 cornerRadius: ZuvanoRadius.largeTile
             )
+            .animation(ZuvanoMotion.emphasis, value: actionKind)
             Text(title.isEmpty ? "Untitled" : title)
                 .font(.title.bold())
                 .foregroundStyle(ZuvanoColors.primaryText)
@@ -102,11 +107,16 @@ struct EditDraftView: View {
             }
             Divider().padding(.leading, 16)
 
-            if actionKind == .calendarEvent {
-                calendarScheduleRows
-            } else {
-                reminderScheduleRows
+            VStack(spacing: 0) {
+                if actionKind == .calendarEvent {
+                    calendarScheduleRows
+                } else {
+                    reminderScheduleRows
+                }
             }
+            .animation(reduceMotion ? nil : ZuvanoMotion.content, value: hasStartDate)
+            .animation(reduceMotion ? nil : ZuvanoMotion.content, value: hasEndDate)
+            .animation(reduceMotion ? nil : ZuvanoMotion.content, value: hasDueDate)
 
             fieldRow(label: "Location") {
                 TextField("Add location", text: $location)
@@ -132,9 +142,13 @@ struct EditDraftView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
 
-            if actionKind == .calendarEvent && !hasStartDate {
-                validationNote("Add a start time to add this event.")
+            VStack(spacing: 0) {
+                if actionKind == .calendarEvent && !hasStartDate {
+                    validationNote("Add a start time to add this event.")
+                        .transition(.opacity)
+                }
             }
+            .animation(reduceMotion ? nil : ZuvanoMotion.content, value: hasStartDate)
         }
         .zuvanoCard(padding: 4)
     }
@@ -297,6 +311,7 @@ struct EditDraftView: View {
                 .buttonStyle(ZuvanoPrimaryButtonStyle())
                 .disabled(!hasUnsavedChanges)
                 .opacity(hasUnsavedChanges ? 1 : 0.4)
+                .animation(ZuvanoMotion.emphasis, value: hasUnsavedChanges)
         }
         .padding(.horizontal, 20)
         .padding(.bottom, 8)

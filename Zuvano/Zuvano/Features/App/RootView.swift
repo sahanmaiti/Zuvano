@@ -1,29 +1,39 @@
 import PhotosUI
 import SwiftData
 import SwiftUI
-import UIKit
 
 struct RootView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @State private var coordinator: AppFlowCoordinator?
     @State private var isPhotoPickerPresented = false
     @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showCancelConfirmation = false
     @State private var path: [ZuvanoRoute] = []
 
     var body: some View {
         Group {
             if let coordinator {
-                @Bindable var coordinator = coordinator
                 NavigationStack(path: $path) {
-                    rootContent(coordinator: coordinator)
-                        .animation(flowTransitionAnimation, value: coordinator.flow)
-                        .navigationDestination(for: ZuvanoRoute.self) { route in
-                            destination(for: route, coordinator: coordinator)
-                        }
+                    ZStack {
+                        rootContent(coordinator: coordinator)
+                    }
+                    .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.screen, value: coordinator.flow)
+                    .navigationDestination(for: ZuvanoRoute.self) { route in
+                        destination(for: route, coordinator: coordinator)
+                    }
                 }
                 .tint(ZuvanoColors.accent)
+                .transition(.opacity)
+                .zuvanoFeedback(coordinator.feedback)
+                .onChange(of: coordinator.feedback) { _, event in
+                    if scenePhase == .active, let message = event?.announcement {
+                        AccessibilityNotification.Announcement(message).post()
+                    }
+                }
                 .onChange(of: coordinator.flow) { _, _ in
+                    showCancelConfirmation = false
                     path.removeAll()
                 }
                 .onOpenURL { url in
@@ -62,14 +72,17 @@ struct RootView: View {
                     }
                 )
             } else {
-                ProgressView()
+                Color.clear
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .zuvanoContentBackground()
             }
         }
         .onAppear {
             if coordinator == nil {
-                coordinator = AppFlowCoordinator(modelContainer: modelContext.container)
+                let initial = AppFlowCoordinator(modelContainer: modelContext.container)
+                withAnimation(reduceMotion ? nil : ZuvanoMotion.content) {
+                    coordinator = initial
+                }
             }
             Task { await coordinator?.recoverOnLaunch() }
         }
@@ -89,7 +102,8 @@ struct RootView: View {
                 onPaste: { coordinator.handlePastedText($0) },
                 onChoosePhoto: { isPhotoPickerPresented = true },
                 onEnterText: { coordinator.showHomeTextEntry() },
-                recentItems: coordinator.recentStore.items
+                recentItems: coordinator.recentStore.items,
+                loadingPhoto: selectedPhotoItem != nil
             )
         case .homeTextEntry:
             ManualTextEntryView(
@@ -98,13 +112,25 @@ struct RootView: View {
                 onCancel: { coordinator.cancelHomeTextEntry() }
             )
         case .processing:
-            if let intake = coordinator.activeIntake {
-                ProcessingView(intake: intake, isCelebrating: coordinator.isCelebrating) {
-                    Task { await coordinator.discardActiveIntake() }
+            Group {
+                if let intake = coordinator.activeIntake, intake.processingState.isInProgress {
+                    ProcessingView(intake: intake, isWorking: coordinator.isWorking) {
+                        showCancelConfirmation = true
+                    }
+                } else {
+                    processingPlaceholder
+                        .safeAreaInset(edge: .top, alignment: .leading) {
+                            Button("Cancel") { showCancelConfirmation = true }
+                                .frame(minHeight: 44)
+                                .padding(.horizontal, 20)
+                        }
                 }
-            } else {
-                processingPlaceholder
             }
+            .discardConversationConfirmation(
+                isPresented: $showCancelConfirmation,
+                cancelTitle: "Keep Processing",
+                onDiscard: { Task { await coordinator.discardActiveIntake() } }
+            )
         case .actionReview:
             if let intake = coordinator.activeIntake {
                 ActionReviewView(
@@ -119,7 +145,7 @@ struct RootView: View {
                     onDone: { Task { await coordinator.finishReview() } },
                     onDiscard: { Task { await coordinator.discardActiveIntake() } }
                 )
-                .accessibilityAnnouncement(coordinator.lastExecutionAnnouncement)
+                .transition(ZuvanoMotion.reveal(reduced: reduceMotion))
             } else {
                 processingPlaceholder
             }
@@ -179,20 +205,10 @@ struct RootView: View {
     }
 
     private var processingPlaceholder: some View {
-        ProcessingView(
-            intake: IntakeSnapshot(
-                id: UUID(),
-                sourceType: .text,
-                extractedText: nil,
-                temporaryImageRef: nil,
-                processingState: .extracting,
-                failedStage: nil,
-                failureReason: nil,
-                createdAt: .now,
-                updatedAt: .now
-            ),
-            onCancel: {}
-        )
+        ProgressView("Preparing…")
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .zuvanoContentBackground()
+            .toolbar(.hidden, for: .navigationBar)
     }
 
     private func handlePhotoSelection(_ item: PhotosPickerItem) async {
@@ -208,23 +224,6 @@ struct RootView: View {
         } catch {
             selectedPhotoItem = nil
             coordinator.showPhotoImportError()
-        }
-    }
-
-    private var flowTransitionAnimation: Animation? {
-        reduceMotion ? nil : .easeInOut(duration: 0.25)
-    }
-}
-
-private extension View {
-    @ViewBuilder
-    func accessibilityAnnouncement(_ message: String?) -> some View {
-        if let message {
-            self.onChange(of: message) { _, newValue in
-                UIAccessibility.post(notification: .announcement, argument: newValue)
-            }
-        } else {
-            self
         }
     }
 }

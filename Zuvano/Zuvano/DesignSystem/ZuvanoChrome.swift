@@ -85,6 +85,7 @@ struct ZuvanoSegmentedControl: View {
     @Binding var selection: Int
     let titles: [String]
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var namespace
 
     var body: some View {
@@ -92,13 +93,15 @@ struct ZuvanoSegmentedControl: View {
             ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
                 let isSelected = index == selection
                 Button {
-                    withAnimation(.snappy(duration: 0.25)) { selection = index }
+                    guard selection != index else { return }
+                    selection = index
                 } label: {
                     Text(title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(isSelected ? ZuvanoColors.primaryText : ZuvanoColors.secondaryText)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 38)
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                         .background {
                             if isSelected {
                                 RoundedRectangle(cornerRadius: ZuvanoRadius.innerControl, style: .continuous)
@@ -112,6 +115,8 @@ struct ZuvanoSegmentedControl: View {
                 .accessibilityAddTraits(isSelected ? [.isSelected, .isButton] : .isButton)
             }
         }
+        .animation(reduceMotion ? nil : ZuvanoMotion.selection, value: selection)
+        .zuvanoFeedback(.selection, trigger: selection)
         .padding(4)
         .background(
             RoundedRectangle(cornerRadius: ZuvanoRadius.control, style: .continuous)

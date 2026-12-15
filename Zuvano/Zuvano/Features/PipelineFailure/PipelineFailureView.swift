@@ -9,58 +9,65 @@ struct PipelineFailureView: View {
     @State private var showDiscardConfirmation = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            Spacer()
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer()
 
-            ZuvanoIllustration(
-                primarySymbol: "text.bubble.fill",
-                badgeSymbol: "exclamationmark",
-                badgeColors: [Color(.systemPink), ZuvanoColors.error]
-            )
-            .padding(.bottom, 28)
+                    ZuvanoIllustration(
+                        primarySymbol: "text.bubble.fill",
+                        badgeSymbol: "exclamationmark",
+                        badgeColors: [Color(.systemPink), ZuvanoColors.error]
+                    )
+                    .padding(.bottom, 28)
 
-            VStack(spacing: 12) {
-                Text(failureTitle)
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(ZuvanoColors.primaryText)
-                    .multilineTextAlignment(.center)
+                    VStack(spacing: 12) {
+                        Text(failureTitle)
+                            .font(.largeTitle.bold())
+                            .accessibilityAddTraits(.isHeader)
+                            .foregroundStyle(ZuvanoColors.primaryText)
+                            .multilineTextAlignment(.center)
 
-                Text(failureDescription)
-                    .font(.body)
-                    .foregroundStyle(ZuvanoColors.secondaryText)
-                    .multilineTextAlignment(.center)
+                        Text(failureDescription)
+                            .font(.body)
+                            .foregroundStyle(ZuvanoColors.secondaryText)
+                            .multilineTextAlignment(.center)
 
-                Text("This might be due to an unclear image, unsupported format, or transcription error.")
-                    .font(.subheadline)
-                    .foregroundStyle(ZuvanoColors.tertiaryText)
-                    .multilineTextAlignment(.center)
+                        Text("This might be due to an unclear image, unsupported format, or transcription error.")
+                            .font(.subheadline)
+                            .foregroundStyle(ZuvanoColors.tertiaryText)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(.horizontal, 28)
+
+                    Spacer()
+
+                    VStack(spacing: 10) {
+                        if showsRetry {
+                            Button("Try Again", systemImage: "arrow.clockwise", action: onRetry)
+                                .buttonStyle(ZuvanoPrimaryButtonStyle())
+                                .accessibilityHint(retryAccessibilityHint)
+                        }
+
+                        if showsManualTextEntry {
+                            Button("Enter Text Manually", systemImage: "square.and.pencil", action: onEnterText)
+                                .buttonStyle(ZuvanoSecondaryButtonStyle())
+                                .accessibilityHint("Type the conversation text manually.")
+                        }
+
+                        Button("Discard", systemImage: "trash", role: .destructive) {
+                            showDiscardConfirmation = true
+                        }
+                        .buttonStyle(ZuvanoSecondaryButtonStyle(role: .destructive))
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 8)
+                }
+                .padding(.top, 40)
+                .frame(minHeight: proxy.size.height)
             }
-            .padding(.horizontal, 28)
-
-            Spacer()
-
-            VStack(spacing: 10) {
-                if showsRetry {
-                    Button("Try Again", systemImage: "arrow.clockwise", action: onRetry)
-                        .buttonStyle(ZuvanoPrimaryButtonStyle())
-                        .accessibilityHint(retryAccessibilityHint)
-                }
-
-                if showsManualTextEntry {
-                    Button("Enter Text Manually", systemImage: "square.and.pencil", action: onEnterText)
-                        .buttonStyle(ZuvanoSecondaryButtonStyle())
-                        .accessibilityHint("Type the conversation text manually.")
-                }
-
-                Button("Discard", systemImage: "trash", role: .destructive) {
-                    showDiscardConfirmation = true
-                }
-                .buttonStyle(ZuvanoSecondaryButtonStyle(role: .destructive))
-            }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(.top, 40)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .zuvanoContentBackground()
         .toolbar(.hidden, for: .navigationBar)

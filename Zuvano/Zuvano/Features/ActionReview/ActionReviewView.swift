@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ActionReviewView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let intake: IntakeSnapshot
     let drafts: [ActionDraftSnapshot]
     let deniedPermissionKinds: Set<PermissionKind>
@@ -36,9 +37,11 @@ struct ActionReviewView: View {
         .safeAreaInset(edge: .top) {
             if !drafts.isEmpty {
                 ZuvanoTopBar(onBack: { showDiscardConfirmation = true }) {
-                    Button("Close", action: handleClose)
-                        .font(.body.weight(.medium))
-                        .foregroundStyle(ZuvanoColors.primaryText)
+                    Button(action: handleClose) {
+                        Text("Close").frame(minHeight: 44)
+                    }
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(ZuvanoColors.primaryText)
                 }
             }
         }
@@ -61,7 +64,7 @@ struct ActionReviewView: View {
                     )
 
                     if !deniedPermissionKinds.isEmpty {
-                        permissionBanner
+                        permissionBanner.transition(.opacity)
                     }
 
                     VStack(spacing: 12) {
@@ -75,6 +78,7 @@ struct ActionReviewView: View {
                     }
                 }
                 .padding(.horizontal, 20)
+                .animation(reduceMotion ? nil : ZuvanoMotion.content, value: deniedPermissionKinds)
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
@@ -86,9 +90,13 @@ struct ActionReviewView: View {
     private var bottomBar: some View {
         VStack(spacing: 8) {
             if includableCount > 0 {
-                Button("Add \(includableCount) Item\(includableCount == 1 ? "" : "s")", action: onCreateAllReady)
-                    .buttonStyle(ZuvanoPrimaryButtonStyle())
-                    .accessibilityHint("Adds the included items to Calendar and Reminders.")
+                Button(action: onCreateAllReady) {
+                    Text("Add \(includableCount) Item\(includableCount == 1 ? "" : "s")")
+                        .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(includableCount)))
+                        .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.selection, value: includableCount)
+                }
+                .buttonStyle(ZuvanoPrimaryButtonStyle())
+                .accessibilityHint("Adds the included items to Calendar and Reminders.")
 
                 if let firstID = firstIncludableID {
                     NavigationLink(value: ZuvanoRoute.actionDetail(firstID)) {
@@ -109,6 +117,7 @@ struct ActionReviewView: View {
                     )
             }
         }
+        .animation(reduceMotion ? nil : ZuvanoMotion.content, value: includableCount > 0)
         .padding(.horizontal, 20)
         .padding(.bottom, 8)
     }
@@ -149,40 +158,47 @@ struct ActionReviewView: View {
     // MARK: Empty state
 
     private var emptyState: some View {
-        VStack(spacing: 0) {
-            Spacer()
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer()
 
-            ZuvanoIllustration(
-                primarySymbol: "text.bubble.fill",
-                badgeSymbol: "magnifyingglass"
-            )
-            .padding(.bottom, 28)
+                    ZuvanoIllustration(
+                        primarySymbol: "text.bubble.fill",
+                        badgeSymbol: "magnifyingglass"
+                    )
+                    .padding(.bottom, 28)
 
-            VStack(spacing: 12) {
-                Text("Nothing actionable found")
-                    .font(.largeTitle.bold())
-                    .foregroundStyle(ZuvanoColors.primaryText)
-                    .multilineTextAlignment(.center)
+                    VStack(spacing: 12) {
+                        Text("Nothing actionable found")
+                            .font(.largeTitle.bold())
+                            .accessibilityAddTraits(.isHeader)
+                            .foregroundStyle(ZuvanoColors.primaryText)
+                            .multilineTextAlignment(.center)
 
-                Text("We couldn't find any events, tasks or reminders in this conversation.")
-                    .font(.body)
-                    .foregroundStyle(ZuvanoColors.secondaryText)
-                    .multilineTextAlignment(.center)
+                        Text("We couldn't find any events, tasks or reminders in this conversation.")
+                            .font(.body)
+                            .foregroundStyle(ZuvanoColors.secondaryText)
+                            .multilineTextAlignment(.center)
 
-                Text("This might be a casual chat or a conversation without specific plans or commitments.")
-                    .font(.subheadline)
-                    .foregroundStyle(ZuvanoColors.tertiaryText)
-                    .multilineTextAlignment(.center)
+                        Text("This might be a casual chat or a conversation without specific plans or commitments.")
+                            .font(.subheadline)
+                            .foregroundStyle(ZuvanoColors.tertiaryText)
+                            .multilineTextAlignment(.center)
+                    }
+                    .padding(.horizontal, 28)
+
+                    Spacer()
+
+                    Button("Done", action: onDone)
+                        .buttonStyle(ZuvanoPrimaryButtonStyle())
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 8)
+                }
+                .padding(.top, 40)
+                .frame(minHeight: proxy.size.height)
             }
-            .padding(.horizontal, 28)
-
-            Spacer()
-
-            Button("Done", action: onDone)
-                .buttonStyle(ZuvanoPrimaryButtonStyle())
-                .padding(.horizontal, 20)
-                .padding(.bottom, 8)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .padding(.top, 40)
     }
 }

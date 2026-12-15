@@ -1,10 +1,15 @@
 import SwiftUI
 
 struct HomeView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @ScaledMetric(relativeTo: .body) private var pasteWidth: CGFloat = 128
+    @ScaledMetric(relativeTo: .body) private var pasteHeight: CGFloat = ZuvanoSpacing.buttonHeight
     let onPaste: (String) -> Void
     let onChoosePhoto: () -> Void
     let onEnterText: () -> Void
     let recentItems: [RecentActionItem]
+    var loadingPhoto = false
 
     var body: some View {
         ScrollView {
@@ -16,12 +21,13 @@ struct HomeView: View {
                 captureTiles
 
                 if !recentItems.isEmpty {
-                    recentSection
+                    recentSection.transition(ZuvanoMotion.reveal(reduced: reduceMotion))
                 }
 
                 footer
             }
             .padding(.horizontal, 20)
+            .animation(reduceMotion ? nil : ZuvanoMotion.card, value: recentItems.map(\.id))
             .padding(.top, 8)
             .padding(.bottom, ZuvanoSpacing.emptyStateVertical)
             .frame(maxWidth: .infinity)
@@ -46,6 +52,8 @@ struct HomeView: View {
                     .frame(width: 40, height: 40)
                     .background(Circle().fill(ZuvanoColors.cardBackground))
                     .overlay(Circle().strokeBorder(ZuvanoColors.cardBorder, lineWidth: 0.5))
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Settings")
@@ -60,26 +68,28 @@ struct HomeView: View {
                 .foregroundStyle(ZuvanoColors.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
 
-            HStack {
-                Spacer()
-                ZuvanoPasteControl { text in onPaste(text) }
-                    .frame(width: 128, height: ZuvanoSpacing.buttonHeight)
-                    .accessibilityLabel("Paste")
-                    .accessibilityHint("Paste copied conversation text.")
-            }
+            ZuvanoPasteControl { text in onPaste(text) }
+                .frame(maxWidth: max(128, pasteWidth))
+                .frame(height: max(ZuvanoSpacing.buttonHeight, pasteHeight))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .accessibilityLabel("Paste")
+                .accessibilityHint("Paste copied conversation text.")
         }
         .zuvanoCard()
     }
 
     private var captureTiles: some View {
-        HStack(spacing: 12) {
+        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+        return layout {
             captureTile(
                 title: "Scan\nScreenshot",
                 systemImage: "text.viewfinder",
                 tint: ZuvanoColors.scanTint,
-                action: onChoosePhoto
+                action: onChoosePhoto,
+                loading: loadingPhoto
             )
-            .accessibilityLabel("Scan Screenshot")
+            .disabled(loadingPhoto)
+            .accessibilityLabel(loadingPhoto ? "Loading screenshot" : "Scan Screenshot")
             .accessibilityHint("Select a screenshot of a conversation.")
 
             captureTile(
@@ -93,19 +103,25 @@ struct HomeView: View {
         }
     }
 
-    private func captureTile(title: String, systemImage: String, tint: Color, action: @escaping () -> Void) -> some View {
+    private func captureTile(title: String, systemImage: String, tint: Color, action: @escaping () -> Void, loading: Bool = false) -> some View {
         Button(action: action) {
             VStack(spacing: 14) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 30, weight: .regular))
-                    .foregroundStyle(tint)
+                ZStack {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 30, weight: .regular))
+                        .foregroundStyle(tint)
+                        .opacity(loading ? 0 : 1)
+                    if loading { ProgressView() }
+                }
+                .animation(ZuvanoMotion.fade, value: loading)
                 Text(title)
                     .font(.headline)
                     .foregroundStyle(ZuvanoColors.primaryText)
                     .multilineTextAlignment(.center)
             }
             .frame(maxWidth: .infinity)
-            .frame(height: 130)
+            .padding(.vertical, 12)
+            .frame(minHeight: 130)
             .background(
                 RoundedRectangle(cornerRadius: ZuvanoRadius.captureTile, style: .continuous)
                     .fill(tint.opacity(0.12))
@@ -115,7 +131,7 @@ struct HomeView: View {
                     .strokeBorder(tint.opacity(0.18), lineWidth: 0.5)
             )
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ZuvanoCardButtonStyle())
     }
 
     private var recentSection: some View {

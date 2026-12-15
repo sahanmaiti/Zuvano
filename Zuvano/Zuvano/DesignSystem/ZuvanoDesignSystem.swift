@@ -48,6 +48,7 @@ struct ZuvanoIconTile: View {
                 Image(systemName: systemImage)
                     .font(.system(size: size * 0.44, weight: .semibold))
                     .foregroundStyle(tint)
+                    .contentTransition(.opacity)
             )
             .accessibilityHidden(true)
     }
@@ -69,9 +70,7 @@ struct ZuvanoPrimaryButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous)
                     .fill(ZuvanoColors.primaryText.opacity(isEnabled ? 1 : 0.35))
             )
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.snappy(duration: 0.2), value: configuration.isPressed)
+            .zuvanoPress(configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous))
     }
 }
@@ -90,9 +89,7 @@ struct ZuvanoSecondaryButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous)
                     .fill(ZuvanoColors.neutralFill)
             )
-            .opacity(configuration.isPressed ? 0.85 : 1)
-            .scaleEffect(configuration.isPressed ? 0.98 : 1)
-            .animation(.snappy(duration: 0.2), value: configuration.isPressed)
+            .zuvanoPress(configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous))
     }
 }
@@ -112,6 +109,8 @@ struct ZuvanoCircularButton: View {
                 .frame(width: 40, height: 40)
                 .background(Circle().fill(ZuvanoColors.cardBackground))
                 .overlay(Circle().strokeBorder(ZuvanoColors.cardBorder, lineWidth: 0.5))
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
     }

@@ -8,6 +8,7 @@ struct ActionDetailView: View {
     let onCreate: () -> Void
     let onRetry: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     @State private var selectedTab = 0
     @State private var mapLookup: MapLookup = .idle
@@ -25,11 +26,14 @@ struct ActionDetailView: View {
 
                     ZuvanoSegmentedControl(selection: $selectedTab, titles: ["Event", "Details"])
 
-                    if selectedTab == 0 {
-                        eventCard
-                    } else {
-                        detailsCard
+                    ZStack(alignment: .top) {
+                        if selectedTab == 0 {
+                            eventCard.transition(ZuvanoMotion.tabContent)
+                        } else {
+                            detailsCard.transition(ZuvanoMotion.tabContent)
+                        }
                     }
+                    .animation(reduceMotion ? nil : ZuvanoMotion.emphasis, value: selectedTab)
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 8)
@@ -240,7 +244,9 @@ struct ActionDetailView: View {
             }
 
             primaryAction
+                .transition(.opacity)
         }
+        .animation(reduceMotion ? nil : ZuvanoMotion.content, value: draft.executionState)
         .padding(.horizontal, 20)
         .padding(.bottom, 8)
     }
@@ -248,9 +254,16 @@ struct ActionDetailView: View {
     @ViewBuilder
     private var primaryAction: some View {
         if isExecuted {
-            Label("Added to \(destinationName)", systemImage: "checkmark.circle.fill")
+            Label {
+                Text("Added to \(destinationName)")
+                    .foregroundStyle(ZuvanoColors.primaryText)
+            } icon: {
+                Image(systemName: "checkmark.circle.fill")
+                    .foregroundStyle(ZuvanoColors.success)
+            }
+                .transition(ZuvanoMotion.checkmark(reduced: reduceMotion)
+                    .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.completion))
                 .font(.headline)
-                .foregroundStyle(ZuvanoColors.success)
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 54)
         } else if isExecuting {
@@ -292,7 +305,7 @@ struct ActionDetailView: View {
     }
 
     private var isExecuted: Bool {
-        draft.confirmationState == .confirmed && draft.executionState == .executed
+        draft.confirmationState == .confirmed && draft.executionState == .executed && draft.nativeIdentifier != nil
     }
 
     private var isExecuting: Bool {

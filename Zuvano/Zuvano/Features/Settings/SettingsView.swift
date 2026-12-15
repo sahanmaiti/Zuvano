@@ -4,8 +4,10 @@ import SwiftUI
 struct SettingsView: View {
     let onOpenSystemSettings: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @AppStorage(ZuvanoHaptics.preferenceKey) private var hapticsEnabled = true
     @State private var calendarStatus = PermissionDisplayStatus.current(for: .event)
     @State private var remindersStatus = PermissionDisplayStatus.current(for: .reminder)
 
@@ -30,6 +32,13 @@ struct SettingsView: View {
                         status: remindersStatus
                     )
                 }
+
+                Toggle("Haptic Feedback", isOn: $hapticsEnabled)
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(ZuvanoColors.primaryText)
+                    .tint(ZuvanoColors.accent)
+                    .zuvanoCard()
+                    .accessibilityHint("Controls feedback from Zuvano. System controls use your device settings.")
 
                 privacyLine
 
@@ -63,13 +72,17 @@ struct SettingsView: View {
         tint: Color,
         status: PermissionDisplayStatus
     ) -> some View {
-        Button(action: onOpenSystemSettings) {
-            HStack(spacing: 14) {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(spacing: 14))
+        return Button(action: onOpenSystemSettings) {
+            layout {
                 ZuvanoIconTile(systemImage: symbol, tint: tint)
 
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
                         .font(.body.weight(.semibold))
+                        .multilineTextAlignment(.leading)
                         .foregroundStyle(ZuvanoColors.primaryText)
                     Text(subtitle)
                         .font(.subheadline)
@@ -77,15 +90,17 @@ struct SettingsView: View {
                         .multilineTextAlignment(.leading)
                 }
 
-                Spacer(minLength: 8)
+                if !typeSize.isAccessibilitySize { Spacer(minLength: 8) }
 
                 Text(status.label)
                     .font(.subheadline.weight(.medium))
                     .foregroundStyle(status.color)
+                    .contentTransition(.opacity)
+                    .animation(ZuvanoMotion.emphasis, value: status)
             }
             .zuvanoCard()
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ZuvanoCardButtonStyle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(title). \(status.accessibilityDescription).")
         .accessibilityHint("Opens Settings to change access.")
@@ -112,7 +127,7 @@ struct SettingsView: View {
         Label {
             Text("Extraction happens on your device. Screenshots and text are not uploaded to Zuvano. You decide what gets saved. A place is sent to Apple Maps only if you choose Show map. Saved items can sync with the account for that calendar or reminder list.")
                 .font(.footnote)
-                .foregroundStyle(ZuvanoColors.tertiaryText)
+                .foregroundStyle(ZuvanoColors.secondaryText)
                 .multilineTextAlignment(.center)
         } icon: {
             Image(systemName: "lock.fill")

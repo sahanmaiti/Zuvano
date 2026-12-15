@@ -1,31 +1,49 @@
 import SwiftUI
 
 struct FoundItemCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     let draft: ActionDraftSnapshot
     let onSkip: () -> Void
     let onRestore: () -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 6) {
             NavigationLink(value: ZuvanoRoute.actionDetail(draft.id)) {
                 HStack(spacing: 14) {
-                    ZuvanoIconTile(
-                        systemImage: ZuvanoDraftVisual.symbol(for: draft),
-                        tint: ZuvanoDraftVisual.tint(for: draft)
-                    )
+                    if !typeSize.isAccessibilitySize {
+                        ZuvanoIconTile(
+                            systemImage: ZuvanoDraftVisual.symbol(for: draft),
+                            tint: ZuvanoDraftVisual.tint(for: draft)
+                        )
+                    }
 
                     VStack(alignment: .leading, spacing: 3) {
+                        if typeSize.isAccessibilitySize {
+                            Text(draft.actionKind == .calendarEvent ? "Event" : "Reminder")
+                                .font(.caption)
+                                .foregroundStyle(ZuvanoColors.secondaryText)
+                        }
                         Text(draft.title.isEmpty ? "Untitled" : draft.title)
                             .font(.body.weight(.semibold))
-                            .foregroundStyle(isExcluded ? ZuvanoColors.secondaryText : ZuvanoColors.primaryText)
-                            .lineLimit(1)
+                            .foregroundStyle(ZuvanoColors.primaryText)
+                            .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+                            .multilineTextAlignment(.leading)
 
                         if let subtitle = subtitleLine {
                             Text(subtitle)
                                 .font(.subheadline)
                                 .foregroundStyle(ZuvanoColors.secondaryText)
-                                .lineLimit(2)
+                                .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
                                 .multilineTextAlignment(.leading)
+                        }
+
+                        if let status = statusLine {
+                            Text(status)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(ZuvanoColors.primaryText)
+                                .multilineTextAlignment(.leading)
+                                .transition(.opacity)
                         }
 
                         if let warning = warningLine {
@@ -35,21 +53,26 @@ struct FoundItemCard: View {
                                 .labelStyle(.titleAndIcon)
                         }
                     }
-
-                    Spacer(minLength: 8)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ZuvanoCardButtonStyle())
+            .accessibilityLabel(accessibilityLabel)
+            .accessibilityHint("Opens this item.")
 
-            trailingAccessory
+            ZStack {
+                trailingAccessory
+            }
+            .frame(minWidth: 44, minHeight: 44)
+            .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.completion, value: isExecuted)
         }
         .zuvanoCard()
-        .opacity(isExcluded ? 0.6 : 1)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel(accessibilityLabel)
-        .accessibilityHint("Opens this item.")
-        .accessibilityAction(named: toggleActionName, performToggle)
+        .opacity(isExcluded ? 0.82 : 1)
+        .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.selection, value: isExcluded)
+        .animation(reduceMotion ? nil : ZuvanoMotion.content, value: statusLine)
+        .animation(reduceMotion ? nil : ZuvanoMotion.content, value: warningLine)
+        .accessibilityElement(children: .contain)
     }
 
     @ViewBuilder
@@ -58,10 +81,12 @@ struct FoundItemCard: View {
             Image(systemName: "checkmark.circle.fill")
                 .font(.title2)
                 .foregroundStyle(ZuvanoColors.success)
+                .transition(ZuvanoMotion.checkmark(reduced: reduceMotion))
                 .accessibilityHidden(true)
         } else if isExecuting {
             ProgressView()
                 .controlSize(.small)
+                .accessibilityHidden(true)
         } else if isFailed {
             Image(systemName: "exclamationmark.circle.fill")
                 .font(.title2)
@@ -71,10 +96,14 @@ struct FoundItemCard: View {
             Button(action: performToggle) {
                 Image(systemName: isIncluded ? "checkmark.circle.fill" : "circle")
                     .font(.title)
-                    .foregroundStyle(isIncluded ? AnyShapeStyle(ZuvanoColors.primaryText) : AnyShapeStyle(ZuvanoColors.tertiaryText))
+                    .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .foregroundStyle(isIncluded ? AnyShapeStyle(ZuvanoColors.primaryText) : AnyShapeStyle(ZuvanoColors.secondaryText))
             }
             .buttonStyle(.plain)
-            .accessibilityHidden(true)
+            .accessibilityLabel("\(toggleActionName) \(draft.title)")
+            .accessibilityValue(isIncluded ? "Included" : "Excluded")
         } else {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.title3)
@@ -85,14 +114,13 @@ struct FoundItemCard: View {
 
     private func performToggle() {
         guard canToggle else { return }
-        ZuvanoHaptics.selection()
         if isIncluded { onSkip() } else { onRestore() }
     }
 
     // MARK: State
 
     private var isExecuted: Bool {
-        draft.confirmationState == .confirmed && draft.executionState == .executed
+        draft.confirmationState == .confirmed && draft.executionState == .executed && draft.nativeIdentifier != nil
     }
 
     private var isExecuting: Bool {
@@ -132,6 +160,17 @@ struct FoundItemCard: View {
         return parts.isEmpty ? nil : parts.joined(separator: "\n")
     }
 
+    private var statusLine: String? {
+        let destination = draft.actionKind == .calendarEvent ? "Calendar" : "Reminders"
+        if isExecuted { return "Added to \(destination)" }
+        if isExecuting { return "Adding to \(destination)…" }
+        if DraftExecutionEligibility.requiresCheckingDestination(draft) { return "Check \(destination)" }
+        if isFailed {
+            return draft.executionError == .persistenceFailed ? "Couldn’t save changes" : "Couldn’t add to \(destination)"
+        }
+        return nil
+    }
+
     private var warningLine: String? {
         guard draft.confirmationState == .pending else { return nil }
         switch DraftValidator.validationConcern(for: draft) {
@@ -149,11 +188,7 @@ struct FoundItemCard: View {
     private var accessibilityLabel: String {
         var parts = [draft.actionKind == .calendarEvent ? "Event" : "Reminder", draft.title]
         if let subtitle = subtitleLine { parts.append(subtitle.replacingOccurrences(of: "\n", with: ", ")) }
-        if isExecuted { parts.append("Added") }
-        else if isExecuting { parts.append("Adding") }
-        else if DraftExecutionEligibility.requiresCheckingDestination(draft) {
-            parts.append(draft.actionKind == .calendarEvent ? "Check Calendar" : "Check Reminders")
-        } else if isFailed { parts.append("Couldn't add") }
+        if let statusLine { parts.append(statusLine) }
         else if isExcluded { parts.append("Not included") }
         else if isIncluded { parts.append("Included") }
         else if let warning = warningLine { parts.append(warning) }

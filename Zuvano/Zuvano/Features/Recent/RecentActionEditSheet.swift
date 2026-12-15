@@ -63,13 +63,14 @@ struct RecentActionEditSheet: View {
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Color(.systemBackground))
                 .padding(.horizontal, 18)
-                .frame(height: 40)
+                .frame(minHeight: 44)
                 .background(
                     RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous)
                         .fill(ZuvanoColors.primaryText)
                 )
                 .disabled(!canSave)
                 .opacity(canSave ? 1 : 0.4)
+                .animation(ZuvanoMotion.emphasis, value: canSave)
         }
         .padding(.horizontal, 20)
         .padding(.vertical, 8)

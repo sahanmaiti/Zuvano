@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ManualTextEntryView: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var text = ""
     @FocusState private var isEditorFocused: Bool
     @State private var showDiscardConfirmation = false
@@ -11,52 +12,25 @@ struct ManualTextEntryView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: ZuvanoSpacing.section) {
-                ZuvanoScreenHeader(
-                    title: "Enter Text",
-                    subtitle: "Paste or type a conversation. Zuvano reads it on this iPhone and does not upload it."
-                )
-
-                ZStack(alignment: .topLeading) {
-                    if text.isEmpty {
-                        Text("Paste or type a conversation…")
-                            .font(.body)
-                            .foregroundStyle(ZuvanoColors.tertiaryText)
-                            .padding(.top, 8)
-                            .padding(.leading, 5)
-                            .allowsHitTesting(false)
-                    }
-
-                    TextEditor(text: $text)
-                        .focused($isEditorFocused)
-                        .font(.body)
-                        .foregroundStyle(ZuvanoColors.primaryText)
-                        .scrollContentBackground(.hidden)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .accessibilityLabel("Conversation text")
-                        .accessibilityHint("Enter the conversation text to continue.")
+            if typeSize.isAccessibilitySize {
+                ScrollView {
+                    entryContent
                 }
-                .padding(12)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(
-                    RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous)
-                        .fill(ZuvanoColors.cardBackground)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous)
-                        .strokeBorder(ZuvanoColors.cardBorder, lineWidth: 0.5)
-                )
+                .defaultScrollAnchor(.bottom, for: .initialOffset)
+                .defaultScrollAnchor(.bottom, for: .sizeChanges)
+            } else {
+                entryContent
             }
-            .padding(.horizontal, 20)
-            .padding(.top, 8)
-            .padding(.bottom, 16)
 
             HStack(spacing: 12) {
                 Button("Cancel", action: handleCancel)
                     .buttonStyle(ZuvanoSecondaryButtonStyle())
                     .frame(maxWidth: 140)
 
-                Button(action: { onSubmit(text) }) {
+                Button {
+                    isEditorFocused = false
+                    onSubmit(text)
+                } label: {
                     if isSubmitting {
                         ProgressView()
                             .tint(Color(.systemBackground))
@@ -66,6 +40,7 @@ struct ManualTextEntryView: View {
                 }
                 .buttonStyle(ZuvanoPrimaryButtonStyle(isEnabled: canSubmit))
                 .disabled(!canSubmit)
+                .animation(ZuvanoMotion.emphasis, value: canSubmit)
                 .accessibilityHint(
                     canSubmit
                         ? "Continues with the entered text."
@@ -93,6 +68,49 @@ struct ManualTextEntryView: View {
         .onAppear {
             isEditorFocused = true
         }
+    }
+
+    private var entryContent: some View {
+        VStack(alignment: .leading, spacing: ZuvanoSpacing.section) {
+            ZuvanoScreenHeader(
+                title: "Enter Text",
+                subtitle: "Paste or type a conversation. Zuvano reads it on this iPhone and does not upload it."
+            )
+
+            ZStack(alignment: .topLeading) {
+                if text.isEmpty {
+                    Text("Paste or type a conversation…")
+                        .font(.body)
+                        .foregroundStyle(ZuvanoColors.tertiaryText)
+                        .padding(.top, 8)
+                        .padding(.leading, 5)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+
+                TextEditor(text: $text)
+                    .focused($isEditorFocused)
+                    .font(.body)
+                    .foregroundStyle(ZuvanoColors.primaryText)
+                    .scrollContentBackground(.hidden)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .accessibilityLabel("Conversation text")
+                    .accessibilityHint("Enter the conversation text to continue.")
+            }
+            .padding(12)
+            .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 200 : nil, maxHeight: .infinity)
+            .background(
+                RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous)
+                    .fill(ZuvanoColors.cardBackground)
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous)
+                    .strokeBorder(ZuvanoColors.cardBorder, lineWidth: 0.5)
+            )
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
+        .padding(.bottom, 16)
     }
 
     private var canSubmit: Bool {

@@ -6,10 +6,12 @@ struct DiscardConversationConfirmationModifier: ViewModifier {
     let cancelTitle: String
     let onDiscard: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @AccessibilityFocusState private var headingFocused: Bool
 
     func body(content: Content) -> some View {
         content
+            .accessibilityHidden(isPresented)
+            .allowsHitTesting(!isPresented)
             .overlay {
                 if isPresented {
                     ZStack {
@@ -18,12 +20,15 @@ struct DiscardConversationConfirmationModifier: ViewModifier {
                             .accessibilityHidden(true)
 
                         confirmationCard
+                            .accessibilityElement(children: .contain)
                             .accessibilityAddTraits(.isModal)
+                            .accessibilityAction(.escape) { isPresented = false }
+                            .onAppear { headingFocused = true }
                     }
-                    .transition(reduceMotion ? .identity : .opacity)
+                    .transition(.opacity)
                 }
             }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: isPresented)
+            .animation(ZuvanoMotion.fade, value: isPresented)
     }
 
     private var confirmationCard: some View {
@@ -36,6 +41,7 @@ struct DiscardConversationConfirmationModifier: ViewModifier {
                 .padding(.horizontal, 16)
                 .padding(.vertical, 18)
                 .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($headingFocused)
 
             Divider()
 
@@ -64,9 +70,10 @@ struct DiscardConversationConfirmationModifier: ViewModifier {
                     .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
             }
             .buttonStyle(.plain)
+            .keyboardShortcut(.cancelAction)
             .accessibilityHint("Returns to the current screen without discarding.")
         }
-        .frame(width: 270)
+        .frame(maxWidth: 300)
         .background(
             Color(.secondarySystemGroupedBackground),
             in: RoundedRectangle(cornerRadius: 14, style: .continuous)

@@ -1,0 +1,81 @@
+import XCTest
+
+@MainActor
+final class MotionFlowTests: XCTestCase {
+    private func capture(_ name: String) {
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+
+    func testHapticPreferenceSurvivesNavigation() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["Settings"].tap()
+        let toggle = app.switches["Haptic Feedback"].firstMatch
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+        let initial = try XCTUnwrap(toggle.value as? String)
+        capture("Settings")
+        let control = toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.5))
+        control.tap()
+        XCTAssertNotEqual(toggle.value as? String, initial)
+        app.buttons["Back"].tap()
+        app.buttons["Settings"].tap()
+        XCTAssertNotEqual(toggle.value as? String, initial)
+        control.tap()
+        XCTAssertEqual(toggle.value as? String, initial)
+    }
+
+    func testTextReviewAndDiscard() throws {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launch()
+        let enter = app.buttons["Enter Text"]
+        XCTAssertTrue(enter.waitForExistence(timeout: 5))
+        capture("Home")
+        enter.tap()
+        let editor = app.textViews.firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        // The first system keyboard tutorial can cover the editor on a fresh simulator.
+        if app.otherElements["UIContinuousPathIntroductionView"].exists {
+            app.otherElements["UIContinuousPathIntroductionView"].buttons["Continue"].firstMatch.tap()
+        }
+        XCTAssertFalse(app.buttons["Continue"].isEnabled)
+        editor.tap()
+        editor.typeText("Remind me to call Nia tomorrow. Remind me to submit receipts Friday.")
+        capture("Entry")
+        app.buttons["Continue"].tap()
+        capture("Handoff")
+        XCTAssertTrue(app.buttons["Add 2 Items"].waitForExistence(timeout: 12))
+        capture("Review")
+        let exclude = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Exclude '")).firstMatch
+        XCTAssertTrue(exclude.waitForExistence(timeout: 3))
+        exclude.tap()
+        XCTAssertTrue(app.buttons["Add 1 Item"].waitForExistence(timeout: 3))
+        capture("Selection")
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Include '")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Add 2 Items"].waitForExistence(timeout: 3))
+        app.buttons["Edit Individually"].tap()
+        app.buttons["Details"].tap()
+        app.buttons["Event"].tap()
+        app.buttons["Edit"].tap()
+        XCTAssertFalse(app.buttons["Save Changes"].isEnabled)
+        let due = app.switches["Set due date"].firstMatch
+        let switchControl = due.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
+        switchControl.tap()
+        XCTAssertTrue(app.buttons["Save Changes"].isEnabled)
+        switchControl.tap()
+        XCTAssertFalse(app.buttons["Save Changes"].isEnabled)
+        app.buttons["Cancel"].tap()
+        app.buttons["Back"].tap()
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Keep Reviewing"].waitForExistence(timeout: 3))
+        capture("Confirmation")
+        app.buttons["Keep Reviewing"].tap()
+        app.buttons["Close"].tap()
+        app.buttons["Discard"].tap()
+        XCTAssertTrue(enter.waitForExistence(timeout: 5))
+    }
+}
