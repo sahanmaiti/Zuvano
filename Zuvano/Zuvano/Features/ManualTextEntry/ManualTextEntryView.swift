@@ -28,7 +28,6 @@ struct ManualTextEntryView: View {
                     .frame(maxWidth: 140)
 
                 Button {
-                    isEditorFocused = false
                     onSubmit(text)
                 } label: {
                     if isSubmitting {
@@ -40,7 +39,6 @@ struct ManualTextEntryView: View {
                 }
                 .buttonStyle(ZuvanoPrimaryButtonStyle(isEnabled: canSubmit))
                 .disabled(!canSubmit)
-                .animation(ZuvanoMotion.emphasis, value: canSubmit)
                 .accessibilityHint(
                     canSubmit
                         ? "Continues with the entered text."

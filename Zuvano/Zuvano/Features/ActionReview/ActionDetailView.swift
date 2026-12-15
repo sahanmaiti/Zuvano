@@ -28,9 +28,9 @@ struct ActionDetailView: View {
 
                     ZStack(alignment: .top) {
                         if selectedTab == 0 {
-                            eventCard.transition(ZuvanoMotion.tabContent)
+                            eventCard.transition(ZuvanoMotion.replacement)
                         } else {
-                            detailsCard.transition(ZuvanoMotion.tabContent)
+                            detailsCard.transition(ZuvanoMotion.replacement)
                         }
                     }
                     .animation(reduceMotion ? nil : ZuvanoMotion.emphasis, value: selectedTab)

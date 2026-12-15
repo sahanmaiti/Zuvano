@@ -11,6 +11,7 @@ struct PermissionAccessView: View {
             ScrollView {
                 VStack(spacing: 28) {
                     heroIcon
+                        .zuvanoEntrance()
                         .padding(.top, 24)
 
                     VStack(spacing: 10) {
@@ -44,6 +45,7 @@ struct PermissionAccessView: View {
                             )
                         }
                     }
+                    .zuvanoEntrance(followsHeader: true)
 
                     privacyLine
                 }

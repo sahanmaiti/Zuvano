@@ -18,7 +18,10 @@ struct RootView: View {
                 NavigationStack(path: $path) {
                     ZStack {
                         rootContent(coordinator: coordinator)
+                            .id(coordinator.flow)
+                            .transition(coordinator.flow == .processing ? .identity : ZuvanoMotion.replacement)
                     }
+                    .zuvanoContentBackground()
                     .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.screen, value: coordinator.flow)
                     .navigationDestination(for: ZuvanoRoute.self) { route in
                         destination(for: route, coordinator: coordinator)
@@ -145,7 +148,6 @@ struct RootView: View {
                     onDone: { Task { await coordinator.finishReview() } },
                     onDiscard: { Task { await coordinator.discardActiveIntake() } }
                 )
-                .transition(ZuvanoMotion.reveal(reduced: reduceMotion))
             } else {
                 processingPlaceholder
             }

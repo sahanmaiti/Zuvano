@@ -64,7 +64,7 @@ struct ActionReviewView: View {
                     )
 
                     if !deniedPermissionKinds.isEmpty {
-                        permissionBanner.transition(.opacity)
+                        permissionBanner.transition(ZuvanoMotion.reveal(reduced: reduceMotion))
                     }
 
                     VStack(spacing: 12) {
@@ -76,6 +76,7 @@ struct ActionReviewView: View {
                             )
                         }
                     }
+                    .zuvanoEntrance(followsHeader: true)
                 }
                 .padding(.horizontal, 20)
                 .animation(reduceMotion ? nil : ZuvanoMotion.content, value: deniedPermissionKinds)

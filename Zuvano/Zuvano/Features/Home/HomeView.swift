@@ -17,8 +17,10 @@ struct HomeView: View {
                 headerRow
 
                 pasteCard
+                    .zuvanoEntrance()
 
                 captureTiles
+                    .zuvanoEntrance(followsHeader: true)
 
                 if !recentItems.isEmpty {
                     recentSection.transition(ZuvanoMotion.reveal(reduced: reduceMotion))
@@ -55,7 +57,7 @@ struct HomeView: View {
                     .frame(minWidth: 44, minHeight: 44)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ZuvanoCardButtonStyle())
             .accessibilityLabel("Settings")
         }
         .padding(.top, 8)
@@ -147,7 +149,7 @@ struct HomeView: View {
                 .padding(.vertical, 6)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ZuvanoCardButtonStyle())
             .accessibilityHint("View all past events and reminders.")
 
             VStack(spacing: 0) {
@@ -156,7 +158,7 @@ struct HomeView: View {
                         RecentActionRow(item: item)
                             .padding(.vertical, 12)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(ZuvanoCardButtonStyle())
                 }
             }
         }

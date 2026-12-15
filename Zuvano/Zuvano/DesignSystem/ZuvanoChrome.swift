@@ -76,6 +76,7 @@ struct ZuvanoIllustration: View {
                 .offset(x: 18, y: -10)
         }
         .frame(width: 150, height: 150)
+        .zuvanoEntrance()
         .accessibilityHidden(true)
     }
 }

@@ -7,28 +7,32 @@ struct DiscardConversationConfirmationModifier: ViewModifier {
     let onDiscard: () -> Void
 
     @AccessibilityFocusState private var headingFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func body(content: Content) -> some View {
         content
             .accessibilityHidden(isPresented)
             .allowsHitTesting(!isPresented)
             .overlay {
-                if isPresented {
-                    ZStack {
+                ZStack {
+                    if isPresented {
                         Color.black.opacity(0.25)
                             .ignoresSafeArea()
                             .accessibilityHidden(true)
+                            .transition(.opacity)
 
                         confirmationCard
+                            .transition(ZuvanoMotion.dialog(reduced: reduceMotion))
                             .accessibilityElement(children: .contain)
                             .accessibilityAddTraits(.isModal)
                             .accessibilityAction(.escape) { isPresented = false }
                             .onAppear { headingFocused = true }
                     }
-                    .transition(.opacity)
                 }
+                .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.confirmation, value: isPresented)
+                .allowsHitTesting(isPresented)
+                .accessibilityHidden(!isPresented)
             }
-            .animation(ZuvanoMotion.fade, value: isPresented)
     }
 
     private var confirmationCard: some View {
