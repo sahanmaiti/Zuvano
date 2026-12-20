@@ -58,12 +58,7 @@ struct ActionDetailView: View {
 
     private var header: some View {
         VStack(spacing: 12) {
-            ZuvanoIconTile(
-                systemImage: ZuvanoDraftVisual.symbol(for: draft),
-                tint: ZuvanoDraftVisual.tint(for: draft),
-                size: 64,
-                cornerRadius: ZuvanoRadius.largeTile
-            )
+            ZuvanoKindBadge(kind: draft.actionKind, size: 64)
             Text(draft.title.isEmpty ? "Untitled" : draft.title)
                 .font(.title.bold())
                 .foregroundStyle(ZuvanoColors.primaryText)

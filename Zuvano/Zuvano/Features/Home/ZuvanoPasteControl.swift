@@ -68,13 +68,11 @@ final class PasteHostView: UIView {
         configuration.displayMode = .iconAndLabel
         configuration.cornerStyle = .fixed
         configuration.cornerRadius = ZuvanoRadius.button
-        if hasClipboardText {
-            configuration.baseBackgroundColor = UIColor(ZuvanoColors.pasteActiveBackground)
-            configuration.baseForegroundColor = UIColor(ZuvanoColors.pasteActiveForeground)
-        } else {
-            configuration.baseBackgroundColor = .systemGray5
-            configuration.baseForegroundColor = .label
-        }
+        let primary = UIColor(ZuvanoColors.primary)
+        configuration.baseBackgroundColor = hasClipboardText
+            ? primary
+            : UIColor { primary.resolvedColor(with: $0).withAlphaComponent(0.42) }
+        configuration.baseForegroundColor = UIColor(ZuvanoColors.onPrimary)
 
         pasteControl = UIPasteControl(configuration: configuration)
         super.init(frame: .zero)

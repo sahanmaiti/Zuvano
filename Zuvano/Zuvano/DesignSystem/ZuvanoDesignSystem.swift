@@ -1,13 +1,36 @@
 import SwiftUI
 
+// Components follow the Figma design kit (node 4:2); see docs/UI-Migration/FIGMA_INVENTORY.md §3.
+
+// MARK: - Elevation
+
+enum ZuvanoElevation {
+    /// Cards, secondary actions and circular controls: 0 3 5 #172746 @ 5%.
+    case card
+    /// Primary and paste actions: 0 5 7.5 #183CD2 @ 18%.
+    case primary
+}
+
+extension View {
+    /// Figma drop shadow. SwiftUI's radius is about half of Figma's blur.
+    func zuvanoShadow(_ elevation: ZuvanoElevation) -> some View {
+        let isCard = elevation == .card
+        return shadow(
+            color: isCard
+                ? Color(red: 0x17 / 255, green: 0x27 / 255, blue: 0x46 / 255).opacity(0.05)
+                : Color(red: 0x18 / 255, green: 0x3C / 255, blue: 0xD2 / 255).opacity(0.18),
+            radius: isCard ? 2.5 : 3.75,
+            y: isCard ? 3 : 5
+        )
+    }
+}
+
 // MARK: - Surfaces
 
-/// Elevated card surface used across the redesigned screens.
+/// Card surface: white (Morning) / slate (Midnight) with a hairline border.
 struct ZuvanoCardModifier: ViewModifier {
     var padding: CGFloat = 20
     var cornerRadius: CGFloat = ZuvanoRadius.card
-
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         content
@@ -15,13 +38,12 @@ struct ZuvanoCardModifier: ViewModifier {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .fill(ZuvanoColors.cardBackground)
+                    .fill(ZuvanoColors.card)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-                    .strokeBorder(ZuvanoColors.cardBorder, lineWidth: 0.5)
+                    .strokeBorder(ZuvanoColors.line, lineWidth: 0.8)
             )
-            .shadow(color: .black.opacity(reduceTransparency ? 0 : 0.06), radius: 14, y: 5)
     }
 }
 
@@ -31,9 +53,170 @@ extension View {
     }
 }
 
+/// Grouped card that draws inset dividers between its rows (Figma settings and field cards).
+struct ZuvanoGroupedCard<Content: View>: View {
+    @ViewBuilder var content: Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Group(subviews: content) { rows in
+                ForEach(rows) { row in
+                    if row.id != rows.first?.id {
+                        Rectangle()
+                            .fill(ZuvanoColors.line)
+                            .frame(height: 1)
+                            .padding(.leading, 44)
+                    }
+                    row
+                }
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous)
+                .fill(ZuvanoColors.card)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous)
+                .strokeBorder(ZuvanoColors.line, lineWidth: 0.8)
+        )
+    }
+}
+
+/// Row for grouped cards: leading icon, label, optional value, chevron or custom accessory.
+struct ZuvanoRow<Accessory: View>: View {
+    let systemImage: String
+    let title: String
+    var value: String?
+    var showsChevron = false
+    @ViewBuilder var accessory: Accessory
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: systemImage)
+                .font(.system(size: 18))
+                .foregroundStyle(ZuvanoColors.link)
+                .frame(width: 19)
+                .accessibilityHidden(true)
+            Text(title)
+                .zuvanoTextStyle(.medium)
+                .foregroundStyle(ZuvanoColors.ink)
+            Spacer(minLength: 8)
+            if let value {
+                Text(value)
+                    .zuvanoTextStyle(.small)
+                    .foregroundStyle(ZuvanoColors.body)
+                    .multilineTextAlignment(.trailing)
+            }
+            accessory
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(ZuvanoColors.hint)
+                    .accessibilityHidden(true)
+            }
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 60)
+        .contentShape(Rectangle())
+    }
+}
+
+extension ZuvanoRow where Accessory == EmptyView {
+    init(systemImage: String, title: String, value: String? = nil, showsChevron: Bool = false) {
+        self.init(systemImage: systemImage, title: title, value: value, showsChevron: showsChevron) {
+            EmptyView()
+        }
+    }
+}
+
+/// Tinted callout with an icon (Figma "Notice").
+struct ZuvanoNoticeCard: View {
+    var systemImage = "info.circle"
+    let text: String
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 11) {
+            Image(systemName: systemImage)
+                .font(.system(size: 17))
+                .foregroundStyle(ZuvanoColors.link)
+                .accessibilityHidden(true)
+            Text(text)
+                .zuvanoTextStyle(.small)
+                .foregroundStyle(ZuvanoColors.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(16)
+        .background(
+            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                .fill(ZuvanoColors.reminderSurface)
+        )
+    }
+}
+
+// MARK: - Labels
+
+/// "Processed on this iPhone" privacy line.
+struct ZuvanoPrivacyNote: View {
+    var text = "Processed on this iPhone"
+
+    var body: some View {
+        Label {
+            Text(text).zuvanoTextStyle(.meta)
+        } icon: {
+            Image(systemName: "lock").font(.system(size: 12, weight: .medium))
+        }
+        .labelStyle(ZuvanoCompactLabelStyle())
+        .foregroundStyle(ZuvanoColors.body)
+        .frame(minHeight: 28)
+    }
+}
+
+private struct ZuvanoCompactLabelStyle: LabelStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: 6) {
+            configuration.icon
+            configuration.title
+        }
+    }
+}
+
+/// Uppercase section label (Figma `overline`).
+struct ZuvanoSectionLabel: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .textCase(.uppercase)
+            .zuvanoTextStyle(.overline)
+            .foregroundStyle(ZuvanoColors.hint)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+// MARK: - Kind badge
+
+/// Event / reminder badge (Figma "Kind / event", "Kind / reminder").
+struct ZuvanoKindBadge: View {
+    let kind: ActionKind
+    var size: CGFloat = 46
+
+    var body: some View {
+        let isEvent = kind == .calendarEvent
+        RoundedRectangle(cornerRadius: size * 16 / 46, style: .continuous)
+            .fill(isEvent ? ZuvanoColors.eventSurface : ZuvanoColors.reminderSurface)
+            .frame(width: size, height: size)
+            .overlay(
+                Image(systemName: isEvent ? "calendar" : "bell")
+                    .font(.system(size: size / 2))
+                    .foregroundStyle(isEvent ? ZuvanoColors.event : ZuvanoColors.link)
+            )
+            .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Icon tile
 
-/// Rounded, softly tinted tile holding an SF Symbol. Matches the leading glyph in the mockups.
+/// Rounded, softly tinted tile holding an SF Symbol. Legacy; replaced screen by screen (removed in M13).
 struct ZuvanoIconTile: View {
     let systemImage: String
     var tint: Color = ZuvanoColors.accent
@@ -54,49 +237,94 @@ struct ZuvanoIconTile: View {
     }
 }
 
+// MARK: - Selection
+
+/// Selection circle (Figma "Selection / On|Off"). Callers own the 44 pt hit area and accessibility.
+struct ZuvanoSelectionMark: View {
+    let isSelected: Bool
+    /// Blue selects a draft; pass `ZuvanoColors.green` for a confirmed save.
+    var fill: Color = ZuvanoColors.primary
+
+    var body: some View {
+        ZStack {
+            Circle().fill(isSelected ? fill : ZuvanoColors.card)
+            if isSelected {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(ZuvanoColors.onPrimary)
+            } else {
+                Circle().strokeBorder(ZuvanoColors.hint, lineWidth: 1.6)
+            }
+        }
+        .frame(width: 28, height: 28)
+        .accessibilityHidden(true)
+    }
+}
+
 // MARK: - Buttons
 
-/// Full-width, high-emphasis action. Uses label color so it inverts correctly in dark mode.
+/// Full-width primary action (Figma "Action / primary").
 struct ZuvanoPrimaryButtonStyle: ButtonStyle {
     var isEnabled = true
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
-            .foregroundStyle(Color(.systemBackground))
+            .zuvanoTextStyle(.button)
+            .foregroundStyle(ZuvanoColors.onPrimary)
             .frame(maxWidth: .infinity)
             .frame(minHeight: ZuvanoSpacing.buttonHeight)
             .background(
                 RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous)
-                    .fill(ZuvanoColors.primaryText.opacity(isEnabled ? 1 : 0.35))
+                    .fill(ZuvanoColors.primary)
             )
+            .zuvanoShadow(.primary)
+            .opacity(isEnabled ? 1 : 0.42)
             .zuvanoPress(configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous))
     }
 }
 
-/// Full-width, low-emphasis action on a neutral fill.
+/// Full-width secondary action on a card surface (Figma "Action / secondary").
 struct ZuvanoSecondaryButtonStyle: ButtonStyle {
     var role: ButtonRole?
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.headline)
-            .foregroundStyle(role == .destructive ? AnyShapeStyle(ZuvanoColors.error) : AnyShapeStyle(ZuvanoColors.primaryText))
+            .zuvanoTextStyle(.medium)
+            .foregroundStyle(role == .destructive ? AnyShapeStyle(ZuvanoColors.error) : AnyShapeStyle(ZuvanoColors.ink))
             .frame(maxWidth: .infinity)
             .frame(minHeight: ZuvanoSpacing.buttonHeight)
             .background(
                 RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous)
-                    .fill(ZuvanoColors.neutralFill)
+                    .fill(ZuvanoColors.card)
             )
+            .overlay(
+                RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous)
+                    .strokeBorder(ZuvanoColors.line, lineWidth: 1)
+            )
+            .zuvanoShadow(.card)
             .zuvanoPress(configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous))
     }
 }
 
-// MARK: - Circular toolbar button
+/// Text-only action such as "Cancel" or "View original message" (Figma `link`).
+struct ZuvanoTextButtonStyle: ButtonStyle {
+    var color: Color = ZuvanoColors.link
 
-/// Circular icon button used for the floating back / gear affordances in the mockups.
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .zuvanoTextStyle(.link)
+            .foregroundStyle(color)
+            .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+// MARK: - Circular control
+
+/// 44 pt circular icon control (Figma "Control / …").
 struct ZuvanoCircularButton: View {
     let systemImage: String
     let action: () -> Void
@@ -104,83 +332,50 @@ struct ZuvanoCircularButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: systemImage)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(ZuvanoColors.primaryText)
-                .frame(width: 40, height: 40)
-                .background(Circle().fill(ZuvanoColors.cardBackground))
-                .overlay(Circle().strokeBorder(ZuvanoColors.cardBorder, lineWidth: 0.5))
-                .frame(minWidth: 44, minHeight: 44)
-                .contentShape(Rectangle())
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(ZuvanoColors.ink)
+                .frame(width: 44, height: 44)
+                .background(Circle().fill(ZuvanoColors.card))
+                .overlay(Circle().strokeBorder(ZuvanoColors.line, lineWidth: 0.65))
+                .zuvanoShadow(.card)
+                .contentShape(Circle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(ZuvanoCardButtonStyle())
     }
 }
 
-// MARK: - Draft visuals
+// MARK: - Previews
 
-/// Maps a draft to its tile symbol and accent so the same glyph is used everywhere it appears.
-enum ZuvanoDraftVisual {
-    static func symbol(for draft: ActionDraftSnapshot) -> String {
-        switch draft.actionKind {
-        case .calendarEvent:
-            return "calendar"
-        case .reminder:
-            switch draft.intentKind {
-            case .task, .followUp, .commitment:
-                return "doc.text.fill"
-            default:
-                return "checklist"
+#Preview("Components") {
+    ScrollView {
+        VStack(alignment: .leading, spacing: 16) {
+            Button("Save 2 items") {}.buttonStyle(ZuvanoPrimaryButtonStyle())
+            Button("Save changes") {}.buttonStyle(ZuvanoPrimaryButtonStyle(isEnabled: false))
+            Button("Review message") {}.buttonStyle(ZuvanoSecondaryButtonStyle())
+            HStack {
+                ZuvanoKindBadge(kind: .calendarEvent)
+                ZuvanoKindBadge(kind: .reminder)
+                ZuvanoSelectionMark(isSelected: true)
+                ZuvanoSelectionMark(isSelected: false)
+                ZuvanoSelectionMark(isSelected: true, fill: ZuvanoColors.green)
+                Spacer()
+                ZuvanoCircularButton(systemImage: "chevron.left") {}
+                ZuvanoCircularButton(systemImage: "xmark") {}
+                ZuvanoCircularButton(systemImage: "gearshape") {}
             }
-        }
-    }
-
-    static func tint(for draft: ActionDraftSnapshot) -> Color {
-        switch draft.actionKind {
-        case .calendarEvent:
-            return ZuvanoColors.calendarTint
-        case .reminder:
-            switch draft.intentKind {
-            case .task, .followUp, .commitment:
-                return ZuvanoColors.taskTint
-            default:
-                return ZuvanoColors.reminderTint
+            ZuvanoPrivacyNote().frame(maxWidth: .infinity)
+            ZuvanoSectionLabel(title: "Preferences")
+            ZuvanoGroupedCard {
+                ZuvanoRow(systemImage: "moon", title: "Appearance", value: "Morning", showsChevron: true)
+                ZuvanoRow(systemImage: "checkmark.shield", title: "Privacy", showsChevron: true)
+                ZuvanoRow(systemImage: "iphone", title: "Haptic feedback") {
+                    Toggle("Haptic feedback", isOn: .constant(true)).labelsHidden().tint(ZuvanoColors.primary)
+                }
             }
+            ZuvanoNoticeCard(text: "Check Calendar before adding the same event again.")
+            Button("View original message") {}.buttonStyle(ZuvanoTextButtonStyle())
         }
+        .padding(24)
     }
-
-    static func symbol(forActionKind kind: ActionKind) -> String {
-        kind == .calendarEvent ? "calendar" : "checklist"
-    }
-
-    static func tint(forActionKind kind: ActionKind) -> Color {
-        kind == .calendarEvent ? ZuvanoColors.calendarTint : ZuvanoColors.reminderTint
-    }
-
-    static func symbol(for item: RecentActionItem) -> String {
-        switch item.actionKind {
-        case .calendarEvent:
-            return "calendar"
-        case .reminder:
-            switch item.intentKind {
-            case .task, .followUp, .commitment:
-                return "doc.text.fill"
-            default:
-                return "checklist"
-            }
-        }
-    }
-
-    static func tint(for item: RecentActionItem) -> Color {
-        switch item.actionKind {
-        case .calendarEvent:
-            return ZuvanoColors.calendarTint
-        case .reminder:
-            switch item.intentKind {
-            case .task, .followUp, .commitment:
-                return ZuvanoColors.taskTint
-            default:
-                return ZuvanoColors.reminderTint
-            }
-        }
-    }
+    .background(ZuvanoColors.paper)
 }

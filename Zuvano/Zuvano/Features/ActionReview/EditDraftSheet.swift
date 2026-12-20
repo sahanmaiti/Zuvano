@@ -79,12 +79,7 @@ struct EditDraftView: View {
 
     private var header: some View {
         VStack(spacing: 12) {
-            ZuvanoIconTile(
-                systemImage: ZuvanoDraftVisual.symbol(forActionKind: actionKind),
-                tint: ZuvanoDraftVisual.tint(forActionKind: actionKind),
-                size: 64,
-                cornerRadius: ZuvanoRadius.largeTile
-            )
+            ZuvanoKindBadge(kind: actionKind, size: 64)
             .animation(ZuvanoMotion.emphasis, value: actionKind)
             Text(title.isEmpty ? "Untitled" : title)
                 .font(.title.bold())

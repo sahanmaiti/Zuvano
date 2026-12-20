@@ -6,10 +6,7 @@ struct RecentActionRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            ZuvanoIconTile(
-                systemImage: ZuvanoDraftVisual.symbol(for: item),
-                tint: ZuvanoDraftVisual.tint(for: item)
-            )
+            ZuvanoKindBadge(kind: item.actionKind)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title)

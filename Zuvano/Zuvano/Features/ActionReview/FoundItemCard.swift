@@ -12,10 +12,7 @@ struct FoundItemCard: View {
             NavigationLink(value: ZuvanoRoute.actionDetail(draft.id)) {
                 HStack(spacing: 14) {
                     if !typeSize.isAccessibilitySize {
-                        ZuvanoIconTile(
-                            systemImage: ZuvanoDraftVisual.symbol(for: draft),
-                            tint: ZuvanoDraftVisual.tint(for: draft)
-                        )
+                        ZuvanoKindBadge(kind: draft.actionKind)
                     }
 
                     VStack(alignment: .leading, spacing: 3) {
@@ -78,9 +75,7 @@ struct FoundItemCard: View {
     @ViewBuilder
     private var trailingAccessory: some View {
         if isExecuted {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.title2)
-                .foregroundStyle(ZuvanoColors.success)
+            ZuvanoSelectionMark(isSelected: true, fill: ZuvanoColors.green)
                 .transition(ZuvanoMotion.checkmark(reduced: reduceMotion))
                 .accessibilityHidden(true)
         } else if isExecuting {
@@ -94,16 +89,15 @@ struct FoundItemCard: View {
                 .accessibilityHidden(true)
         } else if canToggle {
             Button(action: performToggle) {
-                Image(systemName: isIncluded ? "checkmark.circle.fill" : "circle")
-                    .font(.title)
-                    .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                ZuvanoSelectionMark(isSelected: isIncluded)
+                    .animation(reduceMotion ? nil : ZuvanoMotion.selection, value: isIncluded)
                     .frame(width: 44, height: 44)
                     .contentShape(Rectangle())
-                    .foregroundStyle(isIncluded ? AnyShapeStyle(ZuvanoColors.primaryText) : AnyShapeStyle(ZuvanoColors.secondaryText))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("\(toggleActionName) \(draft.title)")
             .accessibilityValue(isIncluded ? "Included" : "Excluded")
+            .accessibilityAddTraits(isIncluded ? .isSelected : [])
         } else {
             Image(systemName: "exclamationmark.triangle.fill")
                 .font(.title3)
