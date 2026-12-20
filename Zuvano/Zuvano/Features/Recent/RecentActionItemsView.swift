@@ -29,7 +29,6 @@ struct RecentActionItemsView: View {
                         ForEach(items) { item in
                             NavigationLink(value: ZuvanoRoute.recentDetail(item)) {
                                 RecentActionRow(item: item)
-                                    .padding(.vertical, 12)
                             }
                             .buttonStyle(ZuvanoCardButtonStyle())
                             .transition(.opacity)

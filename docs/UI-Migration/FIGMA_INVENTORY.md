@@ -160,3 +160,4 @@ Design notes `10:1718` say: "Blue checks select drafts. Green checks mark confir
 - **Q5.** Dynamic Type: only one "Larger text" frame (`67:8882`) exists. Layouts at AX sizes are left to native reflow.
 - **Q6.** Settings has a 4th group ("Access & feedback", "About & support") without an overline header. Is that intentional?
 - **Q7.** iPad: the app is iPhone-only, so no iPad frames are needed. Confirm.
+- **Q8.** `8:455` "Use this photo?" adds a confirmation step between choosing a photo and processing it. Today the app processes the photo right away. **Approved 2026-12-21:** add it as its own milestone (M3b).

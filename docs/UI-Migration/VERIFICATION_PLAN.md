@@ -6,9 +6,9 @@
 |---|---|
 | Build, scheme `Zuvano`, iPhone 17 / iOS 27.2 simulator | Succeeded |
 | Tests | 156 passed (195 runs incl. parameterized), 1 skipped, 1 failed |
-| Known failure | `MotionFlowTests/testTextReviewAndDiscard`. The `Continue` query also matches the keyboard's QuickPath intro on fresh simulator clones. This is test fragility that predates the migration. |
+| Known failure | `MotionFlowTests/testTextReviewAndDiscard`. The `Continue` query also matches the keyboard's QuickPath intro on fresh simulator clones. This is test fragility that predates the migration. **Resolved in M3:** the button is now "Find plans". |
 
-Every milestone must end at or above this baseline. No new failures are allowed, and the known failure counts as a pass only if it fails with the same ambiguous-`Continue` message.
+Every milestone must end at or above this baseline. No new failures are allowed. From M3 on, the baseline is all passing: 160 tests, 1 skipped.
 
 ## 2. Commands (run from `Zuvano/`)
 

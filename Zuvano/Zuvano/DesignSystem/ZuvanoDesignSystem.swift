@@ -158,12 +158,13 @@ struct ZuvanoNoticeCard: View {
 /// "Processed on this iPhone" privacy line.
 struct ZuvanoPrivacyNote: View {
     var text = "Processed on this iPhone"
+    @ScaledMetric(relativeTo: .caption) private var lockSize: CGFloat = 12
 
     var body: some View {
         Label {
-            Text(text).zuvanoTextStyle(.meta)
+            Text(text).zuvanoTextStyle(.meta).multilineTextAlignment(.center)
         } icon: {
-            Image(systemName: "lock").font(.system(size: 12, weight: .medium))
+            Image(systemName: "lock").font(.system(size: lockSize, weight: .medium))
         }
         .labelStyle(ZuvanoCompactLabelStyle())
         .foregroundStyle(ZuvanoColors.body)
@@ -324,21 +325,29 @@ struct ZuvanoTextButtonStyle: ButtonStyle {
 
 // MARK: - Circular control
 
-/// 44 pt circular icon control (Figma "Control / …").
+/// 44 pt circular icon (Figma "Control / …"); the label for buttons and navigation links.
+struct ZuvanoCircularIcon: View {
+    let systemImage: String
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 17, weight: .medium))
+            .foregroundStyle(ZuvanoColors.ink)
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(ZuvanoColors.card))
+            .overlay(Circle().strokeBorder(ZuvanoColors.line, lineWidth: 0.65))
+            .zuvanoShadow(.card)
+            .contentShape(Circle())
+    }
+}
+
 struct ZuvanoCircularButton: View {
     let systemImage: String
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(ZuvanoColors.ink)
-                .frame(width: 44, height: 44)
-                .background(Circle().fill(ZuvanoColors.card))
-                .overlay(Circle().strokeBorder(ZuvanoColors.line, lineWidth: 0.65))
-                .zuvanoShadow(.card)
-                .contentShape(Circle())
+            ZuvanoCircularIcon(systemImage: systemImage)
         }
         .buttonStyle(ZuvanoCardButtonStyle())
     }
