@@ -182,6 +182,24 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - Circular lake vignette with a progress ring, a phase title ("Reading text…", "Finding plans…"), the subtitle, a 3-dot step indicator, the privacy note, and a Cancel text button.
   - Reduce Motion gives a static ring.
 - **Acceptance:** phases advance only from real events (`ProcessingRegressionTests` stay green), and the visuals match Morning and Night.
+- **Result (done 2026-12-21):**
+  - **Two Figma variants:** `6:125`/`10:1844` show a subtitle with 3 pulsing dots, while the state frames `65:7182`–`65:7353` show a 3-step checklist. Built the checklist, because it shows which real pipeline event has happened and keeps a VoiceOver label per step ("… Done / In progress / Pending"). There is no Night checklist frame; Night comes from the tokens and the dark lake image (`10:1844` was used for the colors).
+  - **Copy:** titles are "Reading…", "Finding plans…" and "Almost ready…". Steps are "Read the screenshot" or "Read your message", "Find dates and tasks" and "Prepare suggestions". Phase announcements use the same words. The old per-step detail line was removed.
+  - **Visuals:**
+    - `ProcessingPorthole` (replaces `ZuvanoProcessingOrb.swift`): the `AlpineLake` asset is cropped as in Figma, and the arc covers 62% of the ring in `link` and makes one turn per second while work runs.
+    - The lake fades and scales in once (0.96 → 1). With Reduce Motion it only fades.
+    - With Reduce Motion, or when idle or in the background, the ring and the step spinner stop. Driven by `TimelineView`, so no repeat-forever animation can leak into layout.
+    - At AX sizes the ring shrinks to 180 and the page scrolls; Cancel stays pinned at the bottom.
+  - **D8:** the forced dark scheme had already been removed; only a `#Preview` used it.
+  - **Unchanged:** the phase mapping, the `ProcessingRegressionTests`, and Cancel → the existing discard confirmation.
+  - **Moved to later milestones:**
+    - `65:7412` "Stop processing?" bottom sheet → **M5**, which owns `ZuvanoDiscardConversationConfirmation.swift`; the dialog is shared with Review.
+    - `65:7457` "Processing stopped" (Try again / Discard after an interrupted run) → **M8** recovery.
+  - **Verified:**
+    - Full suite: 161 tests, 160 passed, 1 skipped.
+    - Each phase was rendered with a temporary hosted-window test (not committed) in light, dark and AX5, and compared with `65:7182`, `65:7296` and `65:7353`.
+    - The real flow was recorded in dark mode; processing lasts under 200 ms in UI tests.
+  - **Not verified:** Reduce Motion at runtime (checked in code only), and VoiceOver announcements on a device.
 
 ### M5: Review
 - **Figma:** `6:161`, `8:560`–`8:752`, `8:988`, `8:1049`, `9:2120`, `10:1645`, `43:5382`–`43:5507`, `67:7986`–`67:8133`, `67:8709`, `67:8770`, `72:9806`, `72:9868`, `94:20682`, `94:20754`, `98:10410`, `100:10543`, `100:10676`.

@@ -1,7 +1,6 @@
 import SwiftUI
 
-/// A calm, legible account of the work Zuvano is doing with a conversation.
-/// Progress is expressed by the steps themselves; the illustration only provides a gentle focal point.
+/// Processing (Figma `65:7182`–`65:7353`, Night `10:1844`). Steps advance only from `intake.processingState`.
 struct ProcessingView: View {
     let intake: IntakeSnapshot
     var isWorking = true
@@ -9,78 +8,57 @@ struct ProcessingView: View {
 
     @State private var announcedPhase: ProcessingState?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var isSpinning: Bool { isWorking && intake.processingState.isInProgress }
 
     var body: some View {
         ScrollView {
             VStack(spacing: 0) {
-                ZuvanoProcessingIllustration(
-                    sourceType: intake.sourceType,
-                    state: intake.processingState,
-                    isWorking: isWorking
-                )
-                .padding(.top, 52)
-                .padding(.bottom, 30)
+                ProcessingPorthole(isSpinning: isSpinning, diameter: typeSize.isAccessibilitySize ? 180 : 262)
+                    .padding(.top, typeSize.isAccessibilitySize ? 24 : 88)
 
-                VStack(spacing: 10) {
-                    Text(headline)
-                        .font(.title.bold())
-                        .foregroundStyle(ZuvanoColors.primaryText)
-                        .multilineTextAlignment(.center)
-                        .contentTransition(reduceMotion ? .identity : .opacity)
-                        .accessibilityAddTraits(.isHeader)
-
-                    Text(detail)
-                        .font(.body)
-                        .foregroundStyle(ZuvanoColors.secondaryText)
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .contentTransition(reduceMotion ? .identity : .opacity)
-                }
-                .padding(.horizontal, 28)
-                .padding(.bottom, 32)
+                Text(headline)
+                    .zuvanoTextStyle(.heading)
+                    .foregroundStyle(ZuvanoColors.ink)
+                    .multilineTextAlignment(.center)
+                    .contentTransition(reduceMotion ? .identity : .opacity)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, 26)
 
                 VStack(spacing: 0) {
                     ForEach(Array(ProcessingPhase.allCases.enumerated()), id: \.element) { index, phase in
-                        phaseRow(phase, index: index, state: state(for: index))
-
-                        if index < ProcessingPhase.allCases.count - 1 {
-                            Divider()
-                                .padding(.leading, 58)
-                        }
+                        phaseRow(phase, state: state(for: index))
                     }
                 }
-                .zuvanoCard()
                 .padding(.horizontal, 20)
+                .padding(.vertical, 2)
+                .background(ZuvanoColors.card, in: RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous)
+                        .strokeBorder(ZuvanoColors.line, lineWidth: 0.8)
+                }
                 .accessibilityElement(children: .contain)
+                .padding(.top, 31)
 
-                Text("Extracting on this iPhone. Not uploaded to Zuvano.")
-                    .font(.footnote)
-                    .foregroundStyle(ZuvanoColors.secondaryText)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal, 28)
-                    .padding(.top, 20)
-                    .padding(.bottom, ZuvanoSpacing.emptyStateVertical)
+                ZuvanoPrivacyNote()
+                    .padding(.top, 23)
             }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 16)
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
         }
-        .zuvanoContentBackground()
+        .scrollBounceBehavior(.basedOnSize)
+        .background(ZuvanoColors.paper)
         .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .top) {
-            HStack {
-                Button(action: onCancel) {
-                    Text("Cancel")
-                        .font(.body)
-                        .foregroundStyle(ZuvanoColors.primaryText)
-                        .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
-                        .contentShape(Rectangle())
-                }
+        .safeAreaInset(edge: .bottom) {
+            Button("Cancel", action: onCancel)
+                .buttonStyle(ZuvanoTextButtonStyle(color: ZuvanoColors.body))
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 8)
+                .background(ZuvanoColors.paper)
                 .accessibilityHint("Stops processing and discards this conversation.")
-                Spacer()
-            }
-            .padding(.horizontal, 20)
-            .padding(.top, 6)
-            .background(ZuvanoColors.canvas)
         }
         .animation(reduceMotion ? nil : ZuvanoMotion.content, value: activeIndex)
         .onChange(of: activeIndex, initial: true) { _, _ in
@@ -88,60 +66,33 @@ struct ProcessingView: View {
         }
     }
 
-    private func phaseRow(_ phase: ProcessingPhase, index: Int, state: PhaseRowState) -> some View {
-        HStack(spacing: 16) {
-            ZuvanoProcessingStepIndicator(state: state)
-                .frame(width: 26, height: 26)
-                .accessibilityHidden(true)
+    private func phaseRow(_ phase: ProcessingPhase, state: PhaseRowState) -> some View {
+        HStack(spacing: 14) {
+            ProcessingStepIcon(state: state, isSpinning: isSpinning && !reduceMotion)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(phase.label(for: intake.sourceType))
-                    .font(.body.weight(state == .active ? .semibold : .regular))
-                    .foregroundStyle(state == .pending ? ZuvanoColors.secondaryText : ZuvanoColors.primaryText)
-
-                if state == .active {
-                    Text(phase.detail(for: intake.sourceType))
-                        .font(.footnote)
-                        .foregroundStyle(ZuvanoColors.secondaryText)
-                        .transition(reduceMotion ? .identity : .opacity)
-                }
-            }
-
-            Spacer(minLength: 0)
+            Text(phase.label(for: intake.sourceType))
+                .zuvanoTextStyle(state == .active ? .medium : .detail)
+                .foregroundStyle(rowColor(state))
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, state == .active ? 16 : 15)
-        .background {
-            if state == .active {
-                RoundedRectangle(cornerRadius: 16, style: .continuous)
-                    .fill(ZuvanoColors.LogoGradient.periwinkle.opacity(0.08))
-                    .padding(.horizontal, 8)
-                    .transition(reduceMotion ? .identity : .opacity)
-            }
-        }
+        .frame(minHeight: 49)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(phase.label(for: intake.sourceType)). \(state.accessibilityWord)")
     }
 
-    private var headline: String {
-        switch intake.processingState {
-        case .importing, .extracting: return "Reading your input"
-        case .understanding: return "Understanding the details"
-        case .generatingDrafts: return "Organizing what matters"
-        default: return "Finishing up"
+    private func rowColor(_ state: PhaseRowState) -> Color {
+        switch state {
+        case .done: ZuvanoColors.green
+        case .active: ZuvanoColors.ink
+        case .pending: ZuvanoColors.hint
         }
     }
 
-    private var detail: String {
+    private var headline: String {
         switch intake.processingState {
-        case .importing, .extracting:
-            return intake.sourceType.isImage ? "Turning your screenshot into readable text." : "Looking through the conversation you shared."
-        case .understanding:
-            return "Separating your commitments from the rest of the conversation."
-        case .generatingDrafts:
-            return "Preparing suggestions for your review."
-        default:
-            return "Just a moment."
+        case .importing, .extracting: return "Reading…"
+        case .understanding: return "Finding plans…"
+        default: return "Almost ready…"
         }
     }
 
@@ -173,14 +124,13 @@ struct ProcessingView: View {
 
     private var statusCopy: String {
         switch intake.processingState {
-        case .importing, .extracting: return intake.sourceType.isImage ? "Reading the screenshot." : "Reading your conversation."
-        case .understanding: return "Understanding the details."
-        case .generatingDrafts: return "Organizing suggested events and reminders."
+        case .importing, .extracting: return intake.sourceType.isImage ? "Reading the screenshot." : "Reading your message."
+        case .understanding: return "Finding dates and tasks."
+        case .generatingDrafts: return "Preparing suggestions."
         case .readyForReview: return "Your suggestions are ready to review."
         default: return "Finishing up."
         }
     }
-
 }
 
 extension ProcessingState {
@@ -219,17 +169,9 @@ enum ProcessingPhase: CaseIterable, Hashable {
 
     func label(for sourceType: SourceType) -> String {
         switch self {
-        case .reading: return sourceType.isImage ? "Read the screenshot" : "Read the conversation"
-        case .understanding: return "Understand the details"
-        case .organizing: return "Prepare your suggestions"
-        }
-    }
-
-    func detail(for sourceType: SourceType) -> String {
-        switch self {
-        case .reading: return sourceType.isImage ? "Recognizing text and context" : "Identifying the conversation context"
-        case .understanding: return "Looking for commitments, dates, and next steps"
-        case .organizing: return "Creating events and reminders for review"
+        case .reading: return sourceType.isImage ? "Read the screenshot" : "Read your message"
+        case .understanding: return "Find dates and tasks"
+        case .organizing: return "Prepare suggestions"
         }
     }
 }
@@ -251,7 +193,7 @@ enum ProcessingPhase: CaseIterable, Hashable {
     )
 }
 
-#Preview("Screenshot — dark") {
+#Preview("Screenshot, dark") {
     ProcessingView(
         intake: IntakeSnapshot(
             id: UUID(),
