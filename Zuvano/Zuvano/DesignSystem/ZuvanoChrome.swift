@@ -21,7 +21,7 @@ struct ZuvanoTopBar<Trailing: View>: View {
         HStack {
             if let onBack {
                 ZuvanoCircularButton(systemImage: backSystemImage, action: onBack)
-                    .accessibilityLabel("Back")
+                    .accessibilityLabel(backSystemImage == "xmark" ? "Close" : "Back")
             }
             Spacer()
             trailing

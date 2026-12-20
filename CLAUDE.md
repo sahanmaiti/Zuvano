@@ -24,7 +24,8 @@ An on-device iOS app that turns conversation content (pasted text, screenshots, 
 xcodebuild test -project Zuvano.xcodeproj -scheme Zuvano -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 - Add `-only-testing:ZuvanoTests` (unit tests) or `-only-testing:ZuvanoUITests` (UI tests). Both are verified.
-- Known baseline failure: `MotionFlowTests/testTextReviewAndDiscard`. Its `Continue` query is ambiguous when the keyboard intro appears. Do not count it as a regression unless the failure message changes.
+- Since M3 (2026-12-21) the full suite passes. The old `testTextReviewAndDiscard` failure, an ambiguous `Continue` query, went away when the button was renamed "Find plans".
+- Unit tests write recents into the app's standard defaults, and a crashed UI run can leave a review session behind. Run `xcrun simctl uninstall <udid> com.zuvano.app` before UI runs that need a clean state.
 
 ## Conventions
 - Swift 6, default `MainActor` isolation, strict concurrency `complete`. No third-party dependencies.

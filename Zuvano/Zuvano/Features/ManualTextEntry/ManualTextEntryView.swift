@@ -1,7 +1,8 @@
 import SwiftUI
 
+/// Enter text (Figma `8:339`).
 struct ManualTextEntryView: View {
-    @Environment(\.dynamicTypeSize) private var typeSize
+    @ScaledMetric(relativeTo: .body) private var fieldHeight: CGFloat = 188
     @State private var text = ""
     @FocusState private var isEditorFocused: Bool
     @State private var showDiscardConfirmation = false
@@ -11,48 +12,49 @@ struct ManualTextEntryView: View {
     let onCancel: () -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            if typeSize.isAccessibilitySize {
-                ScrollView {
-                    entryContent
-                }
-                .defaultScrollAnchor(.bottom, for: .initialOffset)
-                .defaultScrollAnchor(.bottom, for: .sizeChanges)
-            } else {
-                entryContent
-            }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ZuvanoScreenHeader(
+                    title: "Enter text",
+                    subtitle: "Type or paste a message to find plans."
+                )
 
-            HStack(spacing: 12) {
-                Button("Cancel", action: handleCancel)
-                    .buttonStyle(ZuvanoSecondaryButtonStyle())
-                    .frame(maxWidth: 140)
+                field
+                    .padding(.top, 27)
 
                 Button {
                     onSubmit(text)
                 } label: {
                     if isSubmitting {
                         ProgressView()
-                            .tint(Color(.systemBackground))
+                            .tint(ZuvanoColors.onPrimary)
                     } else {
-                        Text("Continue")
+                        Text("Find plans")
                     }
                 }
                 .buttonStyle(ZuvanoPrimaryButtonStyle(isEnabled: canSubmit))
                 .disabled(!canSubmit)
                 .accessibilityHint(
                     canSubmit
-                        ? "Continues with the entered text."
+                        ? "Finds plans in the entered text."
                         : "Enter conversation text to continue."
                 )
+                .padding(.top, 31)
+
+                ZuvanoPrivacyNote()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 9)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 8)
+            .padding(.horizontal, 24)
+            .padding(.top, 8)
+            .padding(.bottom, 16)
         }
+        .scrollBounceBehavior(.basedOnSize)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .zuvanoContentBackground()
+        .background(ZuvanoColors.paper)
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .top) {
-            ZuvanoTopBar(onBack: handleCancel)
+            ZuvanoTopBar(onBack: handleCancel, backSystemImage: "xmark")
         }
         .disabled(isSubmitting)
         .confirmationDialog(
@@ -68,18 +70,13 @@ struct ManualTextEntryView: View {
         }
     }
 
-    private var entryContent: some View {
-        VStack(alignment: .leading, spacing: ZuvanoSpacing.section) {
-            ZuvanoScreenHeader(
-                title: "Enter Text",
-                subtitle: "Paste or type a conversation. Zuvano reads it on this iPhone and does not upload it."
-            )
-
+    private var field: some View {
+        VStack(alignment: .leading, spacing: 8) {
             ZStack(alignment: .topLeading) {
                 if text.isEmpty {
                     Text("Paste or type a conversation…")
-                        .font(.body)
-                        .foregroundStyle(ZuvanoColors.tertiaryText)
+                        .zuvanoTextStyle(.copy)
+                        .foregroundStyle(ZuvanoColors.hint)
                         .padding(.top, 8)
                         .padding(.leading, 5)
                         .allowsHitTesting(false)
@@ -88,27 +85,39 @@ struct ManualTextEntryView: View {
 
                 TextEditor(text: $text)
                     .focused($isEditorFocused)
-                    .font(.body)
-                    .foregroundStyle(ZuvanoColors.primaryText)
+                    .zuvanoTextStyle(.copy)
+                    .foregroundStyle(ZuvanoColors.ink)
                     .scrollContentBackground(.hidden)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityLabel("Conversation text")
                     .accessibilityHint("Enter the conversation text to continue.")
             }
-            .padding(12)
-            .frame(maxWidth: .infinity, minHeight: typeSize.isAccessibilitySize ? 200 : nil, maxHeight: .infinity)
-            .background(
-                RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous)
-                    .fill(ZuvanoColors.cardBackground)
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous)
-                    .strokeBorder(ZuvanoColors.cardBorder, lineWidth: 0.5)
-            )
+            .frame(maxHeight: .infinity)
+
+            Label {
+                Text("Message").zuvanoTextStyle(.caption)
+            } icon: {
+                Image(systemName: "text.alignleft").font(.system(size: 14))
+            }
+            .foregroundStyle(ZuvanoColors.body)
+            .frame(minHeight: 40)
+            .accessibilityHidden(true)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
-        .padding(.bottom, 16)
+        .padding(.horizontal, 12)
+        .padding(.top, 9)
+        .frame(maxWidth: .infinity)
+        .frame(height: fieldHeight)
+        .background(
+            RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous)
+                .fill(ZuvanoColors.card)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous)
+                .strokeBorder(
+                    isEditorFocused ? ZuvanoColors.link : ZuvanoColors.line,
+                    lineWidth: isEditorFocused ? 1.4 : 0.8
+                )
+        )
+        .animation(ZuvanoMotion.fade, value: isEditorFocused)
     }
 
     private var canSubmit: Bool {

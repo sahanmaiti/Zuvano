@@ -107,7 +107,7 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
     - Note: a crashed UI run leaves a persisted review session that the next launch restores. To recover, uninstall the app from the simulator.
   - **Not verified:** `#Preview` rendering, AX5 and Reduce Motion passes, and side-by-side geometry against `4:2`. These are deferred to the screen milestones.
 
-### M3: Home and capture
+### M3: Home and capture (done 2026-12-21)
 - **Figma:** `6:6`, `8:266`, `8:339`, `8:455`, `8:1241`, `9:1431`, `9:1536`, `65:6506`–`65:6965`.
 - **Scope:** `HomeView.swift`, `ManualTextEntryView.swift`, and the illustration assets (Alpine lake Morning and Midnight).
 - **Preserve:**
@@ -121,6 +121,47 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - All listed frames match in Morning and Midnight at 402×874.
   - No clipping at AX5 or at 375×667.
   - The `MotionFlowTests` capture path still passes.
+- **Result:**
+  - **Home:**
+    - Lake header (`AlpineLake` asset with Morning and Midnight appearances, from `1:2`/`1:3` raw images converted to JPEG).
+    - r32 paper sheet; paste, Photo and Type text actions; privacy note; divider.
+    - "Recently saved" with "See all" and up to 3 rows with inset dividers.
+    - First-visit empty state using the `PaperBoat` vector (`4:74`, parent background stripped). The same asset serves Midnight.
+    - The closure API, `loadingPhoto` and the routes are unchanged.
+  - **Enter text:**
+    - X close (labelled "Close"), heading, 188 pt field with a focused `link` border and "Message" tag, "Find plans" and the privacy note.
+    - The discard confirmation, whitespace guard and in-flight disable are unchanged.
+  - **Recent row:** title `button`, date `small`, `hint` chevron, 72 pt. This also applies to the Recents list.
+  - **Shared:** `ZuvanoCircularIcon` (label for the Settings `NavigationLink`); the privacy-note lock scales with Dynamic Type.
+  - **Tests:** the UI-test queries follow the new labels ("Type text", "Find plans"). This also removes the old ambiguous-`Continue` failure.
+  - **Deviations:**
+    - "Try an example" is omitted. It starts the Tour, which is deferred to M12 (D3).
+    - The Paste control shows the system "Paste" label (R8).
+    - The Enter text Cancel button is gone; the X does the same thing.
+    - Recent rows no longer show the relative "Just now" time; VoiceOver still reads it.
+    - Home no longer shows the "share from another app" footer. The first-visit copy covers it.
+    - Dates keep the existing `ZuvanoDateFormatting` format.
+  - **Verified:**
+    - Full suite: 160 tests, 159 passed, 1 skipped, 0 failed.
+    - Screenshots:
+      - Home with recents (light).
+      - Home empty: light, dark and AX5.
+      - Home on iPhone SE (375×667), with no clipping.
+      - Enter text, compared against `6:6`, `8:266`, `10:2142` and `8:339`.
+  - **Follow-up verification (2026-12-21):**
+    - Midnight Enter text matches `10:2215` (the keyboard is native).
+    - **Reduce Motion:** checked on the simulator with recordings, comparing the setting on and off. With it on, Home fades in with no slide. The code paths were also checked: the entrance offset, the recents reveal, the recents list animation and the selection-mark animation all respect Reduce Motion; the focus border and photo spinner only cross-fade.
+    - **Bug found and fixed:** during a screen fade, SwiftUI fades each layer on its own, so the lake under the sheet showed through the translucent sheet as a band. The lake is now masked to the area above the sheet and its rounded corners (`SheetCornerNotches`), so the layers no longer overlap. The fix was confirmed by recording, and the corners were checked in light and dark. `.compositingGroup()` was avoided because it would wrap `UIPasteControl`, whose paste permission depends on being plainly visible.
+    - **`8:1241` / `9:1431` / `9:1536` are not just recents variants:** after a save, Home replaces the privacy note with a green status line ("Event and reminder saved", "Event saved to Calendar", "Reminder saved to Reminders"). The app currently reports saves only on the review screen, through an announcement and a haptic (`CreationFeedback`). Moved to **M7** (needs the coordinator to give Home the last save outcome; tied to Q3).
+    - **`8:455` "Use this photo?" is a new flow step:** a preview of the chosen screenshot with "Find plans" and "Choose another photo". Today, picking a photo goes straight to processing (`RootView.handlePhotoSelection`). This is a behavior change; approved 2026-12-21 as its own milestone, **M3b** (Q8).
+
+### M3b: Photo preview (approved 2026-12-21)
+- **Figma:** `8:455` (Night: `10:2330`).
+- **Scope:** a "Use this photo?" step between choosing a photo and processing it. The heading reads "Check that the message is easy to read." The step shows a preview of the chosen image, then "Find plans", "Choose another photo" and the privacy note. The X closes it without processing.
+- **Preserve:**
+  - Nothing is processed until "Find plans" is tapped.
+  - The existing photo loading, error handling and share-extension path stay unchanged; shares stay direct.
+- **Acceptance:** matches `8:455` and `10:2330`; the image has an accessibility label; a UI test covers choose → preview → cancel.
 
 ### M4: Processing
 - **Figma:** `6:125`, `10:1844`, `65:7182`–`65:7457`.
@@ -180,6 +221,7 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - Uncertain writes show "Check Calendar/Reminders" and are never auto-retried (invariant 2).
   - Parallel submits stay disabled (`executingDraftIDs`).
 - **Open:** Q3 (when the lake success screen shows).
+- **Also:** the Home "saved" status line from `8:1241`, `9:1431` and `9:1536` (moved from M3).
 - **Acceptance:**
   - `DraftExecutionServiceTests`, `NativeEventKitReliabilityTests` and `ExecutionTests` stay green.
   - Visual match for the success, partial and failure states.

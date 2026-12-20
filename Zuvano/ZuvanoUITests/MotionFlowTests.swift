@@ -32,7 +32,7 @@ final class MotionFlowTests: XCTestCase {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launch()
-        let enter = app.buttons["Enter Text"]
+        let enter = app.buttons["Type text"]
         XCTAssertTrue(enter.waitForExistence(timeout: 5))
         capture("Home")
         enter.tap()
@@ -42,11 +42,11 @@ final class MotionFlowTests: XCTestCase {
         if app.otherElements["UIContinuousPathIntroductionView"].exists {
             app.otherElements["UIContinuousPathIntroductionView"].buttons["Continue"].firstMatch.tap()
         }
-        XCTAssertFalse(app.buttons["Continue"].isEnabled)
+        XCTAssertFalse(app.buttons["Find plans"].isEnabled)
         editor.tap()
         editor.typeText("Remind me to call Nia tomorrow. Remind me to submit receipts Friday.")
         capture("Entry")
-        app.buttons["Continue"].tap()
+        app.buttons["Find plans"].tap()
         capture("Handoff")
         XCTAssertTrue(app.buttons["Add 2 Items"].waitForExistence(timeout: 12))
         capture("Review")

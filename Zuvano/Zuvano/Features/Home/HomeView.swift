@@ -1,9 +1,9 @@
 import SwiftUI
 
+/// Home (Figma `6:6`, first visit `8:266`): lake header under a paper sheet with the capture actions.
 struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ScaledMetric(relativeTo: .body) private var pasteWidth: CGFloat = 128
     @ScaledMetric(relativeTo: .body) private var pasteHeight: CGFloat = ZuvanoSpacing.buttonHeight
     let onPaste: (String) -> Void
     let onChoosePhoto: () -> Void
@@ -11,187 +11,217 @@ struct HomeView: View {
     let recentItems: [RecentActionItem]
     var loadingPhoto = false
 
+    /// Figma: the sheet starts 265 pt below the status bar and covers the last 102 pt of the lake.
+    private let headerHeight: CGFloat = 265
+    private let sheetOverlap: CGFloat = 102
+    private let sheetRadius: CGFloat = 32
+
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: ZuvanoSpacing.section) {
-                headerRow
-
-                pasteCard
-                    .zuvanoEntrance()
-
-                captureTiles
-                    .zuvanoEntrance(followsHeader: true)
-
-                if !recentItems.isEmpty {
-                    recentSection.transition(ZuvanoMotion.reveal(reduced: reduceMotion))
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(spacing: 0) {
+                    header(topInset: proxy.safeAreaInsets.top)
+                    sheet
                 }
-
-                footer
+                .animation(reduceMotion ? nil : ZuvanoMotion.card, value: recentItems.map(\.id))
             }
-            .padding(.horizontal, 20)
-            .animation(reduceMotion ? nil : ZuvanoMotion.card, value: recentItems.map(\.id))
-            .padding(.top, 8)
-            .padding(.bottom, ZuvanoSpacing.emptyStateVertical)
-            .frame(maxWidth: .infinity)
+            .ignoresSafeArea(edges: .top)
         }
-        .zuvanoContentBackground()
+        .background(ZuvanoColors.paper)
         .toolbar(.hidden, for: .navigationBar)
     }
 
-    private var headerRow: some View {
-        HStack(alignment: .center) {
+    private func header(topInset: CGFloat) -> some View {
+        HStack(alignment: .top) {
             Text("Zuvano")
-                .font(.largeTitle.bold())
-                .foregroundStyle(ZuvanoColors.primaryText)
+                .zuvanoTextStyle(.logo)
+                .foregroundStyle(ZuvanoColors.ink)
                 .accessibilityAddTraits(.isHeader)
+                .padding(.top, 4)
 
             Spacer()
 
             NavigationLink(value: ZuvanoRoute.settings) {
-                Image(systemName: "gearshape.fill")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(ZuvanoColors.primaryText)
-                    .frame(width: 40, height: 40)
-                    .background(Circle().fill(ZuvanoColors.cardBackground))
-                    .overlay(Circle().strokeBorder(ZuvanoColors.cardBorder, lineWidth: 0.5))
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+                ZuvanoCircularIcon(systemImage: "gearshape")
             }
             .buttonStyle(ZuvanoCardButtonStyle())
             .accessibilityLabel("Settings")
         }
-        .padding(.top, 8)
+        .padding(.horizontal, 24)
+        .padding(.top, topInset + 11)
+        .frame(maxWidth: .infinity, minHeight: topInset + headerHeight, alignment: .top)
+        .background {
+            Image(decorative: "AlpineLake")
+                .resizable()
+                .scaledToFill()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .clipped()
+                // Show the lake only above the sheet and in its rounded corners. Overlapping layers
+                // would show through each other while a screen fades in.
+                .mask(alignment: .top) {
+                    VStack(spacing: 0) {
+                        Rectangle()
+                        SheetCornerNotches(radius: sheetRadius)
+                            .fill(style: FillStyle(eoFill: true))
+                            .frame(height: sheetRadius * 2)
+                            .clipped()
+                    }
+                    .padding(.bottom, sheetOverlap - sheetRadius * 2)
+                }
+                .padding(.bottom, -sheetOverlap)
+        }
     }
 
-    private var pasteCard: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Paste a message or drop a screenshot to turn it into events and reminders.")
-                .font(.body)
-                .foregroundStyle(ZuvanoColors.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
+    private var sheet: some View {
+        VStack(spacing: 0) {
+            captureActions
+                .zuvanoEntrance()
 
+            ZuvanoPrivacyNote()
+                .frame(maxWidth: .infinity)
+                .padding(.top, 11)
+
+            Rectangle()
+                .fill(ZuvanoColors.line)
+                .frame(height: 1)
+                .padding(.top, 22)
+
+            if recentItems.isEmpty {
+                emptyState
+                    .padding(.top, 14)
+                    .transition(ZuvanoMotion.reveal(reduced: reduceMotion))
+            } else {
+                recentSection
+                    .padding(.top, 20)
+                    .transition(ZuvanoMotion.reveal(reduced: reduceMotion))
+            }
+        }
+        .padding(.horizontal, 24)
+        .padding(.top, 24)
+        .padding(.bottom, 32)
+        .frame(maxWidth: .infinity)
+        .background(
+            UnevenRoundedRectangle(topLeadingRadius: sheetRadius, topTrailingRadius: sheetRadius, style: .continuous)
+                .fill(ZuvanoColors.paper)
+        )
+    }
+
+    private var captureActions: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
+        return VStack(spacing: 12) {
             ZuvanoPasteControl { text in onPaste(text) }
-                .frame(maxWidth: max(128, pasteWidth))
+                .frame(maxWidth: .infinity)
                 .frame(height: max(ZuvanoSpacing.buttonHeight, pasteHeight))
-                .frame(maxWidth: .infinity, alignment: .trailing)
                 .accessibilityLabel("Paste")
                 .accessibilityHint("Paste copied conversation text.")
-        }
-        .zuvanoCard()
-    }
 
-    private var captureTiles: some View {
-        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
-        return layout {
-            captureTile(
-                title: "Scan\nScreenshot",
-                systemImage: "text.viewfinder",
-                tint: ZuvanoColors.scanTint,
-                action: onChoosePhoto,
-                loading: loadingPhoto
-            )
-            .disabled(loadingPhoto)
-            .accessibilityLabel(loadingPhoto ? "Loading screenshot" : "Scan Screenshot")
-            .accessibilityHint("Select a screenshot of a conversation.")
-
-            captureTile(
-                title: "Enter\nText",
-                systemImage: "doc.text",
-                tint: ZuvanoColors.reminderTint,
-                action: onEnterText
-            )
-            .accessibilityLabel("Enter Text")
-            .accessibilityHint("Type or paste conversation text manually.")
-        }
-    }
-
-    private func captureTile(title: String, systemImage: String, tint: Color, action: @escaping () -> Void, loading: Bool = false) -> some View {
-        Button(action: action) {
-            VStack(spacing: 14) {
-                ZStack {
-                    Image(systemName: systemImage)
-                        .font(.system(size: 30, weight: .regular))
-                        .foregroundStyle(tint)
-                        .opacity(loading ? 0 : 1)
-                    if loading { ProgressView() }
+            layout {
+                Button(action: onChoosePhoto) {
+                    Label {
+                        Text("Photo")
+                    } icon: {
+                        ZStack {
+                            Image(systemName: "photo")
+                                .foregroundStyle(ZuvanoColors.link)
+                                .opacity(loadingPhoto ? 0 : 1)
+                            if loadingPhoto { ProgressView() }
+                        }
+                        .animation(ZuvanoMotion.fade, value: loadingPhoto)
+                    }
                 }
-                .animation(ZuvanoMotion.fade, value: loading)
-                Text(title)
-                    .font(.headline)
-                    .foregroundStyle(ZuvanoColors.primaryText)
-                    .multilineTextAlignment(.center)
+                .buttonStyle(ZuvanoSecondaryButtonStyle())
+                .disabled(loadingPhoto)
+                .accessibilityLabel(loadingPhoto ? "Loading screenshot" : "Photo")
+                .accessibilityHint("Select a screenshot of a conversation.")
+
+                Button(action: onEnterText) {
+                    Label {
+                        Text("Type text")
+                    } icon: {
+                        Image(systemName: "square.and.pencil")
+                            .foregroundStyle(ZuvanoColors.link)
+                    }
+                }
+                .buttonStyle(ZuvanoSecondaryButtonStyle())
+                .accessibilityHint("Type or paste conversation text manually.")
             }
-            .frame(maxWidth: .infinity)
-            .padding(.vertical, 12)
-            .frame(minHeight: 130)
-            .background(
-                RoundedRectangle(cornerRadius: ZuvanoRadius.captureTile, style: .continuous)
-                    .fill(tint.opacity(0.12))
-            )
-            .overlay(
-                RoundedRectangle(cornerRadius: ZuvanoRadius.captureTile, style: .continuous)
-                    .strokeBorder(tint.opacity(0.18), lineWidth: 0.5)
-            )
         }
-        .buttonStyle(ZuvanoCardButtonStyle())
     }
 
     private var recentSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            NavigationLink(value: ZuvanoRoute.recents) {
-                HStack(spacing: 6) {
-                    Text("Recents")
-                    Image(systemName: "chevron.forward")
-                        .font(.subheadline.weight(.semibold))
-                }
-                .font(.title2.bold())
-                .foregroundStyle(ZuvanoColors.primaryText)
-                .padding(.vertical, 6)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(ZuvanoCardButtonStyle())
-            .accessibilityHint("View all past events and reminders.")
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center) {
+                Text("Recently saved")
+                    .zuvanoTextStyle(.section)
+                    .foregroundStyle(ZuvanoColors.ink)
+                    .accessibilityAddTraits(.isHeader)
 
-            VStack(spacing: 0) {
-                ForEach(Array(recentItems.prefix(3))) { item in
-                    NavigationLink(value: ZuvanoRoute.recentDetail(item)) {
-                        RecentActionRow(item: item)
-                            .padding(.vertical, 12)
+                Spacer(minLength: 8)
+
+                NavigationLink(value: ZuvanoRoute.recents) {
+                    HStack(spacing: 2) {
+                        Text("See all")
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 13, weight: .semibold))
+                            .accessibilityHidden(true)
                     }
-                    .buttonStyle(ZuvanoCardButtonStyle())
                 }
+                .buttonStyle(ZuvanoTextButtonStyle())
+                .accessibilityHint("View all past events and reminders.")
+            }
+            .padding(.bottom, 6)
+
+            ForEach(Array(recentItems.prefix(3).enumerated()), id: \.element.id) { index, item in
+                if index > 0 {
+                    Rectangle()
+                        .fill(ZuvanoColors.line)
+                        .frame(height: 1)
+                        .padding(.leading, 60)
+                }
+                NavigationLink(value: ZuvanoRoute.recentDetail(item)) {
+                    RecentActionRow(item: item)
+                }
+                .buttonStyle(ZuvanoCardButtonStyle())
             }
         }
     }
 
-    private var footer: some View {
-        VStack(spacing: 12) {
-            Label {
-                Text("Or share text or a screenshot to Zuvano from another app.")
-                    .font(.subheadline)
-                    .foregroundStyle(ZuvanoColors.secondaryText)
-                    .multilineTextAlignment(.center)
-            } icon: {
-                Image(systemName: "square.and.arrow.up")
-                    .foregroundStyle(ZuvanoColors.secondaryText)
-            }
-            .labelStyle(.titleAndIcon)
-            .symbolRenderingMode(.hierarchical)
-            .accessibilityElement(children: .combine)
+    private var emptyState: some View {
+        VStack(spacing: 0) {
+            Image(decorative: "PaperBoat")
+                .frame(width: 140, height: 112)
 
-            Label {
-                Text("Extraction happens on this iPhone. Screenshots and text are not uploaded to Zuvano.")
-                    .multilineTextAlignment(.center)
-                    .font(.footnote)
-                    .foregroundStyle(ZuvanoColors.tertiaryText)
-            } icon: {
-                Image(systemName: "lock.fill").font(.caption2)
-            }
-            .labelStyle(.titleAndIcon)
-            .foregroundStyle(ZuvanoColors.tertiaryText)
-            .accessibilityElement(children: .combine)
+            Text("Start with a message")
+                .zuvanoTextStyle(.section)
+                .foregroundStyle(ZuvanoColors.ink)
+                .multilineTextAlignment(.center)
+                .padding(.top, 12)
+
+            Text("Paste a conversation or share it from another app to find plans and tasks.")
+                .zuvanoTextStyle(.detail)
+                .foregroundStyle(ZuvanoColors.body)
+                .multilineTextAlignment(.center)
+                .padding(.top, 7)
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 8)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The area outside the sheet's rounded top corners, within the given rect.
+nonisolated private struct SheetCornerNotches: Shape {
+    let radius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path(rect)
+        // Taller than the rect so the continuous corner curve matches the sheet exactly.
+        let sheet = CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: rect.height + radius * 4)
+        path.addPath(
+            UnevenRoundedRectangle(topLeadingRadius: radius, topTrailingRadius: radius, style: .continuous)
+                .path(in: sheet)
+        )
+        return path
     }
 }

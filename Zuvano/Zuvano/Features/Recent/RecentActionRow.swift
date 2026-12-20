@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Saved-item row (Figma "Recent / event|reminder", `4:81` / `4:99`).
 struct RecentActionRow: View {
     let item: RecentActionItem
     var showsChevron = true
@@ -8,35 +9,29 @@ struct RecentActionRow: View {
         HStack(spacing: 14) {
             ZuvanoKindBadge(kind: item.actionKind)
 
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 3) {
                 Text(item.title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(ZuvanoColors.primaryText)
+                    .zuvanoTextStyle(.button)
+                    .foregroundStyle(ZuvanoColors.ink)
                     .lineLimit(1)
 
                 if let subtitle = item.subtitle {
                     Text(subtitle)
-                        .font(.subheadline)
-                        .foregroundStyle(ZuvanoColors.secondaryText)
+                        .zuvanoTextStyle(.small)
+                        .foregroundStyle(ZuvanoColors.body)
                         .lineLimit(1)
                 }
             }
 
             Spacer(minLength: 8)
 
-            HStack(spacing: 6) {
-                Text(ZuvanoDateFormatting.relative(from: item.createdAt))
-                    .font(.caption)
-                    .foregroundStyle(ZuvanoColors.tertiaryText)
-                    .lineLimit(1)
-
-                if showsChevron {
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(ZuvanoColors.tertiaryText)
-                }
+            if showsChevron {
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 14, weight: .semibold))
+                    .foregroundStyle(ZuvanoColors.hint)
             }
         }
+        .frame(minHeight: 72)
         .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityLabel(accessibilityLabel)
