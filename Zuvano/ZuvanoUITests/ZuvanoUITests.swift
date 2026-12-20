@@ -57,6 +57,44 @@ final class ZuvanoUITests: XCTestCase {
         XCTAssertFalse(springboard.alerts.element.exists, "Opening Settings must not ask for Calendar, Reminders, or Photos access.")
     }
 
+    /// A picked photo waits on "Use this photo?" and is not processed when the user closes it.
+    @MainActor
+    func testPickedPhotoNeedsConfirmation() throws {
+        let app = XCUIApplication()
+        app.launch()
+
+        app.buttons["Photo"].tap()
+        let thumbnail = pickFirstPhoto(in: app)
+
+        XCTAssertTrue(app.staticTexts["Use this photo?"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.images["Chosen photo"].exists)
+        XCTAssertTrue(app.buttons["Find plans"].isEnabled)
+
+        // The picker opens over the preview; picking again returns to a preview, not Home.
+        app.buttons["Choose another photo"].tap()
+        _ = pickFirstPhoto(in: app)
+        XCTAssertTrue(thumbnail.waitForNonExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Find plans"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["Use this photo?"].isHittable)
+
+        app.buttons["Close"].tap()
+        XCTAssertTrue(app.buttons["Photo"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Use this photo?"].exists)
+        XCTAssertFalse(app.staticTexts["Preparing…"].exists, "Closing the preview must not start processing.")
+    }
+
+    /// Taps the first photo in the system picker, which runs out of process but still appears in the app's tree.
+    private func pickFirstPhoto(in app: XCUIApplication) -> XCUIElement {
+        let thumbnail = app.images.matching(NSPredicate(format: "label BEGINSWITH 'Photo, '")).firstMatch
+        if !thumbnail.waitForExistence(timeout: 15) {
+            // At accessibility text sizes the picker's privacy banner pushes the photos below the fold.
+            app.swipeUp()
+        }
+        XCTAssertTrue(thumbnail.waitForExistence(timeout: 10), "Photo picker did not show any photos.")
+        thumbnail.tap()
+        return thumbnail
+    }
+
     @MainActor
     func testLaunchPerformance() throws {
         // This measures how long it takes to launch your application.
