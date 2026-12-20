@@ -9,6 +9,7 @@ struct RootView: View {
     @State private var coordinator: AppFlowCoordinator?
     @State private var isPhotoPickerPresented = false
     @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var pickedPhoto: PickedPhoto?
     @State private var showCancelConfirmation = false
     @State private var path: [ZuvanoRoute] = []
 
@@ -37,6 +38,7 @@ struct RootView: View {
                 }
                 .onChange(of: coordinator.flow) { _, _ in
                     showCancelConfirmation = false
+                    pickedPhoto = nil
                     path.removeAll()
                 }
                 .onOpenURL { url in
@@ -101,13 +103,27 @@ struct RootView: View {
     private func rootContent(coordinator: AppFlowCoordinator) -> some View {
         switch coordinator.flow {
         case .home:
-            HomeView(
-                onPaste: { coordinator.handlePastedText($0) },
-                onChoosePhoto: { isPhotoPickerPresented = true },
-                onEnterText: { coordinator.showHomeTextEntry() },
-                recentItems: coordinator.recentStore.items,
-                loadingPhoto: selectedPhotoItem != nil
-            )
+            // Shown in place of Home rather than as a cover, so the photo picker is the only modal.
+            if let pickedPhoto {
+                PhotoPreviewView(
+                    photo: pickedPhoto,
+                    isLoadingAnother: selectedPhotoItem != nil,
+                    onFindPlans: { confirmPickedPhoto(coordinator: coordinator) },
+                    onChooseAnother: { isPhotoPickerPresented = true },
+                    onCancel: { setPickedPhoto(nil) }
+                )
+                .id(pickedPhoto.id)
+                .transition(ZuvanoMotion.replacement)
+            } else {
+                HomeView(
+                    onPaste: { coordinator.handlePastedText($0) },
+                    onChoosePhoto: { isPhotoPickerPresented = true },
+                    onEnterText: { coordinator.showHomeTextEntry() },
+                    recentItems: coordinator.recentStore.items,
+                    loadingPhoto: selectedPhotoItem != nil
+                )
+                .transition(ZuvanoMotion.replacement)
+            }
         case .homeTextEntry:
             ManualTextEntryView(
                 isSubmitting: coordinator.isWorking,
@@ -213,6 +229,17 @@ struct RootView: View {
             .toolbar(.hidden, for: .navigationBar)
     }
 
+    /// The only path from a picked photo to processing. Clearing first makes repeat taps no-ops.
+    private func confirmPickedPhoto(coordinator: AppFlowCoordinator) {
+        guard let photo = pickedPhoto, selectedPhotoItem == nil else { return }
+        pickedPhoto = nil
+        Task { await coordinator.startIntake(from: .pickedImage(photo.data)) }
+    }
+
+    private func setPickedPhoto(_ photo: PickedPhoto?) {
+        withAnimation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.screen) { pickedPhoto = photo }
+    }
+
     private func handlePhotoSelection(_ item: PhotosPickerItem) async {
         guard let coordinator else { return }
         do {
@@ -222,7 +249,9 @@ struct RootView: View {
                 return
             }
             selectedPhotoItem = nil
-            await coordinator.startIntake(from: .pickedImage(data))
+            // A share handoff may have started processing while the photo loaded.
+            guard coordinator.flow == .home else { return }
+            setPickedPhoto(PickedPhoto(data: data))
         } catch {
             selectedPhotoItem = nil
             coordinator.showPhotoImportError()

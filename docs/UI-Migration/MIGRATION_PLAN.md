@@ -155,13 +155,21 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
     - **`8:1241` / `9:1431` / `9:1536` are not just recents variants:** after a save, Home replaces the privacy note with a green status line ("Event and reminder saved", "Event saved to Calendar", "Reminder saved to Reminders"). The app currently reports saves only on the review screen, through an announcement and a haptic (`CreationFeedback`). Moved to **M7** (needs the coordinator to give Home the last save outcome; tied to Q3).
     - **`8:455` "Use this photo?" is a new flow step:** a preview of the chosen screenshot with "Find plans" and "Choose another photo". Today, picking a photo goes straight to processing (`RootView.handlePhotoSelection`). This is a behavior change; approved 2026-12-21 as its own milestone, **M3b** (Q8).
 
-### M3b: Photo preview (approved 2026-12-21)
+### M3b: Photo preview (done 2026-12-21)
 - **Figma:** `8:455` (Night: `10:2330`).
 - **Scope:** a "Use this photo?" step between choosing a photo and processing it. The heading reads "Check that the message is easy to read." The step shows a preview of the chosen image, then "Find plans", "Choose another photo" and the privacy note. The X closes it without processing.
 - **Preserve:**
   - Nothing is processed until "Find plans" is tapped.
   - The existing photo loading, error handling and share-extension path stay unchanged; shares stay direct.
 - **Acceptance:** matches `8:455` and `10:2330`; the image has an accessibility label; a UI test covers choose → preview → cancel.
+- **Result:**
+  - `PhotoPreviewView` replaces Home in place (in `RootView`'s `.home` case), not as a cover. The first build used `fullScreenCover`, and when the cover opened while the photo picker was still closing, it got a zero top safe area: the X sat under the status bar. With the in-place swap, the picker is the only modal.
+  - "Choose another photo" opens the picker over the preview. Cancelling keeps the current photo. While a new pick loads, "Find plans" shows a spinner and is disabled, so the old photo can't be sent by mistake.
+  - A photo that finishes loading after the flow has left Home (for example, a share handoff) is dropped. Any flow change clears the preview.
+  - Shares and the coordinator are unchanged; `startIntake(from: .pickedImage)` is now called only from "Find plans".
+  - Test `testPickedPhotoNeedsConfirmation`: pick → preview → Choose another → pick → preview → Close → Home, and no processing starts.
+  - Verified: full suite 161 tests, 160 passed, 1 skipped. The new test passed in light, in dark (3 runs) and at AX5 (the preview scrolls). Light and dark frames match `8:455` and `10:2330`. The Figma card is a mock chat; real images are shown at their own aspect ratio (fit, top-aligned).
+  - Not verified: VoiceOver walk-through on the preview; Reduce Motion (the swap uses the existing fade).
 
 ### M4: Processing
 - **Figma:** `6:125`, `10:1844`, `65:7182`–`65:7457`.
