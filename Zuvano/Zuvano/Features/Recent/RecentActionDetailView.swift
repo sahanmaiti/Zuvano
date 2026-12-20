@@ -9,12 +9,7 @@ struct RecentActionDetailView: View {
         ScrollView {
             VStack(spacing: ZuvanoSpacing.section) {
                 VStack(spacing: 12) {
-                    ZuvanoIconTile(
-                        systemImage: ZuvanoDraftVisual.symbol(for: item),
-                        tint: ZuvanoDraftVisual.tint(for: item),
-                        size: 64,
-                        cornerRadius: ZuvanoRadius.largeTile
-                    )
+                    ZuvanoKindBadge(kind: item.actionKind, size: 64)
                     Text(item.title)
                         .font(.title.bold())
                         .foregroundStyle(ZuvanoColors.primaryText)

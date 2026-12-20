@@ -60,7 +60,7 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - The fonts are present in `Zuvano.app` and resolve with `UIFont(name:)`.
 - **Not verified:** the preview render. Xcode MCP isn't approved, and no screen uses the tokens yet.
 
-### M2: Core components
+### M2: Core components (done 2026-12-20)
 - **Scope:** `ZuvanoDesignSystem.swift`, `ZuvanoChrome.swift`, `ZuvanoPasteControl.swift`, and new small views: `ZuvanoPrivacyNote`, `ZuvanoSettingsCard`/row, notice card, field row, selection mark, overline header.
 - **Approach:** restyle the existing styles to match the Figma components (FIGMA_INVENTORY §3). Rules:
   - The selection control keeps a 44 pt hit area and gets `.accessibilityAddTraits(.isSelected)` (audit A-01).
@@ -70,6 +70,42 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - Each component has a `#Preview` in light and dark, and they match the Figma components within ±1 pt geometry and exact token colors.
   - VoiceOver labels are present.
 - **Verification:** previews plus a component gallery screenshot compared against `4:2`.
+- **Result:**
+  - **Restyled in place:**
+    - Primary and secondary buttons: 58 pt, r20, Figma shadows; disabled is 42% opacity.
+    - Card modifier: `card` fill and 0.8 `line` border, with no shadow (per Figma).
+    - Circular control: `card`, 0.65 `line` border, card shadow.
+    - Segmented control: `soft` track r16, 42 pt `card` segment r13.
+    - Top bar inset: 22 pt.
+    - Screen header: Newsreader `heading` with a `detail` subtitle.
+    - Paste control: `primary` / `onPrimary`, and `primary` at 42% when the clipboard has no text.
+  - **New:** `zuvanoShadow(_:)`, `ZuvanoKindBadge`, `ZuvanoSelectionMark` (blue when selected, `green` when confirmed), `ZuvanoGroupedCard` + `ZuvanoRow` (settings and field rows, inset dividers), `ZuvanoNoticeCard`, `ZuvanoPrivacyNote`, `ZuvanoSectionLabel`, `ZuvanoTextButtonStyle`, and the `soft` color.
+  - **Token changes:**
+    - `buttonHeight`: 50 → 58.
+    - `ZuvanoRadius.button`: 24 → 20.
+    - `card`: 24 → 22.
+    - `tile`: 14 → 16.
+    - `innerControl`: 12 → 13.
+  - **Removed:** `ZuvanoDraftVisual`, `pasteActive*`.
+  - **Adopted early:**
+    - The kind badge replaces the draft icon tiles in FoundItemCard, ActionDetailView, EditDraftSheet, RecentActionRow and RecentActionDetailView.
+    - FoundItemCard uses the selection mark and gains `.isSelected` (A-01).
+    - Every screen picks up the new buttons, cards and controls immediately. Until M3–M10 land, screens mix the new components with legacy typography and backgrounds.
+  - **Deviations:**
+    - Task, follow-up and commitment reminders now show the reminder bell instead of distinct symbols. Figma has only two kinds.
+    - `ZuvanoIconTile` is kept for the Settings, Permission and Home tiles until those screens migrate.
+    - `ZuvanoSettingsCard` became the generic `ZuvanoGroupedCard`/`ZuvanoRow`, shared with the field rows.
+  - **Bug fix:**
+    - `ZuvanoColors.dynamic` is now `nonisolated`.
+    - Under default MainActor isolation its `UIColor` provider closure trapped (`dispatch_assert_queue`). It trapped when SwiftUI resolved the color on its async render thread, which happened during the selection-mark animation.
+    - The bug was latent before M2: the baseline never got past `Continue`, so nothing exercised that path.
+  - **Verified:**
+    - Build passes.
+    - Unit tests: 154 passed, 1 skipped (same as M1).
+    - UI tests: 5/5 passed on a clean simulator. `testTextReviewAndDiscard` passed in full for the first time, because the keyboard intro didn't appear this run.
+    - Simulator screenshots of Home (light and dark), Settings and Review.
+    - Note: a crashed UI run leaves a persisted review session that the next launch restores. To recover, uninstall the app from the simulator.
+  - **Not verified:** `#Preview` rendering, AX5 and Reduce Motion passes, and side-by-side geometry against `4:2`. These are deferred to the screen milestones.
 
 ### M3: Home and capture
 - **Figma:** `6:6`, `8:266`, `8:339`, `8:455`, `8:1241`, `9:1431`, `9:1536`, `65:6506`–`65:6965`.

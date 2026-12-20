@@ -35,10 +35,6 @@ enum ZuvanoColors {
     /// pickers, and progress stay in the same palette as the rest of the UI.
     static let accent = primaryText
 
-    /// Paste control when the clipboard has text that can be pasted.
-    static let pasteActiveBackground = Color(red: 33 / 255, green: 34 / 255, blue: 34 / 255)
-    static let pasteActiveForeground = Color(red: 245 / 255, green: 240 / 255, blue: 229 / 255)
-
     static let success = Color(.systemGreen)
     static let warning = Color(.systemOrange)
     static let error = Color(.systemRed)
@@ -51,6 +47,8 @@ enum ZuvanoColors {
     static let body = dynamic(light: 0x535D71, dark: 0xBDC7D9)
     static let hint = dynamic(light: 0x687184, dark: 0xA4B3CB)
     static let line = dynamic(light: 0xE5E4E1, dark: 0x344057)
+    /// Segmented-control track.
+    static let soft = dynamic(light: 0xEEF1F6, dark: 0x232F46)
     static let primary = dynamic(light: 0x204ADC, dark: 0x315AE4)
     static let onPrimary = Color.white
     static let link = dynamic(light: 0x204ADC, dark: 0x94B6FF)
@@ -69,7 +67,9 @@ enum ZuvanoColors {
         static let blue = Color(red: 81 / 255, green: 95 / 255, blue: 253 / 255)
     }
 
-    private static func dynamic(
+    // nonisolated: SwiftUI resolves the provider on its async render thread during animations;
+    // a MainActor-inherited closure traps there (dispatch_assert_queue).
+    nonisolated private static func dynamic(
         light: (CGFloat, CGFloat, CGFloat),
         dark: (CGFloat, CGFloat, CGFloat)
     ) -> Color {
@@ -79,7 +79,7 @@ enum ZuvanoColors {
         })
     }
 
-    private static func dynamic(light: UInt32, dark: UInt32) -> Color {
+    nonisolated private static func dynamic(light: UInt32, dark: UInt32) -> Color {
         func rgb(_ hex: UInt32) -> (CGFloat, CGFloat, CGFloat) {
             (CGFloat(hex >> 16 & 0xFF), CGFloat(hex >> 8 & 0xFF), CGFloat(hex & 0xFF))
         }

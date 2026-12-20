@@ -26,7 +26,7 @@ struct ZuvanoTopBar<Trailing: View>: View {
             Spacer()
             trailing
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 22)
         .padding(.top, 8)
         .padding(.bottom, 4)
     }
@@ -90,7 +90,7 @@ struct ZuvanoSegmentedControl: View {
     @Namespace private var namespace
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             ForEach(Array(titles.enumerated()), id: \.offset) { index, title in
                 let isSelected = index == selection
                 Button {
@@ -98,16 +98,16 @@ struct ZuvanoSegmentedControl: View {
                     selection = index
                 } label: {
                     Text(title)
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(isSelected ? ZuvanoColors.primaryText : ZuvanoColors.secondaryText)
+                        .zuvanoTextStyle(.link)
+                        .foregroundStyle(isSelected ? ZuvanoColors.ink : ZuvanoColors.body)
                         .frame(maxWidth: .infinity)
-                        .frame(minHeight: 44)
+                        .frame(minHeight: 42)
                         .contentShape(Rectangle())
                         .background {
                             if isSelected {
                                 RoundedRectangle(cornerRadius: ZuvanoRadius.innerControl, style: .continuous)
-                                    .fill(ZuvanoColors.cardBackground)
-                                    .shadow(color: .black.opacity(0.08), radius: 4, y: 1)
+                                    .fill(ZuvanoColors.card)
+                                    .zuvanoShadow(.card)
                                     .matchedGeometryEffect(id: "segment", in: namespace)
                             }
                         }
@@ -118,10 +118,10 @@ struct ZuvanoSegmentedControl: View {
         }
         .animation(reduceMotion ? nil : ZuvanoMotion.selection, value: selection)
         .zuvanoFeedback(.selection, trigger: selection)
-        .padding(4)
+        .padding(3)
         .background(
             RoundedRectangle(cornerRadius: ZuvanoRadius.control, style: .continuous)
-                .fill(ZuvanoColors.neutralFill)
+                .fill(ZuvanoColors.soft)
         )
     }
 }
@@ -132,16 +132,16 @@ struct ZuvanoScreenHeader: View {
     var subtitle: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             Text(title)
-                .font(.largeTitle.bold())
-                .foregroundStyle(ZuvanoColors.primaryText)
+                .zuvanoTextStyle(.heading)
+                .foregroundStyle(ZuvanoColors.ink)
                 .accessibilityAddTraits(.isHeader)
 
             if let subtitle {
                 Text(subtitle)
-                    .font(.body)
-                    .foregroundStyle(ZuvanoColors.secondaryText)
+                    .zuvanoTextStyle(.detail)
+                    .foregroundStyle(ZuvanoColors.body)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
