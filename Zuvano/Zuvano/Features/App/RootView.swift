@@ -147,7 +147,9 @@ struct RootView: View {
             }
             .discardConversationConfirmation(
                 isPresented: $showCancelConfirmation,
-                cancelTitle: "Keep Processing",
+                title: "Stop processing?",
+                message: "Discard this conversation and return to Home? Nothing has been added.",
+                cancelTitle: "Keep processing",
                 onDiscard: { Task { await coordinator.discardActiveIntake() } }
             )
         case .actionReview:
@@ -159,6 +161,7 @@ struct RootView: View {
                     canFinish: coordinator.canFinishReview,
                     onSkip: { id in Task { await coordinator.skipDraft(id: id) } },
                     onRestore: { id in Task { await coordinator.restoreDraft(id: id) } },
+                    onUpdateDraft: { draft in Task { await coordinator.updateDraft(draft) } },
                     onCreateAllReady: { Task { await coordinator.createAllReady() } },
                     onOpenSettings: { coordinator.openSystemSettings() },
                     onDone: { Task { await coordinator.finishReview() } },
@@ -217,7 +220,7 @@ struct RootView: View {
             }
         case .sourceText:
             if let text = coordinator.activeIntake?.extractedText {
-                SourceTextView(extractedText: text)
+                SourceTextView(extractedText: text, drafts: coordinator.drafts)
             }
         }
     }

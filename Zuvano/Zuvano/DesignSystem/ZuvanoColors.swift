@@ -59,6 +59,8 @@ enum ZuvanoColors {
     /// Figma "Color/warning"; named apart from the legacy `warning` token.
     static let warningInk = dynamic(light: 0x944F05, dark: 0xFFD18D)
     static let sand = dynamic(light: 0xFFF1D5, dark: 0x49371D)
+    /// Figma "Color/red" (destructive actions). Figma defines no Night value, so both modes share it.
+    static let red = dynamic(light: 0xB5322B, dark: 0xB5322B)
 
     /// Logo gradient stops (Home mark only).
     enum LogoGradient {

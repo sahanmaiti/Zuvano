@@ -223,6 +223,43 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - Every listed frame is reproducible with fixture drafts.
   - `AppFlowCoordinatorExecutionTests` stay green.
   - VoiceOver reads the destination, title, time and selected state.
+- **Result (done 2026-12-21):**
+  - **Review screen:**
+    - "Review plans" title with an X. The X keeps today's rule: finish when `canFinish`, otherwise confirm discard.
+    - The original-message card tints each draft's `sourcePhrase` by destination (D5) and opens the Original message screen.
+    - "N of M selected" with Select all / Deselect all.
+    - Footer pinned over the scrolling list, with a summary line. At accessibility sizes it scrolls with the content instead.
+  - **Cards (`FoundItemCard`):**
+    - Detailed destination cards (`6:161`) are used while selecting with up to two drafts.
+    - Compact rows are used for longer lists (`67:8770`) and once saving starts (`43:5507`).
+    - Missing start time → a sand "Choose a start time" chip that opens `.editDraft`. An approximate time reads "About 5:00 PM". Denied access → "Calendar access needed".
+  - **Selection:** the rules live in `ReviewSelection`, a pure type with 8 unit tests.
+    - Select all restores only rejected drafts; Deselect all skips only included drafts. Incomplete or confirmed drafts are never touched.
+    - "Included" equals `DraftValidator.canCreate`, so Save creates exactly what `createAllReady()` already creates.
+  - **Footer labels:**
+    - One included item: "Add to Calendar" or "Add to Reminders". Several: "Save N items".
+    - Nothing included and nothing saved: "Finish without saving" → confirmation → `discardActiveIntake`. This is the same outcome as Close → Discard.
+    - After a save: "Done", enabled when `canFinish` (unchanged).
+  - **Quick time sheet (D6, `QuickTimeSheet`):** offers the start ±30 minutes, keeps an event's length, clears the approximate flag, and saves through `updateDraft`. Only for pending drafts with a timed start; all-day and missing times go to the editor.
+  - **Discard confirmation:** now a content-sized bottom sheet with a red confirm button, using the native `.sheet`. Review uses "Discard these plans?" / "Discard plans" / "Keep reviewing". Processing uses "Stop processing?" / "Keep processing" (`65:7412`). Edit and Pipeline-failure keep their old copy until M6 and M8.
+  - **Original message (`8:988`):** the full text plus "Found in this message" and "Back to review".
+  - **Tokens:** added `ZuvanoColors.red` (#B5322B; Figma has no Night value, so both modes use it), a destructive role for `ZuvanoPrimaryButtonStyle`, and `zuvanoFittedSheet()`.
+  - **Tests:** the flow UI test uses the new labels ("Save 2 items", "Add to Reminders", "Keep reviewing", "Discard plans"); it opens a draft by tapping its card instead of "Edit Individually", which was removed.
+  - **Verified:**
+    - Full suite: 169 tests, 168 passed, 1 skipped.
+    - The flow UI test was recorded on the simulator.
+    - 13 fixture states were rendered with a temporary hosted-window test (not committed) and compared with `6:161`, `8:560`, `8:752`, `67:8770`, `43:5507`, `94:20682`/`94:20754` and `8:988`. They cover light, dark, a 375×667 screen and AX5.
+    - AX5 fixes made during this check: the footer scrolls with the content, and the selection bar stacks.
+  - **Not done (each is its own flow or a behavior change; needs a decision, Q9):**
+    - Single-item layouts: "Check the time" (`9:2120`, `43:5382`), "Review event" (`10:1645`), "Fix event / Skip event" (`72:9868`), "Saving the reminder first" (`72:9806`).
+    - "One item left / Skip this reminder?" (`67:8133`).
+    - The permission frames' footer pattern with "Open Settings" / "Back to review" (`67:7986`, `67:8060`). The notice keeps an inline "Open Settings" link instead.
+    - Status-mode subtitles under the title ("Your event is in Calendar.").
+    - "Saved plans" (`98:10410`) → M7.
+  - **Not verified:**
+    - VoiceOver reading on a device. Labels give the destination, title, time, location and state; the toggles read "Include/Exclude <title>" with Included/Excluded.
+    - Reduce Motion at runtime.
+    - Time ranges repeat AM/PM ("5:00 PM – 6:00 PM", where Figma has "5:00 – 6:00 PM"), because `ZuvanoDateFormatting.timeRange` is shared and wasn't changed.
 
 ### M6: Item detail and draft edit
 - **Figma:** `43:3968`–`43:4451`, `43:4783`–`43:5281`, `68:9354`, `68:9432`, `72:9592`–`72:9742`, `73:9874`, `73:9947`, `73:10071`.

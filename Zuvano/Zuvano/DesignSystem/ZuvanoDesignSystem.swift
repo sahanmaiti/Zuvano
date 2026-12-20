@@ -9,6 +9,7 @@ enum ZuvanoElevation {
     case card
     /// Primary and paste actions: 0 5 7.5 #183CD2 @ 18%.
     case primary
+    case none
 }
 
 extension View {
@@ -16,7 +17,7 @@ extension View {
     func zuvanoShadow(_ elevation: ZuvanoElevation) -> some View {
         let isCard = elevation == .card
         return shadow(
-            color: isCard
+            color: elevation == .none ? .clear : isCard
                 ? Color(red: 0x17 / 255, green: 0x27 / 255, blue: 0x46 / 255).opacity(0.05)
                 : Color(red: 0x18 / 255, green: 0x3C / 255, blue: 0xD2 / 255).opacity(0.18),
             radius: isCard ? 2.5 : 3.75,
@@ -267,8 +268,11 @@ struct ZuvanoSelectionMark: View {
 /// Full-width primary action (Figma "Action / primary").
 struct ZuvanoPrimaryButtonStyle: ButtonStyle {
     var isEnabled = true
+    /// `.destructive` gives the red, shadowless Figma "Discard" action.
+    var role: ButtonRole?
 
     func makeBody(configuration: Configuration) -> some View {
+        let isDestructive = role == .destructive
         configuration.label
             .zuvanoTextStyle(.button)
             .foregroundStyle(ZuvanoColors.onPrimary)
@@ -276,9 +280,9 @@ struct ZuvanoPrimaryButtonStyle: ButtonStyle {
             .frame(minHeight: ZuvanoSpacing.buttonHeight)
             .background(
                 RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous)
-                    .fill(ZuvanoColors.primary)
+                    .fill(isDestructive ? ZuvanoColors.red : ZuvanoColors.primary)
             )
-            .zuvanoShadow(.primary)
+            .zuvanoShadow(isDestructive ? .none : .primary)
             .opacity(isEnabled ? 1 : 0.42)
             .zuvanoPress(configuration.isPressed)
             .contentShape(RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous))
