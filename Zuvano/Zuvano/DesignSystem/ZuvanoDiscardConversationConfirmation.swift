@@ -1,100 +1,86 @@
 import SwiftUI
 
-/// Centered discard confirmation matching native iOS alert layout (title + destructive + cancel rows).
+/// Bottom-sheet confirmation for discarding work (Figma `8:1049`, `65:7412`, `100:10543`).
+/// The confirm action is red; the cancel action keeps the current screen.
 struct DiscardConversationConfirmationModifier: ViewModifier {
     @Binding var isPresented: Bool
+    let title: String
+    let message: String?
+    let confirmTitle: String
     let cancelTitle: String
     let onDiscard: () -> Void
 
-    @AccessibilityFocusState private var headingFocused: Bool
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $isPresented) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title)
+                    .zuvanoTextStyle(.section)
+                    .foregroundStyle(ZuvanoColors.ink)
+                    .accessibilityAddTraits(.isHeader)
+
+                if let message {
+                    Text(message)
+                        .zuvanoTextStyle(.detail)
+                        .foregroundStyle(ZuvanoColors.body)
+                        .padding(.top, 14)
+                }
+
+                Button(confirmTitle) {
+                    isPresented = false
+                    onDiscard()
+                }
+                .buttonStyle(ZuvanoPrimaryButtonStyle(role: .destructive))
+                .padding(.top, 28)
+
+                Button(cancelTitle) { isPresented = false }
+                    .buttonStyle(ZuvanoTextButtonStyle())
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 12)
+                    .keyboardShortcut(.cancelAction)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 24)
+            .padding(.top, 34)
+            .zuvanoFittedSheet()
+        }
+    }
+}
+
+/// Sizes a sheet to its content (scrolling when the content is taller than the screen), on paper.
+private struct ZuvanoFittedSheetModifier: ViewModifier {
+    @State private var height: CGFloat = 300
 
     func body(content: Content) -> some View {
-        content
-            .accessibilityHidden(isPresented)
-            .allowsHitTesting(!isPresented)
-            .overlay {
-                ZStack {
-                    if isPresented {
-                        Color.black.opacity(0.25)
-                            .ignoresSafeArea()
-                            .accessibilityHidden(true)
-                            .transition(.opacity)
-
-                        confirmationCard
-                            .transition(ZuvanoMotion.dialog(reduced: reduceMotion))
-                            .accessibilityElement(children: .contain)
-                            .accessibilityAddTraits(.isModal)
-                            .accessibilityAction(.escape) { isPresented = false }
-                            .onAppear { headingFocused = true }
-                    }
-                }
-                .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.confirmation, value: isPresented)
-                .allowsHitTesting(isPresented)
-                .accessibilityHidden(!isPresented)
-            }
-    }
-
-    private var confirmationCard: some View {
-        VStack(spacing: 0) {
-            Text("Discard this conversation?")
-                .font(.headline)
-                .foregroundStyle(ZuvanoColors.primaryText)
-                .multilineTextAlignment(.center)
-                .frame(maxWidth: .infinity)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 18)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityFocused($headingFocused)
-
-            Divider()
-
-            Button {
-                isPresented = false
-                onDiscard()
-            } label: {
-                Text("Discard")
-                    .font(.body)
-                    .foregroundStyle(ZuvanoColors.error)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
-            }
-            .buttonStyle(.plain)
-            .accessibilityHint("Discards this conversation and returns home.")
-
-            Divider()
-
-            Button {
-                isPresented = false
-            } label: {
-                Text(cancelTitle)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(ZuvanoColors.accent)
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
-            }
-            .buttonStyle(.plain)
-            .keyboardShortcut(.cancelAction)
-            .accessibilityHint("Returns to the current screen without discarding.")
+        ScrollView {
+            content.onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
         }
-        .frame(maxWidth: 300)
-        .background(
-            Color(.secondarySystemGroupedBackground),
-            in: RoundedRectangle(cornerRadius: 14, style: .continuous)
-        )
-        .shadow(color: .black.opacity(0.12), radius: 24, y: 8)
+        .scrollBounceBehavior(.basedOnSize)
+        .presentationDetents([.height(height)])
+        .presentationCornerRadius(32)
+        .presentationBackground(ZuvanoColors.paper)
+        .presentationDragIndicator(.visible)
     }
 }
 
 extension View {
+    func zuvanoFittedSheet() -> some View {
+        modifier(ZuvanoFittedSheetModifier())
+    }
+
     func discardConversationConfirmation(
         isPresented: Binding<Bool>,
+        title: String = "Discard this conversation?",
+        message: String? = nil,
+        confirmTitle: String = "Discard",
         cancelTitle: String,
         onDiscard: @escaping () -> Void
     ) -> some View {
         modifier(
             DiscardConversationConfirmationModifier(
                 isPresented: isPresented,
+                title: title,
+                message: message,
+                confirmTitle: confirmTitle,
                 cancelTitle: cancelTitle,
                 onDiscard: onDiscard
             )
