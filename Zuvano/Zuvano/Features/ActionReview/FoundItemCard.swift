@@ -11,6 +11,8 @@ struct FoundItemCard: View {
     var accessDenied = false
     /// Another item in this batch is saving, so a confirmed, unstarted one is queued behind it.
     var batchSaving = false
+    /// A failed save the user chose to skip ("Skip reminder").
+    var failureDismissed = false
     let onSkip: () -> Void
     let onRestore: () -> Void
     let onAdjustTime: () -> Void
@@ -79,7 +81,7 @@ struct FoundItemCard: View {
             }
             .padding(.top, 6)
         }
-        .opacity(isExcluded ? 0.55 : 1)
+        .opacity(isExcluded || isSkippedFailure ? 0.55 : 1)
         .padding(.horizontal, 17)
         .padding(.top, 15)
         .padding(.bottom, 17)
@@ -163,7 +165,7 @@ struct FoundItemCard: View {
             trailingAccessory
                 .frame(width: 44, height: 44)
         }
-        .opacity(isExcluded ? 0.55 : 1)
+        .opacity(isExcluded || isSkippedFailure ? 0.55 : 1)
         .padding(.leading, 14)
         .padding(.trailing, 8)
         .padding(.vertical, 14)
@@ -203,6 +205,8 @@ struct FoundItemCard: View {
             ProgressView()
                 .controlSize(.small)
                 .accessibilityHidden(true)
+        } else if isSkippedFailure {
+            EmptyView()
         } else if isFailed || (accessDenied && !canToggle) {
             Image(systemName: "exclamationmark.triangle")
                 .font(.system(size: 18, weight: .medium))
@@ -256,6 +260,8 @@ struct FoundItemCard: View {
         draft.confirmationState == .confirmed && draft.executionState == .failed
     }
 
+    private var isSkippedFailure: Bool { isFailed && failureDismissed }
+
     private var isExcluded: Bool { ReviewSelection.isExcluded(draft) }
     private var isIncluded: Bool { ReviewSelection.isIncluded(draft) }
 
@@ -269,6 +275,7 @@ struct FoundItemCard: View {
         if isExecuted { return "Added to \(destination)" }
         if isExecuting { return "Adding to \(destination)…" }
         if DraftExecutionEligibility.requiresCheckingDestination(draft) { return "Check \(destination)" }
+        if isSkippedFailure { return "Skipped" }
         if isFailed {
             return draft.executionError == .persistenceFailed ? "Couldn’t save changes" : "Couldn’t add to \(destination)"
         }

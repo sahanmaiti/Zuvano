@@ -204,6 +204,12 @@ final class LiveEventKitExecutionStore: EventKitExecutionStore {
         notes: String?,
         calendarIdentifier: String
     ) async throws -> String {
+        #if DEBUG
+        // UI-test hook: a reminder save that fails before writing, to reach "Couldn’t save" and "Skip reminder".
+        if ProcessInfo.processInfo.arguments.contains("-ZuvanoUITestFailReminderSaves") {
+            throw CocoaError(.featureUnsupported)
+        }
+        #endif
         EventKitExecutionDiagnostics.boundary("saveReminder.begin", entity: "reminder")
         nonisolated(unsafe) let store = eventStore
         let identifier = try await EventKitSaveWorker.saveReminder(

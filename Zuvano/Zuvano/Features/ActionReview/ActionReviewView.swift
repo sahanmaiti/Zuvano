@@ -25,7 +25,9 @@ struct ActionReviewView: View {
     @State private var showDiscardConfirmation = false
     @State private var showFinishConfirmation = false
     @State private var timeDraftID: UUID?
+    /// Kept after the sheet closes so its text doesn't blank out while it slides away.
     @State private var skipPrompt: (prompt: ReviewGuidance.Prompt, ids: [UUID])?
+    @State private var showSkipPrompt = false
 
     private var includableCount: Int {
         drafts.filter { DraftValidator.canCreate($0) }.count
@@ -46,7 +48,7 @@ struct ActionReviewView: View {
         Group {
             if drafts.isEmpty {
                 emptyState
-            } else if canFinish, let saved = ReviewGuidance.savedPlans(in: drafts) {
+            } else if canFinish, let saved = ReviewGuidance.savedPlans(in: drafts, dismissedFailureIDs: dismissedFailureIDs) {
                 SavedPlansView(saved: saved, onDone: onDone)
                     .transition(.opacity)
             } else {
@@ -79,7 +81,7 @@ struct ActionReviewView: View {
             QuickTimeSheet(draft: draft, onApply: onUpdateDraft)
         }
         .discardConversationConfirmation(
-            isPresented: Binding(get: { skipPrompt != nil }, set: { if !$0 { skipPrompt = nil } }),
+            isPresented: $showSkipPrompt,
             title: skipPrompt?.prompt.title ?? "",
             message: skipPrompt?.prompt.message,
             confirmTitle: skipPrompt?.prompt.confirm ?? "",
@@ -139,6 +141,7 @@ struct ActionReviewView: View {
                             style: cardStyle,
                             accessDenied: deniedPermissionKinds.contains(draft.actionKind == .calendarEvent ? .calendar : .reminders),
                             batchSaving: drafts.contains { $0.executionState == .executing },
+                            failureDismissed: dismissedFailureIDs.contains(draft.id),
                             onSkip: { onSkip(draft.id) },
                             onRestore: { onRestore(draft.id) },
                             onAdjustTime: { timeDraftID = draft.id }
@@ -303,7 +306,10 @@ struct ActionReviewView: View {
         case .skip(let title, let ids):
             button(title, primary: primary) { ids.forEach(onSkip) }
         case .dismissFailures(let title, let ids, let prompt):
-            button(title, primary: primary) { skipPrompt = (prompt, ids) }
+            button(title, primary: primary) {
+                skipPrompt = (prompt, ids)
+                showSkipPrompt = true
+            }
         }
     }
 

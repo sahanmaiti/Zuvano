@@ -45,9 +45,10 @@ nonisolated struct ReviewGuidance: Equatable {
     var secondary: Action?
 
     /// Every kept item is in Calendar or Reminders: the review ends on "All set" (Q3: shown for each such review).
-    static func savedPlans(in drafts: [ActionDraftSnapshot]) -> [ActionDraftSnapshot]? {
+    static func savedPlans(in drafts: [ActionDraftSnapshot], dismissedFailureIDs: Set<UUID> = []) -> [ActionDraftSnapshot]? {
         let saved = drafts.filter { $0.confirmationState == .confirmed && $0.executionState == .executed && $0.nativeIdentifier != nil }
-        guard !saved.isEmpty, drafts.allSatisfy({ saved.contains($0) || $0.confirmationState == .rejected }) else { return nil }
+        let skipped = { (d: ActionDraftSnapshot) in d.confirmationState == .rejected || dismissedFailureIDs.contains(d.id) }
+        guard !saved.isEmpty, drafts.allSatisfy({ saved.contains($0) || skipped($0) }) else { return nil }
         return saved
     }
 

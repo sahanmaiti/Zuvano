@@ -9,7 +9,9 @@ struct RecentActionItemsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var removalCount = 0
     @State private var editingItem: RecentActionItem?
+    /// Kept after the sheet closes so its message doesn't blank out while it slides away.
     @State private var deletionCandidate: RecentActionItem?
+    @State private var showDeletion = false
     @State private var showClearHistory = false
     @State private var didUpdate = false
 
@@ -73,10 +75,7 @@ struct RecentActionItemsView: View {
             RecentClearHistorySheet(onClear: { range in removeItems { store.clear(range) } })
         }
         .discardConversationConfirmation(
-            isPresented: Binding(
-                get: { deletionCandidate != nil },
-                set: { if !$0 { deletionCandidate = nil } }
-            ),
+            isPresented: $showDeletion,
             title: "Delete saved item?",
             message: deletionCandidate.map {
                 "Remove “\($0.title)” from Zuvano? The \($0.actionKind == .calendarEvent ? "event" : "reminder") will stay in \($0.destinationName)."
@@ -97,10 +96,10 @@ struct RecentActionItemsView: View {
             .buttonStyle(ZuvanoCardButtonStyle())
             .contextMenu {
                 Button("Edit", systemImage: "pencil") { editingItem = item }
-                Button("Delete", systemImage: "trash", role: .destructive) { deletionCandidate = item }
+                Button("Delete", systemImage: "trash", role: .destructive) { deletionCandidate = item; showDeletion = true }
             }
             .accessibilityAction(named: Text("Edit")) { editingItem = item }
-            .accessibilityAction(named: Text("Delete")) { deletionCandidate = item }
+            .accessibilityAction(named: Text("Delete")) { deletionCandidate = item; showDeletion = true }
 
             Rectangle()
                 .fill(ZuvanoColors.line)

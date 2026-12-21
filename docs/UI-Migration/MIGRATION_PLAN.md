@@ -475,6 +475,16 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
     - Delete did nothing. The shared confirmation sheet dismissed (clearing `deletionCandidate`) before running its action. Now the sheet runs `onDiscard` first. This also fixes M5b’s "Skip reminder" confirmation for failed items, which had the same bug.
     - The audit reported "Dynamic Type partially unsupported" on the TODAY overline. `.textCase(.uppercase)` hides the scalable font from accessibility, so section titles are now uppercased in the string, and VoiceOver reads the normal word.
     - The audit reported clipped row titles at large sizes, so `RecentActionRow` text now wraps at every size (Home's recent rows too).
+  - **Skip reminder follow-up (2026-12-21):**
+    - After "Skip reminder" with the other item saved, the review now ends on "All set." like any other skip (`savedPlans(in:dismissedFailureIDs:)`, unit-tested). Before, it stayed on "Review plans" with the failed card.
+    - A skipped failure's card reads "Skipped", dimmed like an excluded item, with no warning icon (it kept "Couldn’t add to Reminders" and the warning).
+    - The Skip and Delete sheets keep their text while closing: each now has its own `isPresented` flag, so clearing the prompt no longer blanks the title, message and button mid-dismiss.
+    - Verified with hosted renders (before, after with a saved item, after with nothing saved; light, dark, AX5) and the full suite: 194 tests, 193 passed, 1 skipped.
+    - Running app (`SkipFailedSaveFlowTests`, with the user-approved debug hook `-ZuvanoUITestFailReminderSaves`):
+      - "Save 2 items" → "Save your plans" → both iOS prompts → the event saves and the reminder fails: "One item left", "Couldn’t save to Reminders."
+      - Try again fails again; Skip reminder → "Skip this reminder?" → Go back keeps it; Skip reminder → confirm → "All set." with only the event (accessibility audit passes); Done → Home "Event saved to Calendar".
+      - A screen recording of the run shows both closes (Go back and confirm) keep the sheet's title, message and buttons until it is gone.
+    - The hook lives in `LiveEventKitExecutionStore.saveReminder` under `#if DEBUG` and throws before anything is written. A Release build was checked: the argument string is not in the binary.
   - **Not verified:** `RecentActionClearRange.title`/`systemImage` are now unused (the store file is unchanged); they are removed in M13.
 
 ### M10: Settings restructure
