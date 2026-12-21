@@ -525,6 +525,18 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
 - **Scope:** `ZuvanoShare/ShareViewController.swift`. Colors and fonts only, and the fonts must also be added to the extension target's Info.plist (D1).
 - **Preserve:** the handoff writer, the 2 s failure display, and auto-return.
 - **Acceptance:** `ShareHandoffTests` stay green; check the extension manually from Messages and Photos.
+- **M11 Result (2026-12-21):**
+  - **Opening (`65:7015`) and Failure (`65:7074`):** paper background, the paper boat (Opening) or a 72 pt sand tile with a warning triangle (Failure), a Newsreader `section` title and a DM Sans `detail` line. "Couldn't open that share" / "Try pasting the text instead." is now a title and a body line. The failure state cross-fades in and moves VoiceOver focus to its title.
+  - **Extension resources:** `ZuvanoShare/Fonts` (Newsreader Medium, DM Sans Regular, copied) with `UIAppFonts` in the extension's `Info.plist` (D1), and `ZuvanoShare/Assets.xcassets` with only the paper boat. Copies keep the extension from carrying the app's photo assets. Colors mirror `ZuvanoColors` in a private `ShareStyle` (the extension can't import the app's design system). Type scales with Dynamic Type and re-renders on text size or appearance changes.
+  - **Unchanged:** the handoff writer, the open-URL path, the 2 s failure display and auto-return.
+  - **Not built (conflict):** `8:502` shows a confirmation sheet (Original message preview, Open in Zuvano). That adds a step before the handoff, which is a behavior change; the extension still opens Zuvano straight away. `65:7114` is the host app and needs nothing.
+  - **Deviations:** the system sizes the extension's sheet, so the content is centered rather than pinned to the top of a 389 pt sheet. In Midnight the boat's navy mast is faint on the dark paper (same art as the app).
+  - **Verified:**
+    - Build: the fonts and `Assets.car` are in the `.appex`.
+    - Temporary hosted renders of Opening and Failure in light, dark and AX5 compared with Figma (not committed).
+    - A live share of a photo from Photos on the simulator (temporary UI test, not committed): the extension shows Opening in Newsreader and DM Sans with the boat, then opens Zuvano, which processes the photo.
+    - Full suite 197 tests, 196 passed, 1 skipped.
+  - **Not verified:** a share from Messages, the failure state in a live share, and a physical device.
 
 ### M12: Optional features (each needs approval)
 - **Tour (D3):** frames `8:232`, `31:3380`–`31:4019`, `67:8923`–`67:9163`. A practice flow that never touches EventKit, shown on first launch, skipped for incoming shares, and reachable from Settings via "View introduction".
