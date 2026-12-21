@@ -72,12 +72,19 @@ struct ZuvanoGroupedCard<Content: View>: View {
                 }
             }
         }
-        .background(
-            RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous)
+        .zuvanoOutlinedCard()
+    }
+}
+
+extension View {
+    /// White card with a hairline border (grouped field cards, notes, map prompts).
+    func zuvanoOutlinedCard(cornerRadius: CGFloat = ZuvanoRadius.card) -> some View {
+        background(
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .fill(ZuvanoColors.card)
         )
         .overlay(
-            RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous)
+            RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                 .strokeBorder(ZuvanoColors.line, lineWidth: 0.8)
         )
     }
@@ -89,42 +96,79 @@ struct ZuvanoRow<Accessory: View>: View {
     let title: String
     var value: String?
     var showsChevron = false
+    /// Settings rows are 60 pt; field rows in item cards are 44 pt.
+    var minHeight: CGFloat = 60
     @ViewBuilder var accessory: Accessory
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: systemImage)
-                .font(.system(size: 18))
-                .foregroundStyle(ZuvanoColors.link)
-                .frame(width: 19)
-                .accessibilityHidden(true)
-            Text(title)
-                .zuvanoTextStyle(.medium)
-                .foregroundStyle(ZuvanoColors.ink)
-            Spacer(minLength: 8)
-            if let value {
-                Text(value)
-                    .zuvanoTextStyle(.small)
-                    .foregroundStyle(ZuvanoColors.body)
-                    .multilineTextAlignment(.trailing)
-            }
-            accessory
-            if showsChevron {
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 13, weight: .semibold))
-                    .foregroundStyle(ZuvanoColors.hint)
-                    .accessibilityHidden(true)
+        Group {
+            // At accessibility sizes the value moves under the label instead of squeezing beside it.
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 10) {
+                        icon
+                        titleText
+                        Spacer(minLength: 8)
+                        chevron
+                    }
+                    if let value {
+                        Text(value)
+                            .zuvanoTextStyle(.small)
+                            .foregroundStyle(ZuvanoColors.body)
+                    }
+                    accessory
+                }
+                .padding(.vertical, 10)
+            } else {
+                HStack(spacing: 10) {
+                    icon
+                    titleText
+                    Spacer(minLength: 8)
+                    if let value {
+                        Text(value)
+                            .zuvanoTextStyle(.small)
+                            .foregroundStyle(ZuvanoColors.body)
+                            .multilineTextAlignment(.trailing)
+                    }
+                    accessory
+                    chevron
+                }
             }
         }
         .padding(.horizontal, 16)
-        .frame(minHeight: 60)
+        .frame(minHeight: minHeight)
         .contentShape(Rectangle())
+    }
+
+    private var icon: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 18))
+            .foregroundStyle(ZuvanoColors.link)
+            .frame(width: 19)
+            .accessibilityHidden(true)
+    }
+
+    private var titleText: some View {
+        Text(title)
+            .zuvanoTextStyle(.medium)
+            .foregroundStyle(ZuvanoColors.ink)
+    }
+
+    @ViewBuilder
+    private var chevron: some View {
+        if showsChevron {
+            Image(systemName: "chevron.right")
+                .font(.system(size: 13, weight: .semibold))
+                .foregroundStyle(ZuvanoColors.hint)
+                .accessibilityHidden(true)
+        }
     }
 }
 
 extension ZuvanoRow where Accessory == EmptyView {
-    init(systemImage: String, title: String, value: String? = nil, showsChevron: Bool = false) {
-        self.init(systemImage: systemImage, title: title, value: value, showsChevron: showsChevron) {
+    init(systemImage: String, title: String, value: String? = nil, showsChevron: Bool = false, minHeight: CGFloat = 60) {
+        self.init(systemImage: systemImage, title: title, value: value, showsChevron: showsChevron, minHeight: minHeight) {
             EmptyView()
         }
     }
@@ -134,12 +178,14 @@ extension ZuvanoRow where Accessory == EmptyView {
 struct ZuvanoNoticeCard: View {
     var systemImage = "info.circle"
     let text: String
+    /// Sand warning variant (Figma "Notice / warning"): something must be fixed first.
+    var isWarning = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 11) {
             Image(systemName: systemImage)
                 .font(.system(size: 17))
-                .foregroundStyle(ZuvanoColors.link)
+                .foregroundStyle(isWarning ? ZuvanoColors.warningInk : ZuvanoColors.link)
                 .accessibilityHidden(true)
             Text(text)
                 .zuvanoTextStyle(.small)
@@ -149,8 +195,9 @@ struct ZuvanoNoticeCard: View {
         .padding(16)
         .background(
             RoundedRectangle(cornerRadius: 18, style: .continuous)
-                .fill(ZuvanoColors.reminderSurface)
+                .fill(isWarning ? ZuvanoColors.sand : ZuvanoColors.reminderSurface)
         )
+        .accessibilityElement(children: .combine)
     }
 }
 
