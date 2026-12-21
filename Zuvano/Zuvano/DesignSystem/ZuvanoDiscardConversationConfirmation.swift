@@ -26,8 +26,10 @@ struct DiscardConversationConfirmationModifier: ViewModifier {
                 }
 
                 Button(confirmTitle) {
-                    isPresented = false
+                    // Act first: a binding derived from optional state (`deletionCandidate != nil`) clears
+                    // that state on dismiss, and `onDiscard` usually reads it.
                     onDiscard()
+                    isPresented = false
                 }
                 .buttonStyle(ZuvanoPrimaryButtonStyle(role: .destructive))
                 .padding(.top, 28)

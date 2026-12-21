@@ -179,7 +179,7 @@ struct FoundItemCard: View {
         if let statusLine { return statusLine }
         if accessDenied, !isExecuted { return "\(isEvent ? "Calendar" : "Reminders") access needed" }
         // Confirmed and queued behind another save (Figma `67:8213`).
-        if batchSaving, draft.confirmationState == .confirmed, draft.executionState == .notStarted {
+        if isQueued {
             return "Waiting for \(isEvent ? "Calendar" : "Reminders")"
         }
         if let warningLine { return warningLine }
@@ -199,7 +199,7 @@ struct FoundItemCard: View {
                 .foregroundStyle(ZuvanoColors.green)
                 .transition(ZuvanoMotion.checkmark(reduced: reduceMotion))
                 .accessibilityHidden(true)
-        } else if isExecuting {
+        } else if isExecuting || isQueued {
             ProgressView()
                 .controlSize(.small)
                 .accessibilityHidden(true)
@@ -245,6 +245,11 @@ struct FoundItemCard: View {
 
     private var isExecuting: Bool {
         draft.confirmationState == .confirmed && draft.executionState == .executing
+    }
+
+    /// Confirmed and waiting behind another save in this batch (Figma `67:8213`).
+    private var isQueued: Bool {
+        batchSaving && draft.confirmationState == .confirmed && draft.executionState == .notStarted
     }
 
     private var isFailed: Bool {
