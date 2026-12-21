@@ -9,103 +9,69 @@ struct PipelineFailureView: View {
     @State private var showDiscardConfirmation = false
 
     var body: some View {
-        GeometryReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    Spacer()
-
-                    ZuvanoIllustration(
-                        primarySymbol: "text.bubble.fill",
-                        badgeSymbol: "exclamationmark",
-                        badgeColors: [Color(.systemPink), ZuvanoColors.error]
-                    )
-                    .padding(.bottom, 28)
-
-                    VStack(spacing: 12) {
-                        Text(failureTitle)
-                            .font(.largeTitle.bold())
-                            .accessibilityAddTraits(.isHeader)
-                            .foregroundStyle(ZuvanoColors.primaryText)
-                            .multilineTextAlignment(.center)
-
-                        Text(failureDescription)
-                            .font(.body)
-                            .foregroundStyle(ZuvanoColors.secondaryText)
-                            .multilineTextAlignment(.center)
-
-                        Text("This might be due to an unclear image, unsupported format, or transcription error.")
-                            .font(.subheadline)
-                            .foregroundStyle(ZuvanoColors.tertiaryText)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(.horizontal, 28)
-
-                    Spacer()
-
-                    VStack(spacing: 10) {
-                        if showsRetry {
-                            Button("Try Again", systemImage: "arrow.clockwise", action: onRetry)
-                                .buttonStyle(ZuvanoPrimaryButtonStyle())
-                                .accessibilityHint(retryAccessibilityHint)
-                        }
-
-                        if showsManualTextEntry {
-                            Button("Enter Text Manually", systemImage: "square.and.pencil", action: onEnterText)
-                                .buttonStyle(ZuvanoSecondaryButtonStyle())
-                                .accessibilityHint("Type the conversation text manually.")
-                        }
-
-                        Button("Discard", systemImage: "trash", role: .destructive) {
-                            showDiscardConfirmation = true
-                        }
-                        .buttonStyle(ZuvanoSecondaryButtonStyle(role: .destructive))
-                    }
-                    .padding(.horizontal, 20)
-                    .padding(.bottom, 8)
+        ZuvanoOutcomeScreen(
+            title: failureTitle,
+            message: failureDescription,
+            onClose: { showDiscardConfirmation = true },
+            art: { ZuvanoOutcomeSymbol(systemImage: symbol) },
+            actions: {
+                if showsRetry {
+                    Button("Try again", action: onRetry)
+                        .buttonStyle(ZuvanoPrimaryButtonStyle())
+                        .accessibilityHint(retryAccessibilityHint)
                 }
-                .padding(.top, 40)
-                .frame(minHeight: proxy.size.height)
+                if showsManualTextEntry {
+                    Button("Enter text", action: onEnterText)
+                        .buttonStyle(ZuvanoTextButtonStyle())
+                        .accessibilityHint("Type the message from your screenshot.")
+                } else {
+                    Button("Discard") { showDiscardConfirmation = true }
+                        .buttonStyle(ZuvanoTextButtonStyle(color: ZuvanoColors.red))
+                }
             }
-            .scrollBounceBehavior(.basedOnSize)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .zuvanoContentBackground()
-        .toolbar(.hidden, for: .navigationBar)
-        .safeAreaInset(edge: .top) {
-            ZuvanoTopBar(onBack: { showDiscardConfirmation = true })
-        }
+        )
         .discardConversationConfirmation(
             isPresented: $showDiscardConfirmation,
+            title: "Discard this input?",
+            message: "The original conversation will be removed from Zuvano.",
             cancelTitle: "Keep",
             onDiscard: onDiscard
         )
     }
 
+    // Figma: `65:7457` stopped, `9:1684` hard to read, `65:7496` couldn't find details, `65:7535` unsupported.
+    private var symbol: String {
+        if intake.failureReason == .interrupted { return "clock.arrow.circlepath" }
+        return intake.failedStage == nil ? "exclamationmark.triangle" : "text.viewfinder"
+    }
+
     private var failureTitle: String {
         if intake.failureReason == .interrupted {
-            return "Processing was interrupted"
+            return "Processing stopped"
         }
         switch intake.failedStage {
         case .extraction:
-            return "Couldn't read the screenshot"
+            return showsManualTextEntry ? "Hard to read" : "Couldn’t read this"
         case .understanding, .draftGeneration:
-            return "Couldn't process this conversation"
+            return "Couldn’t find details"
         case .none:
-            return "That content can't be used"
+            return "Unsupported input"
         }
     }
 
     private var failureDescription: String {
         if intake.failureReason == .interrupted {
-            return "We stopped before finishing. Try again when you're ready, or discard this conversation."
+            return "Your conversation is still here. Try again to finish finding plans."
         }
         switch intake.failedStage {
         case .extraction:
-            return "We ran into an issue reading this screenshot."
+            return showsManualTextEntry
+                ? "Some of the text in this photo is unclear. Try a sharper screenshot or enter the message yourself."
+                : "Something went wrong while reading this message. Try again."
         case .understanding, .draftGeneration:
-            return "We ran into an issue while trying to extract events, tasks and reminders from this content."
+            return "Something went wrong while reading dates and tasks. Try processing this conversation again."
         case .none:
-            return "We couldn't use this content."
+            return "Zuvano needs a message or a screenshot. Discard this item to try something else."
         }
     }
 

@@ -393,6 +393,34 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - Unsupported input has no retry.
   - Alerts stay system alerts (§23 "iOS owns the alert").
 - **Acceptance:** the failure-reason → copy mapping is unit-tested if it moves, and the frames match.
+- **M8 Result (2026-12-21):**
+  - **New `ZuvanoOutcomeScreen`** (DesignSystem): X, a 72 pt sand symbol tile (or art), a serif heading, copy, then a primary button and a link. It is used by the failure screen and the empty Review.
+  - **`PipelineFailureView`:** same retry, enter-text and discard rules per stage, with Figma copy.
+    - "Processing stopped" (interrupted, `65:7457`): Try again, then Discard.
+    - "Hard to read" (image extraction, `9:1684`): Try again, then Enter text.
+    - "Couldn’t find details" (understanding or draft generation, `65:7496`): Try again, then Discard.
+    - "Unsupported input" (no stage, `65:7535`): Discard only, still no retry.
+    - Text extraction failures, which have no frame, read "Couldn’t read this".
+    - The discard sheet reads "Discard this input?" / "The original conversation will be removed from Zuvano." / Keep (`65:7568`).
+  - **Empty Review → "No plans found"** (`9:1637`):
+    - Paper boat, Enter text, and Back to Home.
+    - Enter text is an additive shortcut: `finishReview`, then `showHomeTextEntry`, both existing coordinator calls.
+    - The VoiceOver announcement changed from "Nothing actionable found." to "No plans found." (test updated).
+  - **Manual entry:**
+    - From a failed screenshot, the subtitle reads "Type the message from your screenshot." (`67:9217`).
+    - Discard uses the house sheet: "Discard this text?" / "You can still retry the original screenshot." / Keep editing (`68:9204`). The Home entry uses the same sheet without the message.
+  - **Alerts:** stay system alerts. Copy aligned to `65:7612`/`65:7720`/`67:8513`/`67:8621`:
+    - "There’s no text to paste. Copy a message and try again."
+    - "Can’t use that photo" / "Try another photo or paste the text instead."
+    - The other alerts already matched.
+  - **Accessibility:** the 40 pt serif title is capped at AX2 so single words don't break ("Unsupporte-d"). Body copy scales fully, and footers scroll with content at AX sizes.
+  - **Verified:**
+    - Full suite on a clean simulator: 186 tests, 185 passed, 1 skipped.
+    - The 4 failure states, the empty Review and transcription entry were rendered in light, dark and AX5 with a temporary hosted-window test (not committed) and compared with the frames.
+  - **Not verified:**
+    - The failure-reason → copy mapping stayed private to the view, so it has no unit test (it did not move).
+    - The discard sheets were not rendered (it is an existing component).
+    - `ZuvanoIllustration` is now unused; it is removed in M13.
 
 ### M9: Recently saved
 - **Figma:** `9:743`–`9:980`, `9:1164`–`9:1367`, `9:1877`–`9:2077`, `64:5068`–`64:6040`.

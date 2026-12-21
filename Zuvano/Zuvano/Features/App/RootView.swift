@@ -171,6 +171,12 @@ struct RootView: View {
                     onDismissFailure: { id in coordinator.dismissFailedDraft(id: id) },
                     onOpenSettings: { coordinator.openSystemSettings() },
                     onDone: { Task { await coordinator.finishReview() } },
+                    onEnterText: {
+                        Task {
+                            await coordinator.finishReview()
+                            if coordinator.flow == .home { coordinator.showHomeTextEntry() }
+                        }
+                    },
                     onDiscard: { Task { await coordinator.discardActiveIntake() } }
                 )
             } else {
@@ -190,6 +196,7 @@ struct RootView: View {
         case .manualTextEntry:
             ManualTextEntryView(
                 isSubmitting: coordinator.isWorking,
+                isTranscribing: true,
                 onSubmit: { text in Task { await coordinator.submitManualText(text) } },
                 onCancel: { coordinator.flow = .pipelineFailure }
             )

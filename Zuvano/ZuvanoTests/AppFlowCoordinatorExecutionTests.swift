@@ -389,7 +389,7 @@ struct AppFlowCoordinatorExecutionTests {
         await processing
         #expect(coordinator.flow == .actionReview)
         #expect(coordinator.drafts.isEmpty)
-        #expect(coordinator.feedback?.announcement == "Nothing actionable found.")
+        #expect(coordinator.feedback?.announcement == "No plans found.")
         #expect(coordinator.feedback?.haptic == .imported)
     }
 

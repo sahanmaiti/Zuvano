@@ -8,6 +8,8 @@ struct ManualTextEntryView: View {
     @State private var showDiscardConfirmation = false
 
     let isSubmitting: Bool
+    /// Typing out a screenshot that couldn't be read (Figma `67:9217`); its original stays retryable.
+    var isTranscribing = false
     let onSubmit: (String) -> Void
     let onCancel: () -> Void
 
@@ -16,7 +18,7 @@ struct ManualTextEntryView: View {
             VStack(alignment: .leading, spacing: 0) {
                 ZuvanoScreenHeader(
                     title: "Enter text",
-                    subtitle: "Type or paste a message to find plans."
+                    subtitle: isTranscribing ? "Type the message from your screenshot." : "Type or paste a message to find plans."
                 )
 
                 field
@@ -57,14 +59,13 @@ struct ManualTextEntryView: View {
             ZuvanoTopBar(onBack: handleCancel, backSystemImage: "xmark")
         }
         .disabled(isSubmitting)
-        .confirmationDialog(
-            "Discard entered text?",
+        .discardConversationConfirmation(
             isPresented: $showDiscardConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Discard", role: .destructive, action: onCancel)
-            Button("Keep Editing", role: .cancel) {}
-        }
+            title: "Discard this text?",
+            message: isTranscribing ? "You can still retry the original screenshot." : nil,
+            cancelTitle: "Keep editing",
+            onDiscard: onCancel
+        )
         .onAppear {
             isEditorFocused = true
         }

@@ -18,6 +18,8 @@ struct ActionReviewView: View {
     let onDismissFailure: (UUID) -> Void
     let onOpenSettings: () -> Void
     let onDone: () -> Void
+    /// Nothing was found: leave this conversation and type a new message.
+    let onEnterText: () -> Void
     let onDiscard: () -> Void
 
     @State private var showDiscardConfirmation = false
@@ -324,49 +326,25 @@ struct ActionReviewView: View {
 
     // MARK: Empty state
 
+    /// No plans found (Figma `9:1637`). Nothing is saved yet, so leaving needs no confirmation.
     private var emptyState: some View {
-        GeometryReader { proxy in
-            ScrollView {
-                VStack(spacing: 0) {
-                    Spacer()
-
-                    ZuvanoIllustration(
-                        primarySymbol: "text.bubble.fill",
-                        badgeSymbol: "magnifyingglass"
-                    )
-                    .padding(.bottom, 28)
-
-                    VStack(spacing: 12) {
-                        Text("Nothing actionable found")
-                            .font(.largeTitle.bold())
-                            .accessibilityAddTraits(.isHeader)
-                            .foregroundStyle(ZuvanoColors.primaryText)
-                            .multilineTextAlignment(.center)
-
-                        Text("We couldn't find any events, tasks or reminders in this conversation.")
-                            .font(.body)
-                            .foregroundStyle(ZuvanoColors.secondaryText)
-                            .multilineTextAlignment(.center)
-
-                        Text("This might be a casual chat or a conversation without specific plans or commitments.")
-                            .font(.subheadline)
-                            .foregroundStyle(ZuvanoColors.tertiaryText)
-                            .multilineTextAlignment(.center)
-                    }
-                    .padding(.horizontal, 28)
-
-                    Spacer()
-
-                    Button("Done", action: onDone)
-                        .buttonStyle(ZuvanoPrimaryButtonStyle())
-                        .padding(.horizontal, 20)
-                        .padding(.bottom, 8)
-                }
-                .padding(.top, 40)
-                .frame(minHeight: proxy.size.height)
+        ZuvanoOutcomeScreen(
+            title: "No plans found",
+            message: "Try a message with a clear date or a task, like “Pick up peaches on Friday at 6 PM.”",
+            onClose: onDone,
+            art: {
+                // Laid out like the 72 pt symbol tile; the boat art's transparent margin overflows.
+                Image(decorative: "PaperBoat")
+                    .frame(width: 140, height: 72)
+            },
+            actions: {
+                Button("Enter text", action: onEnterText)
+                    .buttonStyle(ZuvanoPrimaryButtonStyle())
+                    .accessibilityHint("Type a new message to find plans.")
+                Button("Back to Home", action: onDone)
+                    .buttonStyle(ZuvanoTextButtonStyle())
             }
-            .scrollBounceBehavior(.basedOnSize)
-        }
+        )
     }
 }
 
