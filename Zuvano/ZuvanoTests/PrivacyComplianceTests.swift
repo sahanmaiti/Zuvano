@@ -43,7 +43,7 @@ struct PrivacyComplianceTests {
     @Test func releaseInfoPlistShipsTheProductionWebsiteTermsSupportAndEmail() {
         let info = appBundle.infoDictionary
         let links = ZuvanoExternalLinks.links(in: info)
-        #expect(links.map(\.title) == ["Privacy Policy", "Website", "Terms of Use", "Support", "Support Email"])
+        #expect(links.map(\.title) == ["Privacy Policy", "Website", "Terms of Use", "Support", "Email support"])
         #expect(links.map(\.url.absoluteString) == [
             "https://zuvano.sahanmaiti.workers.dev/privacy",
             "https://zuvano.sahanmaiti.workers.dev",

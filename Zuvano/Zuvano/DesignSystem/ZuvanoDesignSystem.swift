@@ -153,6 +153,9 @@ struct ZuvanoRow<Accessory: View>: View {
         Text(title)
             .zuvanoTextStyle(.medium)
             .foregroundStyle(ZuvanoColors.ink)
+            // At AX5 a single long word ("Appearance") would break mid-word: keep it on one line and shrink it.
+            .lineLimit(title.contains(" ") ? nil : 1)
+            .minimumScaleFactor(0.8)
     }
 
     @ViewBuilder
@@ -379,12 +382,14 @@ struct ZuvanoTextButtonStyle: ButtonStyle {
 /// 44 pt circular icon (Figma "Control / …"); the label for buttons and navigation links.
 struct ZuvanoCircularIcon: View {
     let systemImage: String
+    /// 44 pt controls; the Share guide shows the same control at 68 pt (Figma `9:2185`).
+    var size: CGFloat = 44
 
     var body: some View {
         Image(systemName: systemImage)
-            .font(.system(size: 17, weight: .medium))
+            .font(.system(size: size * 17 / 44, weight: .medium))
             .foregroundStyle(ZuvanoColors.ink)
-            .frame(width: 44, height: 44)
+            .frame(width: size, height: size)
             .background(Circle().fill(ZuvanoColors.card))
             .overlay(Circle().strokeBorder(ZuvanoColors.line, lineWidth: 0.65))
             .zuvanoShadow(.card)

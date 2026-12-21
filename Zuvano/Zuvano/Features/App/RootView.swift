@@ -209,7 +209,15 @@ struct RootView: View {
     private func destination(for route: ZuvanoRoute, coordinator: AppFlowCoordinator) -> some View {
         switch route {
         case .settings:
-            SettingsView(onOpenSystemSettings: { coordinator.openSystemSettings() })
+            SettingsView()
+        case .settingsPrivacy:
+            SettingsPrivacyView()
+        case .settingsAccess:
+            SettingsAccessView(onOpenSystemSettings: { coordinator.openSystemSettings() })
+        case .settingsAbout:
+            SettingsAboutView()
+        case .shareGuide:
+            ShareGuideView()
         case .recents:
             RecentActionItemsView(store: coordinator.recentStore)
         case .recentDetail(let item):
