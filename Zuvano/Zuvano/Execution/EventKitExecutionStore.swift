@@ -28,7 +28,7 @@ struct EventKitContainerEnvironment: Sendable {
 }
 
 enum EventKitExecutionDiagnostics {
-    private nonisolated(unsafe) static let logger = Logger(
+    private nonisolated static let logger = Logger(
         subsystem: Bundle.main.bundleIdentifier ?? "com.zuvano.app",
         category: "DraftExecution"
     )
