@@ -126,7 +126,7 @@ struct ActionReviewView: View {
                     NavigationLink(value: ZuvanoRoute.sourceText) {
                         SourceMessageCard(text: text, drafts: drafts)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(ZuvanoCardButtonStyle())
                     .accessibilityHint("Shows the full message.")
                     .padding(.top, 26)
                 }

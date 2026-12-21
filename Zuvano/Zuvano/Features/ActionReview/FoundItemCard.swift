@@ -59,7 +59,7 @@ struct FoundItemCard: View {
                 .frame(minHeight: 32)
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ZuvanoCardButtonStyle())
             .accessibilityLabel(accessibilityLabel)
             .accessibilityHint("Opens this item.")
 
@@ -113,7 +113,7 @@ struct FoundItemCard: View {
 
             if canAdjustTime {
                 Button(action: onAdjustTime) { chip }
-                    .buttonStyle(.plain)
+                    .buttonStyle(ZuvanoCardButtonStyle())
                     .accessibilityLabel("Time, \(Self.chipText(start: start, when: draft.when, approximate: isApproximate))")
                     .accessibilityHint("Adjusts the time.")
             } else {
@@ -128,7 +128,7 @@ struct FoundItemCard: View {
                     .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     .background(ZuvanoColors.sand, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ZuvanoCardButtonStyle())
         } else if !isEvent {
             Text("No due date")
                 .zuvanoTextStyle(.small)
@@ -158,7 +158,7 @@ struct FoundItemCard: View {
                 }
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(ZuvanoCardButtonStyle())
             .accessibilityLabel(accessibilityLabel)
             .accessibilityHint("Opens this item.")
 
