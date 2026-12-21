@@ -100,7 +100,9 @@ struct ActionReviewView: View {
                         .zuvanoTextStyle(.heading)
                         .foregroundStyle(ZuvanoColors.ink)
                         .accessibilityAddTraits(.isHeader)
-                        .contentTransition(.opacity)
+                        // Swap, then fade in: a cross-fade would draw both headings at once.
+                        .id(guidance.title)
+                        .transition(ZuvanoMotion.replacement)
                     Spacer(minLength: 12)
                     ZuvanoCircularButton(systemImage: "xmark", action: handleClose)
                         .accessibilityLabel("Close")

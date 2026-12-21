@@ -22,8 +22,10 @@ struct ProcessingView: View {
                     .zuvanoTextStyle(.heading)
                     .foregroundStyle(ZuvanoColors.ink)
                     .multilineTextAlignment(.center)
-                    .contentTransition(reduceMotion ? .identity : .opacity)
                     .accessibilityAddTraits(.isHeader)
+                    // A cross-fade between two headlines draws both at once; swap, then fade in the new one.
+                    .id(headline)
+                    .transition(ZuvanoMotion.replacement)
                     .padding(.top, 26)
 
                 VStack(spacing: 0) {
