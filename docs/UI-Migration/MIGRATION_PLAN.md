@@ -250,16 +250,41 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
     - The flow UI test was recorded on the simulator.
     - 13 fixture states were rendered with a temporary hosted-window test (not committed) and compared with `6:161`, `8:560`, `8:752`, `67:8770`, `43:5507`, `94:20682`/`94:20754` and `8:988`. They cover light, dark, a 375×667 screen and AX5.
     - AX5 fixes made during this check: the footer scrolls with the content, and the selection bar stacks.
-  - **Not done (each is its own flow or a behavior change; needs a decision, Q9):**
-    - Single-item layouts: "Check the time" (`9:2120`, `43:5382`), "Review event" (`10:1645`), "Fix event / Skip event" (`72:9868`), "Saving the reminder first" (`72:9806`).
-    - "One item left / Skip this reminder?" (`67:8133`).
-    - The permission frames' footer pattern with "Open Settings" / "Back to review" (`67:7986`, `67:8060`). The notice keeps an inline "Open Settings" link instead.
-    - Status-mode subtitles under the title ("Your event is in Calendar.").
-    - "Saved plans" (`98:10410`) → M7.
-  - **Not verified:**
-    - VoiceOver reading on a device. Labels give the destination, title, time, location and state; the toggles read "Include/Exclude <title>" with Included/Excluded.
-    - Reduce Motion at runtime.
+  - **Not done in M5:** the single-item and recovery layouts (Q9). They were added in M5b, below. "Saved plans" (`98:10410`) → M7.
+  - **Not verified in M5:** VoiceOver and Reduce Motion. Both were checked in M5b.
     - Time ranges repeat AM/PM ("5:00 PM – 6:00 PM", where Figma has "5:00 – 6:00 PM"), because `ZuvanoDateFormatting.timeRange` is shared and wasn't changed.
+- **M5b, Review guidance (Q9 approved 2026-12-21: "build it, whatever is best for the user experience"):**
+  - **`ReviewGuidance`:** one pure type picks the title, subtitle, sand notice, footnote and footer actions for the current state. 12 unit tests cover it.
+    - With a save as the primary action, the secondary link sits above the button (`43:5382`). Otherwise it sits below (`9:2120`, `72:9868`).
+  - **Before saving:**
+    - **One event without a time (`9:2120`):** "Check the time", "Set time" (opens the editor), "Skip event".
+    - **One approximate time (`43:5382`):** "Check the time / The message says “…”", an estimate notice, "Edit time" (quick time sheet) above "Add to Calendar".
+    - **One incomplete item among ready ones (`43:5438`):** "One item still needs your attention", a notice, "Review event" above the save.
+  - **Saving (`72:9806`):** "Saving the reminder…" with a disabled "Saving…" button.
+  - **Failed write (`67:8133`):**
+    - "One item left / Your event is in Calendar. Try the reminder again.", the notice "Couldn’t save to Reminders.", and "Try again" (`retryExecution`).
+    - "Skip reminder" opens a red confirmation sheet ("Skip this reminder?" / "Go back"), then `dismissFailedDraft`.
+    - Writes with an unknown outcome are never offered for retry; they stay terminal, as before.
+  - **Access off (`67:7986`, `67:8060`):**
+    - The footer's primary action is "Open Settings", with "Try again" (`createDraft`, which re-checks access) and a footnote ("Your drafts will be here when you return." / "Only the reminder still needs to be saved.").
+    - The lock notice no longer repeats the "Open Settings" link.
+    - Deviation: Figma's secondary is "Back to review" / "Finish without reminder". "Try again" was chosen because the screen can't tell when the user comes back from Settings: denied access is only re-checked on an action. Close → "Discard these plans?" remains the way out.
+  - **Incomplete item after a partial save (`72:9868`):** "Fix event" (editor) and "Skip event".
+  - **Single item:** the "N of M selected" bar is hidden; Figma doesn't show it.
+  - **Deviation, header layout:** the subtitle sits under the title, and the X stays at the top right in every state. Figma moves the X to the top left in status frames; switching sides mid-flow would make the Close button jump.
+  - **No coordinator, domain or permission-flow changes:** new view closures only call existing `createDraft`, `retryExecution` and `dismissFailedDraft`.
+  - **Red in dark mode:** checked on the dark sheet. White text on #B5322B is 6.1:1, and it reads clearly on Night paper, so the shared value stays.
+  - **Reduce Motion:**
+    - Every Review, card, quick-time and sheet animation uses the reduced variant (opacity or none).
+    - The two unguarded animations in `EditDraftSheet` are short opacity fades with no movement, so they were left as they are.
+  - **VoiceOver:**
+    - New UI test `testReviewAccessibilityAudit` runs `performAccessibilityAudit` on Review. It passes for labels, hit regions, Dynamic Type, traits and clipping.
+    - Exempted: the intentionally truncated original-message preview, which opens the full text and whose VoiceOver label is the full message.
+    - Contrast is excluded from the audit: it flags the blue destination and time-chip text, which measures 6.8:1 and 5.9:1 in the rendered pixels.
+  - **Verified:**
+    - Full suite on a clean simulator: 182 tests, 181 passed, 1 skipped.
+    - The 12 new states were rendered with a temporary hosted-window test (not committed), in light and dark plus AX5 for "One item left".
+  - **Not verified:** VoiceOver with a real screen reader on a device; the audit only checks the accessibility tree.
 
 ### M6: Item detail and draft edit
 - **Figma:** `43:3968`–`43:4451`, `43:4783`–`43:5281`, `68:9354`, `68:9432`, `72:9592`–`72:9742`, `73:9874`, `73:9947`, `73:10071`.

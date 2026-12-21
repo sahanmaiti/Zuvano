@@ -8,10 +8,14 @@ struct ActionReviewView: View {
     let drafts: [ActionDraftSnapshot]
     let deniedPermissionKinds: Set<PermissionKind>
     let canFinish: Bool
+    let dismissedFailureIDs: Set<UUID>
     let onSkip: (UUID) -> Void
     let onRestore: (UUID) -> Void
     let onUpdateDraft: (ActionDraftSnapshot) -> Void
     let onCreateAllReady: () -> Void
+    let onResume: (UUID) -> Void
+    let onRetry: (UUID) -> Void
+    let onDismissFailure: (UUID) -> Void
     let onOpenSettings: () -> Void
     let onDone: () -> Void
     let onDiscard: () -> Void
@@ -19,9 +23,14 @@ struct ActionReviewView: View {
     @State private var showDiscardConfirmation = false
     @State private var showFinishConfirmation = false
     @State private var timeDraftID: UUID?
+    @State private var skipPrompt: (prompt: ReviewGuidance.Prompt, ids: [UUID])?
 
     private var includableCount: Int {
         drafts.filter { DraftValidator.canCreate($0) }.count
+    }
+
+    private var guidance: ReviewGuidance {
+        ReviewGuidance.make(drafts: drafts, deniedKinds: deniedPermissionKinds, dismissedFailureIDs: dismissedFailureIDs, canFinish: canFinish)
     }
 
     private var isSelecting: Bool { ReviewSelection.isSelecting(drafts) }
@@ -64,6 +73,14 @@ struct ActionReviewView: View {
         )) { draft in
             QuickTimeSheet(draft: draft, onApply: onUpdateDraft)
         }
+        .discardConversationConfirmation(
+            isPresented: Binding(get: { skipPrompt != nil }, set: { if !$0 { skipPrompt = nil } }),
+            title: skipPrompt?.prompt.title ?? "",
+            message: skipPrompt?.prompt.message,
+            confirmTitle: skipPrompt?.prompt.confirm ?? "",
+            cancelTitle: "Go back",
+            onDiscard: { skipPrompt?.ids.forEach(onDismissFailure) }
+        )
     }
 
     // MARK: Review content
@@ -72,13 +89,22 @@ struct ActionReviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
-                    Text("Review plans")
+                    Text(guidance.title)
                         .zuvanoTextStyle(.heading)
                         .foregroundStyle(ZuvanoColors.ink)
                         .accessibilityAddTraits(.isHeader)
+                        .contentTransition(.opacity)
                     Spacer(minLength: 12)
                     ZuvanoCircularButton(systemImage: "xmark", action: handleClose)
                         .accessibilityLabel("Close")
+                }
+
+                if let subtitle = guidance.subtitle {
+                    Text(subtitle)
+                        .zuvanoTextStyle(.detail)
+                        .foregroundStyle(ZuvanoColors.body)
+                        .padding(.top, 6)
+                        .transition(ZuvanoMotion.reveal(reduced: reduceMotion))
                 }
 
                 if !deniedPermissionKinds.isEmpty {
@@ -96,7 +122,8 @@ struct ActionReviewView: View {
                     .padding(.top, 26)
                 }
 
-                if isSelecting {
+                // One item has nothing to choose between (Figma `9:2120`, `43:5382`).
+                if isSelecting && drafts.count > 1 {
                     selectionBar.padding(.top, 6)
                 }
 
@@ -112,8 +139,14 @@ struct ActionReviewView: View {
                         )
                     }
                 }
-                .padding(.top, isSelecting ? 9 : 24)
+                .padding(.top, isSelecting && drafts.count > 1 ? 9 : 24)
                 .zuvanoEntrance(followsHeader: true)
+
+                if let notice = guidance.notice {
+                    attentionNotice(notice)
+                        .padding(.top, 16)
+                        .transition(ZuvanoMotion.reveal(reduced: reduceMotion))
+                }
 
                 // At accessibility sizes a pinned footer would cover most of the list.
                 if typeSize.isAccessibilitySize {
@@ -125,6 +158,7 @@ struct ActionReviewView: View {
             .padding(.bottom, 24)
             .animation(reduceMotion ? nil : ZuvanoMotion.content, value: deniedPermissionKinds)
             .animation(reduceMotion ? nil : ZuvanoMotion.content, value: isSelecting)
+            .animation(reduceMotion ? nil : ZuvanoMotion.content, value: guidance)
         }
         .safeAreaInset(edge: .bottom) {
             if !typeSize.isAccessibilitySize { footer }
@@ -161,28 +195,16 @@ struct ActionReviewView: View {
             Rectangle().fill(ZuvanoColors.line).frame(height: 1)
                 .padding(.bottom, 16)
 
-            if includableCount > 0 {
-                Button(action: onCreateAllReady) {
-                    Text(ReviewSelection.saveTitle(for: drafts))
-                        .contentTransition(reduceMotion ? .opacity : .numericText(value: Double(includableCount)))
-                }
-                .buttonStyle(ZuvanoPrimaryButtonStyle())
-                .accessibilityHint("Adds the selected items to Calendar and Reminders.")
-            } else if isSelecting {
-                Button("Finish without saving") { showFinishConfirmation = true }
-                    .buttonStyle(ZuvanoPrimaryButtonStyle())
-            } else {
-                Button("Done", action: onDone)
-                    .buttonStyle(ZuvanoPrimaryButtonStyle(isEnabled: canFinish))
-                    .disabled(!canFinish)
-                    .accessibilityHint(
-                        canFinish
-                            ? "Returns home and removes this conversation."
-                            : "Finish adding or resolving items first."
-                    )
+            let guidance = guidance
+            if let secondary = guidance.secondary, guidance.primary.isSave {
+                actionButton(secondary, primary: false)
+            }
+            actionButton(guidance.primary, primary: true)
+            if let secondary = guidance.secondary, !guidance.primary.isSave {
+                actionButton(secondary, primary: false)
             }
 
-            if let summary = ReviewSelection.summary(for: drafts) {
+            if let summary = guidance.footnote ?? (isSelecting || guidance.primary.isSave ? ReviewSelection.summary(for: drafts) : nil) {
                 Text(summary)
                     .zuvanoTextStyle(.meta)
                     .foregroundStyle(ZuvanoColors.body)
@@ -211,14 +233,81 @@ struct ActionReviewView: View {
                 Text("Allow \(names) access for Zuvano in iPhone Settings.")
                     .zuvanoTextStyle(.small)
                     .foregroundStyle(ZuvanoColors.body)
-                Button("Open Settings", action: onOpenSettings)
-                    .buttonStyle(ZuvanoTextButtonStyle())
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.horizontal, 16)
-        .padding(.top, 16)
+        .padding(16)
         .background(ZuvanoColors.sand, in: RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Sand notice explaining the one thing that still needs the user (Figma `43:5382`, `72:9868`).
+    private func attentionNotice(_ text: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 11) {
+            Image(systemName: "exclamationmark.triangle")
+                .foregroundStyle(ZuvanoColors.warningInk)
+                .accessibilityHidden(true)
+            Text(text)
+                .zuvanoTextStyle(.detail)
+                .foregroundStyle(ZuvanoColors.ink)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(16)
+        .background(ZuvanoColors.sand, in: RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous))
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Needs attention. \(text)")
+    }
+
+    @ViewBuilder
+    private func actionButton(_ action: ReviewGuidance.Action, primary: Bool) -> some View {
+        let style = ZuvanoPrimaryButtonStyle()
+        switch action {
+        case .save(let title):
+            Button(action: onCreateAllReady) {
+                Text(title).contentTransition(reduceMotion ? .opacity : .numericText(value: Double(includableCount)))
+            }
+            .buttonStyle(style)
+            .accessibilityHint("Adds the selected items to Calendar and Reminders.")
+        case .finishWithoutSaving:
+            button("Finish without saving", primary: primary) { showFinishConfirmation = true }
+        case .done(let enabled):
+            Button("Done", action: onDone)
+                .buttonStyle(ZuvanoPrimaryButtonStyle(isEnabled: enabled))
+                .disabled(!enabled)
+                .accessibilityHint(enabled ? "Returns home and removes this conversation." : "Finish adding or resolving items first.")
+        case .saving:
+            Button("Saving…") {}
+                .buttonStyle(ZuvanoPrimaryButtonStyle(isEnabled: false))
+                .disabled(true)
+        case .openSettings:
+            button("Open Settings", primary: primary, action: onOpenSettings)
+                .accessibilityHint("Opens Zuvano in the Settings app.")
+        case .resume(let title, let ids):
+            button(title, primary: primary) { ids.forEach(onResume) }
+        case .retry(let ids):
+            button("Try again", primary: primary) { ids.forEach(onRetry) }
+        case .edit(let title, let id):
+            if primary {
+                NavigationLink(title, value: ZuvanoRoute.editDraft(id)).buttonStyle(style)
+            } else {
+                NavigationLink(title, value: ZuvanoRoute.editDraft(id)).buttonStyle(ZuvanoTextButtonStyle()).frame(minHeight: 44)
+            }
+        case .adjustTime(let title, let id):
+            button(title, primary: primary) { timeDraftID = id }
+        case .skip(let title, let ids):
+            button(title, primary: primary) { ids.forEach(onSkip) }
+        case .dismissFailures(let title, let ids, let prompt):
+            button(title, primary: primary) { skipPrompt = (prompt, ids) }
+        }
+    }
+
+    @ViewBuilder
+    private func button(_ title: String, primary: Bool, action: @escaping () -> Void) -> some View {
+        if primary {
+            Button(title, action: action).buttonStyle(ZuvanoPrimaryButtonStyle())
+        } else {
+            Button(title, action: action).buttonStyle(ZuvanoTextButtonStyle()).frame(minHeight: 44)
+        }
     }
 
     private func handleClose() {
