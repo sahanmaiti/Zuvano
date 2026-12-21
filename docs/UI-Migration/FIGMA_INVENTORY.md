@@ -155,7 +155,7 @@ Design notes `10:1718` say: "Blue checks select drafts. Green checks mark confir
 
 - **Q1.** Midnight value for `mint` (the other values are resolved).
 - **Q2.** Appearance setting options: the screenshot shows "Appearance · Morning". Is "System" an option? (D4)
-- **Q3.** Is "first save shows the lake" per session, per install or per intake? `CreationFeedback.swift` needs mapping.
+- **Q3.** Is "first save shows the lake" per session, per install or per intake? *M7: shown at the end of every review where everything kept was saved (pending user confirmation).*
 - **Q4.** The Tour is reached from "View introduction" in Settings and on first launch. Should the practice exercise ever run on existing installs?
 - **Q5.** Dynamic Type: only one "Larger text" frame (`67:8882`) exists. Layouts at AX sizes are left to native reflow.
 - **Q6.** Settings has a 4th group ("Access & feedback", "About & support") without an overline header. Is that intentional?

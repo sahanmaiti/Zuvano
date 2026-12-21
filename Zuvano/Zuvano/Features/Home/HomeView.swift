@@ -10,6 +10,8 @@ struct HomeView: View {
     let onEnterText: () -> Void
     let recentItems: [RecentActionItem]
     var loadingPhoto = false
+    /// Shown in place of the privacy note right after a review saves (Figma `8:1241`, `9:1431`).
+    var savedSummary: String?
 
     /// Figma: the sheet starts 265 pt below the status bar and covers the last 102 pt of the lake.
     private let headerHeight: CGFloat = 265
@@ -77,9 +79,19 @@ struct HomeView: View {
             captureActions
                 .zuvanoEntrance()
 
-            ZuvanoPrivacyNote()
-                .frame(maxWidth: .infinity)
-                .padding(.top, 11)
+            Group {
+                if let savedSummary {
+                    Label(savedSummary, systemImage: "checkmark.circle")
+                        .zuvanoTextStyle(.medium)
+                        .foregroundStyle(ZuvanoColors.green)
+                        .multilineTextAlignment(.center)
+                        .frame(minHeight: 28)
+                } else {
+                    ZuvanoPrivacyNote()
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 11)
 
             Rectangle()
                 .fill(ZuvanoColors.line)

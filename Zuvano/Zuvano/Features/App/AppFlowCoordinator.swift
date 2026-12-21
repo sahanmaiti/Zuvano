@@ -29,6 +29,8 @@ final class AppFlowCoordinator {
     private(set) var lastExecutionAnnouncement: String?
     @ObservationIgnored private var creationFeedback = CreationFeedback()
     var dismissedFailedDraftIDs: Set<UUID> = []
+    /// What the last finished review added, shown on Home until the next intake (Figma `8:1241`).
+    private(set) var lastSavedSummary: String?
 
     let recentStore: RecentActionStore
     private let pipeline: IntakePipeline
@@ -174,6 +176,7 @@ final class AppFlowCoordinator {
     }
 
     func startIntake(from source: Source) async {
+        lastSavedSummary = nil
         let epoch = beginIntakeOperation()
         await runningCreateOperation?.value
         guard intakeEpoch == epoch else { return }
@@ -364,6 +367,7 @@ final class AppFlowCoordinator {
 
     func finishReview() async {
         guard canFinishReview else { return }
+        lastSavedSummary = Self.savedSummary(for: drafts.filter { $0.nativeIdentifier != nil }.map(\.actionKind))
 
         guard let intakeID = activeIntake?.id else {
             returnToHome()
@@ -372,6 +376,21 @@ final class AppFlowCoordinator {
 
         try? await pipeline.discard(intakeID: intakeID)
         returnToHome()
+    }
+
+    /// "Event and reminder saved", "Event saved to Calendar", "3 reminders saved to Reminders", "4 plans saved".
+    nonisolated static func savedSummary(for kinds: [ActionKind]) -> String? {
+        let events = kinds.filter { $0 == .calendarEvent }.count
+        let reminders = kinds.count - events
+        switch (events, reminders) {
+        case (0, 0): return nil
+        case (1, 0): return "Event saved to Calendar"
+        case (0, 1): return "Reminder saved to Reminders"
+        case (_, 0): return "\(events) events saved to Calendar"
+        case (0, _): return "\(reminders) reminders saved to Reminders"
+        case (1, 1): return "Event and reminder saved"
+        default: return "\(kinds.count) plans saved"
+        }
     }
 
     func updateDraft(_ draft: ActionDraftSnapshot) async {

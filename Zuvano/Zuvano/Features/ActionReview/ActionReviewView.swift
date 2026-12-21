@@ -44,6 +44,9 @@ struct ActionReviewView: View {
         Group {
             if drafts.isEmpty {
                 emptyState
+            } else if canFinish, let saved = ReviewGuidance.savedPlans(in: drafts) {
+                SavedPlansView(saved: saved, onDone: onDone)
+                    .transition(.opacity)
             } else {
                 reviewContent
                     .discardConversationConfirmation(
@@ -133,6 +136,7 @@ struct ActionReviewView: View {
                             draft: draft,
                             style: cardStyle,
                             accessDenied: deniedPermissionKinds.contains(draft.actionKind == .calendarEvent ? .calendar : .reminders),
+                            batchSaving: drafts.contains { $0.executionState == .executing },
                             onSkip: { onSkip(draft.id) },
                             onRestore: { onRestore(draft.id) },
                             onAdjustTime: { timeDraftID = draft.id }

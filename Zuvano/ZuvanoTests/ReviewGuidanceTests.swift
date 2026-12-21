@@ -74,8 +74,43 @@ struct ReviewGuidanceTests {
 
     @Test func savingDisablesTheFooter() {
         let g = guide([draft(.calendarEvent, state: .confirmed, execution: .executing), draft(.reminder, state: .rejected)])
-        #expect(g.subtitle == "Saving the event…")
+        #expect(g.title == "Saving items…")
+        #expect(g.subtitle == "You can check the results here.")
         #expect(g.primary == .saving)
+    }
+
+    @Test func nothingSavedSaysSoPlainly() {
+        let g = guide([
+            draft(.calendarEvent, state: .confirmed, execution: .failed, error: .calendarFailed),
+            draft(.reminder, state: .confirmed, execution: .failed, error: .reminderFailed),
+        ])
+        #expect(g.title == "Couldn’t save")
+        #expect(g.subtitle == "Neither item was added.")
+    }
+
+    @Test func oneSavedOtherWaitingNamesBoth() {
+        let event = draft(.calendarEvent)
+        let g = guide([event, draft(.reminder, state: .confirmed, execution: .executed)])
+        #expect(g.title == "Reminder added")
+        #expect(g.subtitle == "Your event is still ready to review.")
+        #expect(g.secondary == .skip("Skip event", ids: [event.id]))
+    }
+
+    @Test func savedPlansOnlyWhenEveryKeptItemIsIn() {
+        let saved = draft(.calendarEvent, state: .confirmed, execution: .executed)
+        #expect(ReviewGuidance.savedPlans(in: [saved, draft(.reminder, state: .rejected)]) == [saved])
+        #expect(ReviewGuidance.savedPlans(in: [saved, draft(.reminder)]) == nil)
+        #expect(ReviewGuidance.savedPlans(in: [saved, draft(.reminder, state: .confirmed, execution: .failed, error: .reminderFailed)]) == nil)
+        #expect(ReviewGuidance.savedPlans(in: [draft(.reminder, state: .rejected)]) == nil)
+    }
+
+    @Test func savedCopyNamesWhatWasSaved() {
+        #expect(SavedPlansView.subtitle(for: [draft(.calendarEvent), draft(.reminder)]) == "Your event and reminder are saved.")
+        #expect(SavedPlansView.subtitle(for: [draft(.reminder)]) == "Your reminder is in Reminders.")
+        #expect(AppFlowCoordinator.savedSummary(for: [.calendarEvent, .reminder]) == "Event and reminder saved")
+        #expect(AppFlowCoordinator.savedSummary(for: [.calendarEvent]) == "Event saved to Calendar")
+        #expect(AppFlowCoordinator.savedSummary(for: [.reminder, .reminder, .calendarEvent]) == "3 plans saved")
+        #expect(AppFlowCoordinator.savedSummary(for: []) == nil)
     }
 
     @Test func retryableFailureOffersTryAgainAndSkip() {
