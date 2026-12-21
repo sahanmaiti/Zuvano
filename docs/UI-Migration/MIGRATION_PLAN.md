@@ -536,7 +536,12 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
     - Temporary hosted renders of Opening and Failure in light, dark and AX5 compared with Figma (not committed).
     - A live share of a photo from Photos on the simulator (temporary UI test, not committed): the extension shows Opening in Newsreader and DM Sans with the boat, then opens Zuvano, which processes the photo.
     - Full suite 197 tests, 196 passed, 1 skipped.
-  - **Not verified:** a share from Messages, the failure state in a live share, and a physical device.
+  - **Follow-up checks (2026-12-21):**
+    - Messages, simulator: text selected in the message field and shared with Share… from the edit menu (the seeded conversations are empty and the simulator can't send). The extension showed Opening, then Zuvano opened and processed the text.
+    - Failure in a live share: the app group's handoff folder was replaced with a plain file so the write failed. The extension cross-faded from Opening to "Couldn't open that share" and closed back to Messages after about 2 s. The folder was restored afterwards.
+    - **Fixed:** the processing headline ("Reading…" to "Finding plans…") used an opacity content transition, which drew both headlines on top of each other mid-change. It now uses `ZuvanoMotion.replacement` (the old text goes at once, the new one fades in), as does the review heading, which had the same transition. Confirmed in a rerun of the share.
+    - Full suite on a clean install: 197 tests, 196 passed, 1 skipped.
+  - **Not verified:** a physical device (none connected), and a long-press share of a received message bubble in Messages.
 
 ### M12: Optional features (each needs approval)
 - **Tour (D3):** frames `8:232`, `31:3380`–`31:4019`, `67:8923`–`67:9163`. A practice flow that never touches EventKit, shown on first launch, skipped for incoming shares, and reachable from Settings via "View introduction".
