@@ -300,6 +300,45 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - Restyle the field rows, the map card, the notes card with the 500-character counter, and the switch rows.
   - Keep `DatePicker` native.
 - **Acceptance:** `DraftValidatorTests` stay green, and the listed frames match.
+- **Result (done 2026-12-21):**
+  - **Item detail (`43:3968`, `43:4057`, `43:4140`):**
+    - Centered top-bar title ("Calendar event" / "Reminder"), a kind badge with the title, and "Event|Reminder / Details" tabs.
+    - Icon field rows: Date/Due, Time ("All day" for all-day items, "About …" when approximate), Location, and Notes when present.
+    - Details tab: Person, Timing ("Exact"/"Approximate"), a "From the message" card, and "View original message".
+    - Footer: "Edit" with "Add to Calendar" / "Add to Reminders". The old label was "Add Reminder".
+  - **Map card (`43:4272`–`43:4451`):** "Show map" with the Apple Maps disclosure, "Looking up this place…", the map, or "Try again". The geocode still starts only on tap and is cancelled on disappear.
+  - **States:**
+    - Adding: a full-width disabled "Adding…" with Edit hidden (`43:4540`).
+    - Failed: "Try again" (`onRetry`).
+    - Unknown outcome (`43:4719`): a "Check Calendar" screen with the item, a notice and "Done". There is no retry, as before.
+  - **Editor (`8:846`, `8:927`, `43:4783`):**
+    - X with "Edit event" / "Edit reminder", a Title card, a schedule card (toggles, native compact `DatePicker`s, Location), and a Notes card with the "n / 500" counter.
+    - Details tab: Type menu, Person, "Approximate time" toggle, an "Original time" card, and "View original message".
+    - Footer: "Save changes", enabled only on a real change, with "Cancel".
+  - **Discard changes (`43:5014`):** the red bottom sheet: "Discard changes?" / "Your original draft will stay as it was." / "Discard" / "Keep editing". Before, it reused the conversation-discard copy by mistake.
+  - **Editor notices (`43:5104`, `43:5180`, `43:5281`):**
+    - Driven by `DraftValidator` on the edited draft: "Add a title before creating this event.", "Add a start time…", and "Choose an end time after the start." (the Ends row also turns red).
+    - Info notice: "A reminder can be added without a due date."
+    - Deviation: notices sit under the schedule card, not under Notes, so they stay visible above the footer and next to the field they concern.
+  - **Shared components:**
+    - `ZuvanoTopBar(title:)`.
+    - `ZuvanoRow(minHeight:)`, which stacks its value under the label at accessibility sizes (Settings benefits too).
+    - `zuvanoOutlinedCard()`.
+    - `ZuvanoNoticeCard(isWarning:)`.
+    - `ZuvanoSegmentedControl` keeps one word per segment and shrinks slightly instead of breaking mid-word.
+  - **Kept:** save logic (`editedDraft` is the old `save()` body), the all-day preservation rule, type switching, `onCreate`/`onRetry`, and the 500-character counter (no hard cap, as before).
+  - **Accessibility:**
+    - `testReviewAccessibilityAudit` now also audits item detail (both tabs) and the editor.
+    - The audit caught real truncation of the "From the message" quote at AX5, confirmed with an in-app AX5 screenshot. It was fixed with vertical `fixedSize`, also applied to the editor's Original time card.
+    - At accessibility sizes the footers scroll with the content, and the detail buttons stack.
+  - **Verified:**
+    - Full suite on a clean simulator: 182 tests, 181 passed, 1 skipped.
+    - 13 states were rendered with a temporary hosted-window test (not committed) and compared with the frames above, in light and dark, plus AX5 for detail and editor.
+  - **Not done:**
+    - `10:1583` "Set a time" (a dedicated wheel screen). "Set time" opens the editor's native `DatePicker` instead.
+    - The "Original message" card on the detail Event tab (`72:9592`).
+    - Location-confirmed card after a save (in `43:4540`).
+    - The Details tabs were checked through the UI test and the AX5 screenshot rather than hosted renders.
 
 ### M7: Save outcomes and access
 - **Figma:** `6:259`, `6:331`, `8:1153`, `8:1201`, `43:4540`–`43:4719`, `67:7878`, `67:7940`, `67:8213`–`67:8439`, `68:9250`, `68:9305`, `73:10019`, `96:10289`–`96:10439`.

@@ -28,7 +28,8 @@ final class MotionFlowTests: XCTestCase {
         XCTAssertEqual(toggle.value as? String, initial)
     }
 
-    /// Review passes the system accessibility audit: labels, hit targets, clipped text, Dynamic Type and contrast.
+    /// Review, item detail and the editor pass the system accessibility audit (labels, hit targets, clipped text,
+    /// Dynamic Type, traits).
     func testReviewAccessibilityAudit() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -51,6 +52,21 @@ final class MotionFlowTests: XCTestCase {
         try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.contrast)) { issue in
             issue.auditType == .textClipped && issue.element?.label.contains("Remind me to call Nia") == true
         }
+
+        // Item detail, both tabs, and the editor.
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reminder. '")).firstMatch.tap()
+        XCTAssertTrue(app.buttons["Edit"].waitForExistence(timeout: 3))
+        try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.contrast))
+        app.buttons["Details"].tap()
+        XCTAssertTrue(app.buttons["View original message"].waitForExistence(timeout: 3))
+        try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.contrast))
+        app.buttons["Reminder"].tap()
+        app.buttons["Edit"].tap()
+        XCTAssertTrue(app.buttons["Save changes"].waitForExistence(timeout: 3))
+        try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.contrast))
+        app.buttons["Cancel"].tap()
+        app.buttons["Back"].tap()
+
         // Leave no review session behind for the next test.
         app.buttons["Close"].tap()
         app.buttons["Discard plans"].tap()
@@ -88,15 +104,15 @@ final class MotionFlowTests: XCTestCase {
         XCTAssertTrue(app.buttons["Save 2 items"].waitForExistence(timeout: 3))
         app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reminder. '")).firstMatch.tap()
         app.buttons["Details"].tap()
-        app.buttons["Event"].tap()
+        app.buttons["Reminder"].tap()
         app.buttons["Edit"].tap()
-        XCTAssertFalse(app.buttons["Save Changes"].isEnabled)
+        XCTAssertFalse(app.buttons["Save changes"].isEnabled)
         let due = app.switches["Set due date"].firstMatch
         let switchControl = due.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5))
         switchControl.tap()
-        XCTAssertTrue(app.buttons["Save Changes"].isEnabled)
+        XCTAssertTrue(app.buttons["Save changes"].isEnabled)
         switchControl.tap()
-        XCTAssertFalse(app.buttons["Save Changes"].isEnabled)
+        XCTAssertFalse(app.buttons["Save changes"].isEnabled)
         app.buttons["Cancel"].tap()
         app.buttons["Back"].tap()
         app.buttons["Close"].tap()

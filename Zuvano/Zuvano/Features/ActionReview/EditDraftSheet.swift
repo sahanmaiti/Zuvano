@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Full-screen editor for a single draft, matching the redesigned Event / Details layout.
+/// Full-screen editor for one draft (Figma `8:846` event, `8:927` reminder, `43:4783` details, `43:4929` unsaved,
+/// `43:5014` discard, `43:5104` no due date, `43:5180` missing title, `43:5281` invalid end).
 struct EditDraftView: View {
     let draft: ActionDraftSnapshot
     let hasSourceText: Bool
     let onSave: (ActionDraftSnapshot) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
 
     @State private var selectedTab = 0
@@ -43,273 +45,269 @@ struct EditDraftView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: ZuvanoSpacing.section) {
-                    header
-                    ZuvanoSegmentedControl(selection: $selectedTab, titles: ["Event", "Details"])
-                    ZStack(alignment: .top) {
-                        if selectedTab == 0 {
-                            eventCard.transition(ZuvanoMotion.replacement)
-                        } else {
-                            detailsCard.transition(ZuvanoMotion.replacement)
-                        }
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                ZuvanoSegmentedControl(selection: $selectedTab, titles: [isEvent ? "Event" : "Reminder", "Details"])
+                    .padding(.top, 12)
+                ZStack(alignment: .top) {
+                    if selectedTab == 0 {
+                        scheduleTab.transition(ZuvanoMotion.replacement)
+                    } else {
+                        detailsTab.transition(ZuvanoMotion.replacement)
                     }
-                    .animation(reduceMotion ? nil : ZuvanoMotion.emphasis, value: selectedTab)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
-            }
+                .animation(reduceMotion ? nil : ZuvanoMotion.emphasis, value: selectedTab)
+                .padding(.top, 24)
 
-            bottomBar
+                // At accessibility sizes a pinned footer would cover most of the screen.
+                if typeSize.isAccessibilitySize {
+                    bottomBar.padding(.horizontal, -24).padding(.top, 24)
+                }
+            }
+            .padding(.horizontal, 24)
+            .padding(.bottom, 24)
         }
+        .scrollDismissesKeyboard(.interactively)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .zuvanoContentBackground()
+        .background(ZuvanoColors.paper)
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .top) {
-            ZuvanoTopBar(onBack: handleCancel)
+            ZuvanoTopBar(title: isEvent ? "Edit event" : "Edit reminder", onBack: handleCancel, backSystemImage: "xmark")
+                .background(ZuvanoColors.paper)
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !typeSize.isAccessibilitySize { bottomBar }
         }
         .discardConversationConfirmation(
             isPresented: $showDiscardConfirmation,
-            cancelTitle: "Keep Editing",
+            title: "Discard changes?",
+            message: "Your original draft will stay as it was.",
+            confirmTitle: "Discard",
+            cancelTitle: "Keep editing",
             onDiscard: { dismiss() }
         )
     }
 
-    private var header: some View {
-        VStack(spacing: 12) {
-            ZuvanoKindBadge(kind: actionKind, size: 64)
-            .animation(ZuvanoMotion.emphasis, value: actionKind)
-            Text(title.isEmpty ? "Untitled" : title)
-                .font(.title.bold())
-                .foregroundStyle(ZuvanoColors.primaryText)
-                .multilineTextAlignment(.center)
-                .accessibilityAddTraits(.isHeader)
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.top, 8)
-    }
+    private var isEvent: Bool { actionKind == .calendarEvent }
 
-    // MARK: Event tab
+    // MARK: Event / Reminder tab
 
-    private var eventCard: some View {
-        VStack(spacing: 0) {
-            fieldRow(label: "Title") {
-                TextField("Title", text: $title)
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(ZuvanoColors.primaryText)
+    private var scheduleTab: some View {
+        VStack(spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Title")
+                    .zuvanoTextStyle(.caption)
+                    .foregroundStyle(ZuvanoColors.body)
+                    .accessibilityHidden(true)
+                TextField("Enter a title", text: $title, axis: .vertical)
+                    .zuvanoTextStyle(.medium)
+                    .foregroundStyle(ZuvanoColors.ink)
+                    .submitLabel(.done)
+                    .accessibilityLabel("Title")
             }
-            Divider().padding(.leading, 16)
+            .padding(16)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .zuvanoOutlinedCard()
 
-            VStack(spacing: 0) {
-                if actionKind == .calendarEvent {
-                    calendarScheduleRows
+            ZuvanoGroupedCard {
+                if isEvent {
+                    toggleRow("calendar", "Set date and time", isOn: $hasStartDate)
+                    if hasStartDate {
+                        dateRow("Starts", selection: $startDate)
+                        toggleRow("clock", "Set end time", isOn: $hasEndDate)
+                        if hasEndDate {
+                            dateRow("Ends", selection: $endDate, isInvalid: concern == .invalidEndTime)
+                        }
+                    }
                 } else {
-                    reminderScheduleRows
+                    toggleRow("calendar", "Set due date", isOn: $hasDueDate)
+                    if hasDueDate {
+                        dateRow("Due", selection: $dueDate)
+                    }
                 }
+                textRow("mappin.and.ellipse", "Location", placeholder: "Add location", text: $location)
             }
             .animation(reduceMotion ? nil : ZuvanoMotion.content, value: hasStartDate)
             .animation(reduceMotion ? nil : ZuvanoMotion.content, value: hasEndDate)
             .animation(reduceMotion ? nil : ZuvanoMotion.content, value: hasDueDate)
 
-            fieldRow(label: "Location") {
-                TextField("Add location", text: $location)
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(ZuvanoColors.primaryText)
+            if let notice {
+                ZuvanoNoticeCard(systemImage: notice.isWarning ? "exclamationmark.triangle" : "info.circle",
+                                 text: notice.text, isWarning: notice.isWarning)
+                    .transition(ZuvanoMotion.reveal(reduced: reduceMotion))
             }
-            Divider().padding(.leading, 16)
 
             VStack(alignment: .leading, spacing: 6) {
                 HStack {
                     Text("Notes")
-                        .font(.body)
-                        .foregroundStyle(ZuvanoColors.secondaryText)
+                        .zuvanoTextStyle(.caption)
+                        .foregroundStyle(ZuvanoColors.body)
                     Spacer()
-                    Text("\(notes.count)/500")
-                        .font(.caption)
-                        .foregroundStyle(ZuvanoColors.tertiaryText)
+                    Text("\(notes.count) / 500")
+                        .zuvanoTextStyle(.meta)
+                        .foregroundStyle(notes.count > 500 ? ZuvanoColors.error : ZuvanoColors.hint)
+                        .accessibilityLabel("\(notes.count) of 500 characters")
                 }
                 TextField("Add notes", text: $notes, axis: .vertical)
-                    .lineLimit(2...5)
-                    .foregroundStyle(ZuvanoColors.primaryText)
+                    .lineLimit(2...6)
+                    .zuvanoTextStyle(.detail)
+                    .foregroundStyle(ZuvanoColors.ink)
+                    .accessibilityLabel("Notes")
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 14)
+            .padding(16)
+            .zuvanoOutlinedCard()
 
-            VStack(spacing: 0) {
-                if actionKind == .calendarEvent && !hasStartDate {
-                    validationNote("Add a start time to add this event.")
-                        .transition(.opacity)
-                }
-            }
-            .animation(reduceMotion ? nil : ZuvanoMotion.content, value: hasStartDate)
         }
-        .zuvanoCard(padding: 4)
+        .animation(reduceMotion ? nil : ZuvanoMotion.content, value: notice?.text)
     }
 
-    @ViewBuilder
-    private var calendarScheduleRows: some View {
-        toggleRow(label: "Set date & time", isOn: $hasStartDate)
-        if hasStartDate {
-            Divider().padding(.leading, 16)
-            datePickerRow(label: "Starts", selection: $startDate)
-            Divider().padding(.leading, 16)
-            toggleRow(label: "Set end time", isOn: $hasEndDate)
-            if hasEndDate {
-                Divider().padding(.leading, 16)
-                datePickerRow(label: "Ends", selection: $endDate)
-            }
+    /// The one thing to fix before this draft can be added, or a reassurance for a reminder without a date.
+    private var notice: (text: String, isWarning: Bool)? {
+        let noun = isEvent ? "event" : "reminder"
+        switch concern {
+        case .needsTitle: return ("Add a title before creating this \(noun).", true)
+        case .needsStartTime: return ("Add a start time before creating this event.", true)
+        case .invalidEndTime: return ("Choose an end time after the start.", true)
+        case .ready, .ambiguousReady:
+            return !isEvent && !hasDueDate ? ("A reminder can be added without a due date.", false) : nil
         }
-        Divider().padding(.leading, 16)
     }
 
-    @ViewBuilder
-    private var reminderScheduleRows: some View {
-        toggleRow(label: "Set due date", isOn: $hasDueDate)
-        if hasDueDate {
-            Divider().padding(.leading, 16)
-            datePickerRow(label: "Due", selection: $dueDate)
-        }
-        Divider().padding(.leading, 16)
+    private var concern: DraftValidationConcern {
+        DraftValidator.validationConcern(for: editedDraft)
     }
 
     // MARK: Details tab
 
-    private var detailsCard: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Text("Type")
-                    .font(.body)
-                    .foregroundStyle(ZuvanoColors.secondaryText)
-                Spacer()
-                Picker("Type", selection: $actionKind) {
-                    Text("Calendar Event").tag(ActionKind.calendarEvent)
-                    Text("Reminder").tag(ActionKind.reminder)
+    private var detailsTab: some View {
+        VStack(spacing: 16) {
+            ZuvanoGroupedCard {
+                ZuvanoRow(systemImage: isEvent ? "calendar" : "bell", title: "Type", minHeight: 52) {
+                    Picker("Type", selection: $actionKind) {
+                        Text("Calendar event").tag(ActionKind.calendarEvent)
+                        Text("Reminder").tag(ActionKind.reminder)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .tint(ZuvanoColors.body)
+                    .accessibilityLabel("Type")
                 }
-                .labelsHidden()
-                .tint(ZuvanoColors.accent)
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 8)
-            Divider().padding(.leading, 16)
-
-            fieldRow(label: "Person") {
-                TextField("Add person", text: $person)
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(ZuvanoColors.primaryText)
-            }
-            Divider().padding(.leading, 16)
-
-            toggleRow(label: "Time is approximate", isOn: $isAmbiguous)
-
-            if let raw = draft.when?.rawExpression, !raw.isEmpty {
-                Divider().padding(.leading, 16)
-                detailStaticRow(label: "Original", value: raw)
+                textRow("person", "Person", placeholder: "Add person", text: $person)
+                toggleRow("clock", "Approximate time", isOn: $isAmbiguous)
             }
 
-            if !draft.sourcePhrase.isEmpty {
-                Divider().padding(.leading, 16)
-                detailStaticRow(label: "From", value: "“\(draft.sourcePhrase)”")
+            let raw = draft.when?.rawExpression ?? ""
+            if !raw.isEmpty || !draft.sourcePhrase.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(raw.isEmpty ? "From the message" : "Original time")
+                        .zuvanoTextStyle(.caption)
+                        .foregroundStyle(ZuvanoColors.body)
+                    if !raw.isEmpty {
+                        Text(raw)
+                            .zuvanoTextStyle(.button)
+                            .foregroundStyle(ZuvanoColors.ink)
+                    }
+                    if !draft.sourcePhrase.isEmpty {
+                        Text("“\(draft.sourcePhrase)”")
+                            .zuvanoTextStyle(.small)
+                            .foregroundStyle(ZuvanoColors.body)
+                            .padding(.top, 4)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(16)
+                .zuvanoOutlinedCard()
+                .accessibilityElement(children: .combine)
             }
 
             if hasSourceText {
-                Divider().padding(.leading, 16)
-                NavigationLink(value: ZuvanoRoute.sourceText) {
-                    HStack {
-                        Text("View Source Text")
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(ZuvanoColors.accent)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(ZuvanoColors.tertiaryText)
-                    }
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                }
-                .buttonStyle(.plain)
+                NavigationLink("View original message", value: ZuvanoRoute.sourceText)
+                    .buttonStyle(ZuvanoTextButtonStyle())
+                    .frame(minHeight: 44)
             }
         }
-        .zuvanoCard(padding: 4)
     }
 
-    // MARK: Row builders
+    // MARK: Rows
 
-    private func fieldRow<Content: View>(label: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack {
-            Text(label)
-                .font(.body)
-                .foregroundStyle(ZuvanoColors.secondaryText)
-            Spacer(minLength: 16)
-            content()
+    private func toggleRow(_ icon: String, _ title: String, isOn: Binding<Bool>) -> some View {
+        HStack(spacing: 10) {
+            rowIcon(icon)
+            Toggle(isOn: isOn) {
+                Text(title)
+                    .zuvanoTextStyle(.medium)
+                    .foregroundStyle(ZuvanoColors.ink)
+            }
+            .tint(ZuvanoColors.primary)
         }
         .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .frame(minHeight: 52)
     }
 
-    private func toggleRow(label: String, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
-            Text(label)
-                .font(.body)
-                .foregroundStyle(ZuvanoColors.primaryText)
+    /// Native compact `DatePicker`; an invalid end turns red with the notice below the card (Figma `43:5281`).
+    private func dateRow(_ title: String, selection: Binding<Date>, isInvalid: Bool = false) -> some View {
+        let label = Text(title)
+            .zuvanoTextStyle(.medium)
+            .foregroundStyle(isInvalid ? ZuvanoColors.error : ZuvanoColors.ink)
+        let picker = DatePicker(selection: selection) { label }
+            .tint(ZuvanoColors.link)
+            .accessibilityHint(isInvalid ? "Choose an end time after the start." : "")
+        return Group {
+            // At accessibility sizes the pickers need the full width, so the label sits above them.
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 10) {
+                        rowIcon("clock", color: isInvalid ? ZuvanoColors.error : ZuvanoColors.link)
+                        label.accessibilityHidden(true)
+                    }
+                    picker.labelsHidden()
+                }
+                .padding(.vertical, 10)
+            } else {
+                HStack(spacing: 10) {
+                    rowIcon("clock", color: isInvalid ? ZuvanoColors.error : ZuvanoColors.link)
+                    picker
+                }
+            }
         }
-        .tint(ZuvanoColors.accent)
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .frame(minHeight: 52)
     }
 
-    private func datePickerRow(label: String, selection: Binding<Date>) -> some View {
-        DatePicker(selection: selection) {
-            Text(label)
-                .font(.body)
-                .foregroundStyle(ZuvanoColors.primaryText)
-        }
-        .tint(ZuvanoColors.accent)
-        .padding(.horizontal, 16)
-        .padding(.vertical, 6)
-    }
-
-    private func detailStaticRow(label: String, value: String) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(label)
-                .font(.body)
-                .foregroundStyle(ZuvanoColors.secondaryText)
-            Spacer(minLength: 16)
-            Text(value)
-                .font(.body)
-                .foregroundStyle(ZuvanoColors.primaryText)
+    private func textRow(_ icon: String, _ title: String, placeholder: String, text: Binding<String>) -> some View {
+        ZuvanoRow(systemImage: icon, title: title, minHeight: 52) {
+            TextField(placeholder, text: text)
+                .zuvanoTextStyle(.small)
+                .foregroundStyle(ZuvanoColors.body)
                 .multilineTextAlignment(.trailing)
+                .accessibilityLabel(title)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
     }
 
-    private func validationNote(_ text: String) -> some View {
-        Label(text, systemImage: "exclamationmark.circle")
-            .font(.footnote)
-            .foregroundStyle(ZuvanoColors.error)
-            .labelStyle(.titleAndIcon)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+    private func rowIcon(_ name: String, color: Color = ZuvanoColors.link) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 18))
+            .foregroundStyle(color)
+            .frame(width: 19)
+            .accessibilityHidden(true)
     }
 
     // MARK: Bottom bar
 
     private var bottomBar: some View {
-        HStack(spacing: 12) {
-            Button("Cancel", action: handleCancel)
-                .buttonStyle(ZuvanoSecondaryButtonStyle())
-                .frame(maxWidth: 140)
-            Button("Save Changes", action: save)
-                .buttonStyle(ZuvanoPrimaryButtonStyle())
+        VStack(spacing: 4) {
+            Button("Save changes", action: save)
+                .buttonStyle(ZuvanoPrimaryButtonStyle(isEnabled: hasUnsavedChanges))
                 .disabled(!hasUnsavedChanges)
-                .opacity(hasUnsavedChanges ? 1 : 0.4)
-                .animation(ZuvanoMotion.emphasis, value: hasUnsavedChanges)
+                .accessibilityHint(hasUnsavedChanges ? "" : "Change something to save.")
+            Button("Cancel", action: handleCancel)
+                .buttonStyle(ZuvanoTextButtonStyle(color: ZuvanoColors.ink))
+                .frame(minHeight: 44)
         }
-        .padding(.horizontal, 20)
-        .padding(.bottom, 8)
+        .padding(.horizontal, 24)
+        .padding(.top, 12)
+        .background(ZuvanoColors.paper)
     }
 
     private func handleCancel() {
@@ -356,6 +354,12 @@ struct EditDraftView: View {
     }
 
     private func save() {
+        onSave(editedDraft)
+        dismiss()
+    }
+
+    /// The draft as currently edited; drives both Save and the validation notice.
+    private var editedDraft: ActionDraftSnapshot {
         let keepAmbiguous = isAmbiguous
         let when: ActionDateTime?
         if actionKind == .calendarEvent {
@@ -382,7 +386,7 @@ struct EditDraftView: View {
                 : nil
         }
 
-        let updated = ActionDraftSnapshot(
+        return ActionDraftSnapshot(
             id: draft.id,
             intakeID: draft.intakeID,
             intentKind: draft.intentKind,
@@ -402,7 +406,5 @@ struct EditDraftView: View {
             createdAt: draft.createdAt,
             updatedAt: .now
         )
-        onSave(updated)
-        dismiss()
     }
 }

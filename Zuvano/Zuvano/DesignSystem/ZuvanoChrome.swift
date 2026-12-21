@@ -3,28 +3,43 @@ import SwiftUI
 /// Top bar with an optional circular back button and optional trailing content.
 /// Used on screens that hide the system navigation bar and draw their own chrome.
 struct ZuvanoTopBar<Trailing: View>: View {
+    var title: String?
     var onBack: (() -> Void)?
     var backSystemImage: String = "chevron.left"
     @ViewBuilder var trailing: Trailing
 
     init(
+        title: String? = nil,
         onBack: (() -> Void)? = nil,
         backSystemImage: String = "chevron.left",
         @ViewBuilder trailing: () -> Trailing = { EmptyView() }
     ) {
+        self.title = title
         self.onBack = onBack
         self.backSystemImage = backSystemImage
         self.trailing = trailing()
     }
 
     var body: some View {
-        HStack {
-            if let onBack {
-                ZuvanoCircularButton(systemImage: backSystemImage, action: onBack)
-                    .accessibilityLabel(backSystemImage == "xmark" ? "Close" : "Back")
+        // Centered navigation title (Figma "Calendar event", "Edit event"); in the layout, not an
+        // overlay, so it can wrap at large text sizes.
+        ZStack {
+            if let title {
+                Text(title)
+                    .zuvanoTextStyle(.medium)
+                    .foregroundStyle(ZuvanoColors.ink)
+                    .multilineTextAlignment(.center)
+                    .padding(.horizontal, 56)
+                    .accessibilityAddTraits(.isHeader)
             }
-            Spacer()
-            trailing
+            HStack {
+                if let onBack {
+                    ZuvanoCircularButton(systemImage: backSystemImage, action: onBack)
+                        .accessibilityLabel(backSystemImage == "xmark" ? "Close" : "Back")
+                }
+                Spacer()
+                trailing
+            }
         }
         .padding(.horizontal, 22)
         .padding(.top, 8)
@@ -100,6 +115,10 @@ struct ZuvanoSegmentedControl: View {
                     Text(title)
                         .zuvanoTextStyle(.link)
                         .foregroundStyle(isSelected ? ZuvanoColors.ink : ZuvanoColors.body)
+                        // One word per segment: shrink a little rather than break mid-word at AX sizes.
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .padding(.horizontal, 6)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: 42)
                         .contentShape(Rectangle())
