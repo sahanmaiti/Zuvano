@@ -152,7 +152,9 @@ struct RootView: View {
             )
         case .processing:
             Group {
-                if let intake = coordinator.activeIntake, intake.processingState.isInProgress {
+                // Stay through `readyForReview`: the last progress update lands before the flow moves to review.
+                if let intake = coordinator.activeIntake,
+                   intake.processingState.isInProgress || intake.processingState == .readyForReview {
                     ProcessingView(intake: intake, isWorking: coordinator.isWorking) {
                         showCancelConfirmation = true
                     }
