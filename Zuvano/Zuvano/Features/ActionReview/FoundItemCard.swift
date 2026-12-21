@@ -251,10 +251,7 @@ struct FoundItemCard: View {
     /// A pending, valid item (can be unchecked) or a rejected item (can be re-checked).
     private var canToggle: Bool { isIncluded || isExcluded }
 
-    /// The quick time sheet (D6) only shifts a timed start; all-day and saved items go through edit.
-    private var canAdjustTime: Bool {
-        draft.confirmationState == .pending && draft.when?.startDate != nil && draft.when?.allDay != true
-    }
+    private var canAdjustTime: Bool { ReviewSelection.canAdjustTime(draft) }
 
     private var statusLine: String? {
         let destination = isEvent ? "Calendar" : "Reminders"

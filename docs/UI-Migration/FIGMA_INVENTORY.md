@@ -161,4 +161,4 @@ Design notes `10:1718` say: "Blue checks select drafts. Green checks mark confir
 - **Q6.** Settings has a 4th group ("Access & feedback", "About & support") without an overline header. Is that intentional?
 - **Q7.** iPad: the app is iPhone-only, so no iPad frames are needed. Confirm.
 - **Q8.** `8:455` "Use this photo?" adds a confirmation step between choosing a photo and processing it. Today the app processes the photo right away. **Approved 2026-12-21:** add it as its own milestone (M3b).
-- **Q9.** Review single-item and recovery layouts (`9:2120`, `10:1645`, `43:5382`, `67:8133`, `72:9806`, `72:9868`) and the permission footer (`67:7986`, `67:8060`). They change which actions appear and when ("Set time", "Skip event", "Fix event"). Should they be built, and in which milestone?
+- **Q9.** Review single-item and recovery layouts (`9:2120`, `10:1645`, `43:5382`, `67:8133`, `72:9806`, `72:9868`) and the permission footer (`67:7986`, `67:8060`). They change which actions appear and when ("Set time", "Skip event", "Fix event"). Should they be built, and in which milestone? **Answer (2026-12-21): build them (done in M5b).**

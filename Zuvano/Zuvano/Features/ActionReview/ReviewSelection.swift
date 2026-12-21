@@ -8,6 +8,11 @@ nonisolated enum ReviewSelection {
         draft.confirmationState == .pending && DraftValidator.canCreate(draft)
     }
 
+    /// The quick time sheet (D6) only shifts a timed start; all-day and saved items go through edit.
+    static func canAdjustTime(_ draft: ActionDraftSnapshot) -> Bool {
+        draft.confirmationState == .pending && draft.when?.startDate != nil && draft.when?.allDay != true
+    }
+
     static func isExcluded(_ draft: ActionDraftSnapshot) -> Bool {
         draft.confirmationState == .rejected
     }
