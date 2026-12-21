@@ -568,6 +568,17 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
 - Remove the dead tokens and components: `LogoGradient`, `indigo`, `ZuvanoLogoMark`, the old `ZuvanoIllustration`, and the unused aliases.
 - Run the full VERIFICATION_PLAN regression and the visual comparison.
 - Update `docs/MOTION_IMPLEMENTATION.md` if the transitions changed.
+- **Night comparison (2026-12-21):**
+  - **Method:** a temporary UI walkthrough (not committed) drove the real flow on the simulator in dark mode: first-visit Home, Settings and its four pages, empty Recently saved, Enter text, Processing, Review, single item, Edit event, event-only selection, Discard confirmation, Original message, Event time, Save your plans, All set, Home after save, Recently saved and Saved event. Each capture was compared with its Night frame (21 frames, including `10:2142`, `10:3538`, `10:4285`, `10:4636`, `64:7582`, `64:7706`, `64:7406`, `10:2215`, `10:1881`, `43:5579`, `10:2717`, `10:2431`, `10:2914`, `10:2855`, `94:20880`, `10:1979`, `10:2051`, `10:3108`, `10:3630`, `10:3298`). The share extension's Night states were checked in M11.
+  - **Fixed:**
+    - Home first visit (`8:266`, `10:2142`) now has "Try an example", which opens the Tour's practice. It was left out before M12 because the Tour didn't exist, and M12 only wired Settings and the Share guide. `TourFlowTests` covers it when Recents is empty.
+    - Empty Recently saved (`64:6040`, `64:7406`): the spacing between header, boat, title and body (96/12/7 pt) now follows Figma (120/54/20 pt), and the body wraps into Figma's two lines.
+    - Both empty-state bodies use Figma's narrower measure only at standard sizes, so accessibility sizes keep the full width.
+    - Checked in light, dark and AX5.
+  - **Matches:** all other compared screens, apart from the recorded deviations: single When row and no "…" menu on Saved event (M9), native date picker in Edit event, the Paste control's system disabled look when the clipboard is empty, the solid red Discard button in Midnight (Q9), the close button on Save your plans, the phase list on Processing (section 19 frames rather than `10:1844`), and source highlights that follow the model's phrases (D5).
+  - **Not compared in Night:** the Tour practice screens, recovery and alert screens, history editing and clearing, and the permission and saving variants. Those need states the walkthrough doesn't reach; their Morning frames were compared in their milestones.
+  - **Verified:** full suite on a clean install, 197 tests, 196 passed, 1 skipped.
+
 - **M13 Result (2026-12-21):**
   - **Removed (unused):**
     - `ZuvanoLogoMark` and its `ZuvanoLogo` image, `ZuvanoIllustration`, `ZuvanoIconTile`, and `ZuvanoColors.LogoGradient`.

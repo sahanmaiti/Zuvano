@@ -6,6 +6,7 @@ struct RecentActionItemsView: View {
     let store: RecentActionStore
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.dismiss) private var dismiss
     @State private var removalCount = 0
     @State private var editingItem: RecentActionItem?
@@ -25,7 +26,7 @@ struct RecentActionItemsView: View {
 
                 if items.isEmpty {
                     emptyState
-                        .padding(.top, 96)
+                        .padding(.top, 120)
                         .transition(ZuvanoMotion.reveal(reduced: reduceMotion))
                 } else {
                     ForEach(Self.sections(for: items), id: \.title) { section in
@@ -142,12 +143,14 @@ struct RecentActionItemsView: View {
                 .zuvanoTextStyle(.section)
                 .foregroundStyle(ZuvanoColors.ink)
                 .multilineTextAlignment(.center)
-                .padding(.top, 12)
+                .padding(.top, 54)
+            // Narrow measure reproduces Figma's two balanced lines (`64:6040`).
             Text("Events and reminders you add with Zuvano will appear here.")
                 .zuvanoTextStyle(.detail)
                 .foregroundStyle(ZuvanoColors.body)
                 .multilineTextAlignment(.center)
-                .padding(.top, 7)
+                .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 270)
+                .padding(.top, 20)
         }
         .frame(maxWidth: .infinity)
         .accessibilityElement(children: .combine)
