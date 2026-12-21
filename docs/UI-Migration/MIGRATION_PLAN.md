@@ -545,6 +545,7 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - **UI tests:** every existing UI test launches with `-zuvano.tourSeen YES` (`XCUIApplication.zuvano()`). New `TourFlowTests` covers first launch, leave-out, both editors, discard, save, Your turn, no permission prompts, shown-once after relaunch, and both Settings entry points, with the accessibility audit on all four Tour screens.
   - **Verified:** full suite on a clean simulator, 197 tests, 196 passed, 1 skipped. Simulator recordings compared with every Tour frame (light), Welcome in dark and at AX5.
   - **Not verified:** VoiceOver by hand; Night Tour frames individually (tokens only); a share arriving while the Tour is open on a device.
+- **M12 App icon Result (2026-12-21):** "Daybreak Z" Default, Dark and Tinted exported at 1024 px from `81:10466`, `81:10473`, `81:10480`, flattened to RGB (no alpha), replacing the iOS appearances in `AppIcon.appiconset` under their existing filenames. The Mac sizes are regenerated from Default. Verified on the simulator home screen (light); Dark and Tinted were not seen on a home screen.
 
 ### M13: Cleanup and regression
 - Remove the dead tokens and components: `LogoGradient`, `indigo`, `ZuvanoLogoMark`, the old `ZuvanoIllustration`, and the unused aliases.
