@@ -42,8 +42,19 @@ final class ZuvanoUITests: XCTestCase {
         XCTAssertFalse(springboard.alerts.element.exists, "Launch must not ask for Calendar, Reminders, or Photos access.")
 
         app.buttons["Settings"].tap()
+        XCTAssertTrue(app.buttons["Appearance"].waitForExistence(timeout: 3))
+        try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.contrast))
+        for page in ["Privacy", "Share from other apps"] {
+            app.buttons[page].tap()
+            XCTAssertTrue(app.buttons["Back"].waitForExistence(timeout: 3))
+            try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.contrast))
+            app.buttons["Back"].tap()
+        }
+        app.buttons["About & support"].tap()
+        XCTAssertTrue(app.links["Website"].waitForExistence(timeout: 3))
+        try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.contrast))
 
-        let titles = ["Privacy Policy", "Website", "Terms of Use", "Support", "Support Email"]
+        let titles = ["Website", "Privacy Policy", "Terms of Use", "Support", "Email support"]
         for title in titles {
             let link = app.links[title]
             if !link.waitForExistence(timeout: 2) {
@@ -52,9 +63,32 @@ final class ZuvanoUITests: XCTestCase {
             XCTAssertTrue(link.waitForExistence(timeout: 2), "Missing Settings link: \(title)")
         }
 
-        XCTAssertTrue(app.staticTexts["Calendar Access"].exists)
-        XCTAssertTrue(app.staticTexts["Reminders Access"].exists)
+        app.buttons["Back"].tap()
+        app.buttons["Access & feedback"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Calendar. '")).firstMatch.waitForExistence(timeout: 2))
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Reminders. '")).firstMatch.exists)
+        try app.performAccessibilityAudit(for: XCUIAccessibilityAuditType.all.subtracting(.contrast))
         XCTAssertFalse(springboard.alerts.element.exists, "Opening Settings must not ask for Calendar, Reminders, or Photos access.")
+    }
+
+    /// Appearance (D4): the menu switches to Midnight and back to System, and the row shows the choice.
+    @MainActor
+    func testAppearanceOverride() throws {
+        let app = XCUIApplication()
+        app.launch()
+        app.buttons["Settings"].tap()
+        let row = app.buttons["Appearance"]
+        XCTAssertTrue(row.waitForExistence(timeout: 3))
+        row.tap()
+        app.buttons["Midnight"].tap()
+        XCTAssertEqual(row.value as? String, "Midnight")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Midnight"
+        shot.lifetime = .keepAlways
+        add(shot)
+        row.tap()
+        app.buttons["System"].tap()
+        XCTAssertEqual(row.value as? String, "System")
     }
 
     /// A picked photo waits on "Use this photo?" and is not processed when the user closes it.

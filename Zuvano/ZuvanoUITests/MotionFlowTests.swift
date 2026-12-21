@@ -14,7 +14,8 @@ final class MotionFlowTests: XCTestCase {
         let app = XCUIApplication()
         app.launch()
         app.buttons["Settings"].tap()
-        let toggle = app.switches["Haptic Feedback"].firstMatch
+        app.buttons["Access & feedback"].tap()
+        let toggle = app.switches["Haptic feedback"].firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 5))
         let initial = try XCTUnwrap(toggle.value as? String)
         capture("Settings")
@@ -22,7 +23,7 @@ final class MotionFlowTests: XCTestCase {
         control.tap()
         XCTAssertNotEqual(toggle.value as? String, initial)
         app.buttons["Back"].tap()
-        app.buttons["Settings"].tap()
+        app.buttons["Access & feedback"].tap()
         XCTAssertNotEqual(toggle.value as? String, initial)
         control.tap()
         XCTAssertEqual(toggle.value as? String, initial)

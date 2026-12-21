@@ -53,19 +53,19 @@ enum ZuvanoExternalLinks: Sendable {
     nonisolated static func links(in infoDictionary: [String: Any]?) -> [Link] {
         var links: [Link] = []
         if let url = httpsURL(forKey: privacyPolicyInfoDictionaryKey, in: infoDictionary) {
-            links.append(Link(kind: .privacyPolicy, title: "Privacy Policy", systemImage: "hand.raised.fill", url: url))
+            links.append(Link(kind: .privacyPolicy, title: "Privacy Policy", systemImage: "checkmark.shield", url: url))
         }
         if let url = httpsURL(forKey: websiteInfoDictionaryKey, in: infoDictionary) {
-            links.append(Link(kind: .website, title: "Website", systemImage: "safari", url: url))
+            links.append(Link(kind: .website, title: "Website", systemImage: "globe", url: url))
         }
         if let url = httpsURL(forKey: termsOfUseInfoDictionaryKey, in: infoDictionary) {
-            links.append(Link(kind: .termsOfUse, title: "Terms of Use", systemImage: "doc.text", url: url))
+            links.append(Link(kind: .termsOfUse, title: "Terms of Use", systemImage: "book", url: url))
         }
         if let url = httpsURL(forKey: supportInfoDictionaryKey, in: infoDictionary) {
-            links.append(Link(kind: .support, title: "Support", systemImage: "questionmark.circle", url: url))
+            links.append(Link(kind: .support, title: "Support", systemImage: "info.circle", url: url))
         }
         if let url = supportEmailURL(in: infoDictionary) {
-            links.append(Link(kind: .supportEmail, title: "Support Email", systemImage: "envelope", url: url))
+            links.append(Link(kind: .supportEmail, title: "Email support", systemImage: "envelope", url: url))
         }
         return links
     }

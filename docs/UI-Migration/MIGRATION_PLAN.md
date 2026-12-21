@@ -498,6 +498,27 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - Hide links that are missing ("Hide missing links").
 - **D4:** adds an Appearance picker.
 - **Acceptance:** navigation works with VoiceOver, existing settings behavior is unchanged, and the frames match.
+- **M10 Result (2026-12-21):**
+  - **Root (`9:1068`):** PREFERENCES (Appearance, Privacy, Recently saved), ABOUT ZUVANO (Share from other apps), then Access & feedback and About & support, and the "Zuvano" wordmark.
+  - **Pushed pages:** `ZuvanoRoute` gains `settingsPrivacy`, `settingsAccess`, `settingsAbout` and `shareGuide` (additive). They share `SettingsPage`/`SettingsGroup`/`SettingsLink` in `SettingsPages.swift`, built on the existing `ZuvanoRow` and `ZuvanoGroupedCard`.
+    - **Your privacy (`9:1825`):** four points (on this iPhone, you choose, private history, Show map), and Done. It replaces the old single privacy paragraph and keeps all of its claims.
+    - **Access & feedback (`64:6092`–`64:6278`):** Calendar and Reminders rows open iPhone Settings as before. Statuses (Allowed / Limited / Off / Not set) are in body color, refreshed when the app returns to the foreground. The haptics toggle keeps the `zuvano.hapticFeedback` key.
+    - **About & support (`64:6340`):** ZUVANO (Website, Privacy Policy, Terms of Use) and HELP (Support, Email support). Missing links are hidden per group, and the root row is hidden when there are none. "Support Email" is renamed "Email support", and the link icons follow Figma.
+    - **Share to Zuvano (`9:2180`):** three steps. `ZuvanoCircularIcon` gains a `size` (68 pt here).
+  - **D4 Appearance:** a native menu (System, Morning, Midnight) stored in `@AppStorage("zuvano.appearance")` and applied with `.preferredColorScheme` in `ZuvanoApp`. System is the default.
+  - **Deferred to M12 (Tour):** "View introduction" on the root and "Try an example" on the Share guide both open the Tour, so they are left out rather than shipped as dead buttons.
+  - **Other deviations:**
+    - Subpage overlines use `hint` (the house `ZuvanoSectionLabel`) rather than Figma's `body`.
+    - The external-link mark is `arrow.up.right.square` (the arrow sits inside the square).
+  - **Fixes found while verifying:**
+    - A page without a footer rendered blank: a padded, filled `EmptyView` inset covered the screen. The footer inset is now added only when a page has one.
+    - At AX5, "Appearance" broke mid-word. `ZuvanoRow` keeps single-word titles on one line and lets them shrink to 80%.
+  - **Verified:**
+    - Full suite on a clean simulator: 196 tests, 195 passed, 1 skipped.
+    - The Settings UI tests navigate the new pages. They check the links (no permission prompts), the access rows and the haptics toggle surviving navigation, and run the accessibility audit on Settings, Privacy, Share guide, About & support and Access & feedback.
+    - New `testAppearanceOverride` switches to Midnight (the running app turns dark) and back to System.
+    - Hosted renders of all five pages in light, dark and AX5 were compared with the Figma frames (temporary test, not committed).
+  - **Not verified:** VoiceOver by hand (only the system audit), and the appearance override across a relaunch.
 
 ### M11: Share extension visuals
 - **Figma:** `8:502`, `65:7015`, `65:7074`, `65:7114`.
