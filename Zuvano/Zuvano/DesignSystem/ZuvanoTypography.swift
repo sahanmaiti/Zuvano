@@ -49,7 +49,8 @@ extension ZuvanoTextStyle {
     static let small = Self(fontName: sansRegular, size: 15, lineHeight: 21, tracking: -0.16, textStyle: .subheadline)
     static let caption = Self(fontName: sansMedium, size: 14, lineHeight: 19, tracking: -0.1, textStyle: .footnote)
     static let meta = Self(fontName: sansMedium, size: 13, lineHeight: 18, tracking: -0.05, textStyle: .caption)
-    /// Uppercase section label; callers add `.textCase(.uppercase)`.
+    /// Uppercase section label. Callers uppercase the string itself (`localizedUppercase`):
+    /// `.textCase` hides the scalable font from the accessibility audit.
     static let overline = Self(fontName: sansSemiBold, size: 12, lineHeight: 16, tracking: 1.1, textStyle: .caption2)
 }
 

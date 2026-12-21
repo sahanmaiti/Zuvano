@@ -234,10 +234,10 @@ struct ZuvanoSectionLabel: View {
     let title: String
 
     var body: some View {
-        Text(title)
-            .textCase(.uppercase)
+        Text(title.localizedUppercase)
             .zuvanoTextStyle(.overline)
             .foregroundStyle(ZuvanoColors.hint)
+            .accessibilityLabel(title)
             .accessibilityAddTraits(.isHeader)
     }
 }

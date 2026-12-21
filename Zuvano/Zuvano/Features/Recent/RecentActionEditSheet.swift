@@ -6,6 +6,7 @@ struct RecentActionEditSheet: View {
     let onSave: (RecentActionItem) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var title: String
     @State private var whenText: String
     @State private var location: String
@@ -22,102 +23,100 @@ struct RecentActionEditSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             editorTopBar
-                .padding(.top, 12)
-
             ScrollView {
-                VStack(alignment: .leading, spacing: ZuvanoSpacing.section) {
-                    ZuvanoScreenHeader(
-                        title: "Edit Action",
-                        subtitle: "Update the details saved in your recent history."
+                VStack(alignment: .leading, spacing: 0) {
+                    ZuvanoNoticeCard(
+                        systemImage: "lock",
+                        text: item.actionKind == .calendarEvent
+                            ? "Changes stay in Zuvano. Your Calendar event will stay as it is."
+                            : "Changes stay in Zuvano. Your reminder in Reminders will stay as it is."
                     )
-
                     fieldsCard
+                        .padding(.top, 14)
+                    if titleIsBlank {
+                        Text("Enter a title to save.")
+                            .zuvanoTextStyle(.small)
+                            .foregroundStyle(ZuvanoColors.error)
+                            .padding(.top, 14)
+                    }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 18)
                 .padding(.top, 8)
                 .padding(.bottom, 24)
             }
+            .scrollBounceBehavior(.basedOnSize)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .zuvanoContentBackground()
-        .confirmationDialog(
-            "Discard changes?",
+        .background(ZuvanoColors.paper)
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(32)
+        // Swiping down with edits would drop them silently; Cancel asks first.
+        .interactiveDismissDisabled(hasUnsavedChanges)
+        .discardConversationConfirmation(
             isPresented: $showDiscardConfirmation,
-            titleVisibility: .visible
-        ) {
-            Button("Discard", role: .destructive) { dismiss() }
-            Button("Keep Editing", role: .cancel) {}
-        }
+            title: "Discard changes?",
+            message: "The saved item in Zuvano won’t change.",
+            cancelTitle: "Keep editing",
+            onDiscard: { dismiss() }
+        )
     }
 
+    /// Figma `64:5190`: Cancel, title, Save as a sheet navigation bar. At accessibility sizes the title
+    /// moves under the buttons so the three never overlap.
     private var editorTopBar: some View {
-        HStack {
+        let title = Text("Edit saved item")
+            .zuvanoTextStyle(.button)
+            .foregroundStyle(ZuvanoColors.ink)
+            .accessibilityAddTraits(.isHeader)
+        let buttons = HStack {
             Button("Cancel", action: cancel)
-                .font(.body.weight(.medium))
-                .foregroundStyle(ZuvanoColors.primaryText)
-                .frame(minHeight: 44)
-
+                .buttonStyle(ZuvanoTextButtonStyle())
             Spacer()
-
             Button("Save", action: save)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(Color(.systemBackground))
-                .padding(.horizontal, 18)
-                .frame(minHeight: 44)
-                .background(
-                    RoundedRectangle(cornerRadius: ZuvanoRadius.button, style: .continuous)
-                        .fill(ZuvanoColors.primaryText)
-                )
+                .buttonStyle(ZuvanoTextButtonStyle(color: canSave ? ZuvanoColors.link : ZuvanoColors.hint))
                 .disabled(!canSave)
-                .opacity(canSave ? 1 : 0.4)
-                .animation(ZuvanoMotion.emphasis, value: canSave)
+        }
+        return Group {
+            if typeSize.isAccessibilitySize {
+                VStack(alignment: .leading, spacing: 4) { buttons; title }
+            } else {
+                ZStack { title; buttons }
+            }
         }
         .padding(.horizontal, 20)
-        .padding(.vertical, 8)
+        .padding(.top, 20)
+        .padding(.bottom, 8)
     }
 
     private var fieldsCard: some View {
-        VStack(spacing: 0) {
-            fieldRow(label: "Title") {
-                TextField("Title", text: $title)
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(ZuvanoColors.primaryText)
-            }
-            Divider().padding(.leading, 16)
-
-            fieldRow(label: "When") {
-                TextField("Add timing", text: $whenText)
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(ZuvanoColors.primaryText)
-            }
-            Divider().padding(.leading, 16)
-
-            fieldRow(label: "Location") {
-                TextField("Add location", text: $location)
-                    .multilineTextAlignment(.trailing)
-                    .foregroundStyle(ZuvanoColors.primaryText)
-            }
+        ZuvanoGroupedCard {
+            field("Title", placeholder: "Enter a title", text: $title)
+            field("When", placeholder: "Add timing", text: $whenText)
+            field("Location", placeholder: "Add location", text: $location)
         }
-        .zuvanoCard(padding: 4)
     }
 
-    private func fieldRow<Content: View>(label: String, @ViewBuilder content: () -> Content) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 16) {
+    private func field(_ label: String, placeholder: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
             Text(label)
-                .font(.body)
-                .foregroundStyle(ZuvanoColors.secondaryText)
-
-            Spacer(minLength: 0)
-
-            content()
-                .frame(maxWidth: .infinity)
+                .zuvanoTextStyle(.meta)
+                .foregroundStyle(ZuvanoColors.body)
+            TextField(placeholder, text: text, axis: .vertical)
+                .zuvanoTextStyle(.copy)
+                .foregroundStyle(ZuvanoColors.ink)
+                .accessibilityLabel(label)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 12)
+    }
+
+    private var titleIsBlank: Bool {
+        title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var canSave: Bool {
-        hasUnsavedChanges && !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        hasUnsavedChanges && !titleIsBlank
     }
 
     private var hasUnsavedChanges: Bool {

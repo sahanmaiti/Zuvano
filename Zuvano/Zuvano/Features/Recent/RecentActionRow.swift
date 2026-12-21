@@ -13,13 +13,11 @@ struct RecentActionRow: View {
                 Text(item.title)
                     .zuvanoTextStyle(.button)
                     .foregroundStyle(ZuvanoColors.ink)
-                    .lineLimit(1)
 
                 if let subtitle = item.subtitle {
                     Text(subtitle)
                         .zuvanoTextStyle(.small)
                         .foregroundStyle(ZuvanoColors.body)
-                        .lineLimit(1)
                 }
             }
 
