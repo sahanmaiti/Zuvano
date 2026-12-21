@@ -40,12 +40,12 @@ struct PipelineFailureView: View {
     }
 
     // Figma: `65:7457` stopped, `9:1684` hard to read, `65:7496` couldn't find details, `65:7535` unsupported.
-    private var symbol: String {
+    var symbol: String {
         if intake.failureReason == .interrupted { return "clock.arrow.circlepath" }
         return intake.failedStage == nil ? "exclamationmark.triangle" : "text.viewfinder"
     }
 
-    private var failureTitle: String {
+    var failureTitle: String {
         if intake.failureReason == .interrupted {
             return "Processing stopped"
         }
@@ -59,7 +59,7 @@ struct PipelineFailureView: View {
         }
     }
 
-    private var failureDescription: String {
+    var failureDescription: String {
         if intake.failureReason == .interrupted {
             return "Your conversation is still here. Try again to finish finding plans."
         }
@@ -75,7 +75,7 @@ struct PipelineFailureView: View {
         }
     }
 
-    private var showsRetry: Bool {
+    var showsRetry: Bool {
         switch intake.failedStage {
         case .extraction, .understanding, .draftGeneration:
             true
@@ -84,7 +84,7 @@ struct PipelineFailureView: View {
         }
     }
 
-    private var showsManualTextEntry: Bool {
+    var showsManualTextEntry: Bool {
         intake.failedStage == .extraction
             && (intake.sourceType == .image || intake.sourceType == .shareImage)
     }
