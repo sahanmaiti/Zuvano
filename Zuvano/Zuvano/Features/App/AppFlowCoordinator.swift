@@ -143,7 +143,7 @@ final class AppFlowCoordinator {
         guard !trimmed.isEmpty else {
             feedback = ZuvanoFeedback(haptic: .warning)
             alertTitle = "Couldn't paste"
-            alertMessage = "No text was pasted. Copy a conversation in another app and try again."
+            alertMessage = "There’s no text to paste. Copy a message and try again."
             return
         }
 
@@ -167,8 +167,8 @@ final class AppFlowCoordinator {
 
     func showPhotoImportError() {
         feedback = ZuvanoFeedback(haptic: .error)
-        alertTitle = "That content can't be used"
-        alertMessage = "Try choosing another photo, pasting the conversation text, or entering it manually."
+        alertTitle = "Can’t use that photo"
+        alertMessage = "Try another photo or paste the text instead."
     }
 
     func dismissAlert() {
@@ -866,7 +866,7 @@ final class AppFlowCoordinator {
         switch flow {
         case .actionReview:
             let count = drafts.count
-            let message = count == 0 ? "Nothing actionable found." : "Found \(count) \(count == 1 ? "item" : "items") to review."
+            let message = count == 0 ? "No plans found." : "Found \(count) \(count == 1 ? "item" : "items") to review."
             feedback = ZuvanoFeedback(haptic: .imported, announcement: message)
         case .pipelineFailure:
             feedback = ZuvanoFeedback(haptic: .error, announcement: "Processing failed. Review your options.")
