@@ -2,25 +2,59 @@ import UIKit
 import UniformTypeIdentifiers
 
 final class ShareViewController: UIViewController {
-    private let statusLabel = UILabel()
+    /// Figma `65:7015` Opening and `65:7074` Failure: art, a serif title and one line of body copy.
+    private let artView = UIImageView()
+    private let titleLabel = UILabel()
+    private let bodyLabel = UILabel()
     private var didResolveOpen = false
+    private var isShowingFailure = false
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        view.backgroundColor = .systemBackground
+        view.backgroundColor = ShareStyle.paper
 
-        statusLabel.text = "Opening Zuvano…"
-        statusLabel.textAlignment = .center
-        statusLabel.font = .preferredFont(forTextStyle: .body)
-        statusLabel.numberOfLines = 0
-        statusLabel.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(statusLabel)
+        artView.contentMode = .scaleAspectFit
+        artView.isAccessibilityElement = false
+        for label in [titleLabel, bodyLabel] {
+            label.textAlignment = .center
+            label.numberOfLines = 0
+            label.adjustsFontForContentSizeCategory = true
+        }
+        titleLabel.accessibilityTraits = .header
+
+        let stack = UIStackView(arrangedSubviews: [artView, titleLabel, bodyLabel])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.setCustomSpacing(27, after: artView)
+        stack.setCustomSpacing(21, after: titleLabel)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(stack)
 
         NSLayoutConstraint.activate([
-            statusLabel.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
-            statusLabel.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
-            statusLabel.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            stack.leadingAnchor.constraint(equalTo: view.layoutMarginsGuide.leadingAnchor),
+            stack.trailingAnchor.constraint(equalTo: view.layoutMarginsGuide.trailingAnchor),
+            stack.centerYAnchor.constraint(equalTo: view.centerYAnchor),
+            titleLabel.widthAnchor.constraint(equalTo: stack.widthAnchor),
+            bodyLabel.widthAnchor.constraint(equalTo: stack.widthAnchor),
         ])
+
+        render()
+        registerForTraitChanges([UITraitPreferredContentSizeCategory.self, UITraitUserInterfaceStyle.self]) { (self: Self, _) in
+            self.render()
+        }
+    }
+
+    private func render() {
+        if isShowingFailure {
+            // Drawn as a bitmap, so resolve the tile's colors in this view's appearance.
+            traitCollection.performAsCurrent { artView.image = ShareStyle.warningTile() }
+            titleLabel.attributedText = ShareStyle.title("Couldn’t open that share")
+            bodyLabel.attributedText = ShareStyle.body("Try pasting the text instead.")
+        } else {
+            artView.image = UIImage(named: "PaperBoat")
+            titleLabel.attributedText = ShareStyle.title("Opening Zuvano…")
+            bodyLabel.attributedText = ShareStyle.body("Your message is ready to review in Zuvano.")
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -88,7 +122,9 @@ final class ShareViewController: UIViewController {
 
     @MainActor
     private func showHandoffFailure() {
-        statusLabel.text = "Couldn't open that share. Try pasting the text instead."
+        isShowingFailure = true
+        UIView.transition(with: view, duration: 0.2, options: .transitionCrossDissolve) { self.render() }
+        UIAccessibility.post(notification: .screenChanged, argument: titleLabel)
         Task {
             try? await Task.sleep(for: .seconds(2))
             finish()
@@ -163,6 +199,64 @@ final class ShareViewController: UIViewController {
                 }
             }
         }
+    }
+}
+
+/// Mirrors the app's `ZuvanoColors` and type styles; the extension can't import the app's design system.
+private enum ShareStyle {
+    static let paper = color(light: 0xF8F7F2, dark: 0x101623)
+    static let ink = color(light: 0x141E35, dark: 0xF7F7F1)
+    static let body = color(light: 0x535D71, dark: 0xBDC7D9)
+    static let sand = color(light: 0xFFF1D5, dark: 0x49371D)
+    static let warningInk = color(light: 0x944F05, dark: 0xFFD18D)
+
+    /// Figma `section`: Newsreader Medium 29/35, tracking −1.
+    static func title(_ text: String) -> NSAttributedString {
+        styled(text, font: "Newsreader-Medium", size: 29, lineHeight: 35, tracking: -1, style: .title1, color: ink)
+    }
+
+    /// Figma `detail`: DM Sans Regular 16/22, tracking −0.25.
+    static func body(_ text: String) -> NSAttributedString {
+        styled(text, font: "DMSans-Regular", size: 16, lineHeight: 22, tracking: -0.25, style: .callout, color: body)
+    }
+
+    /// Figma failure art: a 72 pt sand tile with a warning triangle.
+    static func warningTile() -> UIImage {
+        let side: CGFloat = 72
+        let symbol = UIImage(systemName: "exclamationmark.triangle", withConfiguration: UIImage.SymbolConfiguration(pointSize: 28, weight: .medium))
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            sand.setFill()
+            UIBezierPath(roundedRect: CGRect(x: 0, y: 0, width: side, height: side), cornerRadius: 20).fill()
+            if let symbol = symbol?.withTintColor(warningInk, renderingMode: .alwaysOriginal) {
+                symbol.draw(at: CGPoint(x: (side - symbol.size.width) / 2, y: (side - symbol.size.height) / 2))
+            }
+        }
+    }
+
+    private static func styled(
+        _ text: String, font name: String, size: CGFloat, lineHeight: CGFloat, tracking: CGFloat,
+        style: UIFont.TextStyle, color: UIColor
+    ) -> NSAttributedString {
+        let metrics = UIFontMetrics(forTextStyle: style)
+        let base = UIFont(name: name, size: size) ?? .preferredFont(forTextStyle: style)
+        let font = metrics.scaledFont(for: base)
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineSpacing = max(0, metrics.scaledValue(for: lineHeight) - font.lineHeight)
+        return NSAttributedString(string: text, attributes: [
+            .font: font, .foregroundColor: color, .kern: metrics.scaledValue(for: tracking), .paragraphStyle: paragraph,
+        ])
+    }
+
+    private static func color(light: UInt32, dark: UInt32) -> UIColor {
+        UIColor { $0.userInterfaceStyle == .dark ? rgb(dark) : rgb(light) }
+    }
+
+    private static func rgb(_ hex: UInt32) -> UIColor {
+        UIColor(
+            red: CGFloat((hex >> 16) & 0xFF) / 255, green: CGFloat((hex >> 8) & 0xFF) / 255,
+            blue: CGFloat(hex & 0xFF) / 255, alpha: 1
+        )
     }
 }
 
