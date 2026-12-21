@@ -57,6 +57,7 @@ struct RootView: View {
                     PermissionAccessView(
                         needsCalendar: coordinator.pendingPermissionActionKinds.contains(.calendarEvent),
                         needsReminders: coordinator.pendingPermissionActionKinds.contains(.reminder),
+                        drafts: coordinator.drafts.filter { coordinator.pendingCreateDraftIDs.contains($0.id) },
                         onContinue: { Task { await coordinator.continueAfterPermissionPreAlert() } },
                         onCancel: { coordinator.cancelPermissionPreAlert() }
                     )
@@ -120,7 +121,8 @@ struct RootView: View {
                     onChoosePhoto: { isPhotoPickerPresented = true },
                     onEnterText: { coordinator.showHomeTextEntry() },
                     recentItems: coordinator.recentStore.items,
-                    loadingPhoto: selectedPhotoItem != nil
+                    loadingPhoto: selectedPhotoItem != nil,
+                    savedSummary: coordinator.lastSavedSummary
                 )
                 .transition(ZuvanoMotion.replacement)
             }

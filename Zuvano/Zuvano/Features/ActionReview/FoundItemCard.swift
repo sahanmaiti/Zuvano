@@ -9,6 +9,8 @@ struct FoundItemCard: View {
     let draft: ActionDraftSnapshot
     let style: Style
     var accessDenied = false
+    /// Another item in this batch is saving, so a confirmed, unstarted one is queued behind it.
+    var batchSaving = false
     let onSkip: () -> Void
     let onRestore: () -> Void
     let onAdjustTime: () -> Void
@@ -176,6 +178,10 @@ struct FoundItemCard: View {
     private var compactSubtitle: String {
         if let statusLine { return statusLine }
         if accessDenied, !isExecuted { return "\(isEvent ? "Calendar" : "Reminders") access needed" }
+        // Confirmed and queued behind another save (Figma `67:8213`).
+        if batchSaving, draft.confirmationState == .confirmed, draft.executionState == .notStarted {
+            return "Waiting for \(isEvent ? "Calendar" : "Reminders")"
+        }
         if let warningLine { return warningLine }
         if let start = draft.when?.startDate {
             return Self.chipText(start: start, when: draft.when, approximate: isApproximate)

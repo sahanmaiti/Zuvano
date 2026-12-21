@@ -44,6 +44,13 @@ nonisolated struct ReviewGuidance: Equatable {
     var primary: Action
     var secondary: Action?
 
+    /// Every kept item is in Calendar or Reminders: the review ends on "All set" (Q3: shown for each such review).
+    static func savedPlans(in drafts: [ActionDraftSnapshot]) -> [ActionDraftSnapshot]? {
+        let saved = drafts.filter { $0.confirmationState == .confirmed && $0.executionState == .executed && $0.nativeIdentifier != nil }
+        guard !saved.isEmpty, drafts.allSatisfy({ saved.contains($0) || $0.confirmationState == .rejected }) else { return nil }
+        return saved
+    }
+
     static func make(
         drafts: [ActionDraftSnapshot],
         deniedKinds: Set<PermissionKind>,
@@ -64,8 +71,11 @@ nonisolated struct ReviewGuidance: Equatable {
 
         let executing = confirmed.filter { $0.executionState == .executing }
         if !executing.isEmpty {
-            let what = executing.count == 1 ? "the \(noun(executing[0]))" : "\(executing.count) items"
-            return ReviewGuidance(subtitle: "Saving \(what)…", primary: .saving)
+            // Figma `67:8213`; with an incomplete item left behind, `72:9806` says what is saving first.
+            let subtitle = needsFix.isEmpty
+                ? "You can check the results here."
+                : "Saving the \(executing.count == 1 ? noun(executing[0]) : "other items") first."
+            return ReviewGuidance(title: "Saving items…", subtitle: subtitle, primary: .saving)
         }
 
         let failed = confirmed.filter {
@@ -88,9 +98,12 @@ nonisolated struct ReviewGuidance: Equatable {
                 )
             )
             let remaining = drafts.filter { !DraftExecutionEligibility.isTerminal($0, failureDismissed: dismissedFailureIDs.contains($0.id)) }
+            // Nothing saved yet (Figma `67:8439`): say plainly that nothing was added.
+            let nothingAdded = failed.count == 2 ? "Neither item was added."
+                : one.map { "The \(noun($0)) wasn’t added." } ?? "\(failed.count) items weren’t added."
             return ReviewGuidance(
-                title: one != nil && remaining.count == 1 && !saved.isEmpty ? "One item left" : "Review plans",
-                subtitle: [savedLine, "Try \(target) again."].compactMap { $0 }.joined(separator: " "),
+                title: saved.isEmpty ? "Couldn’t save" : one != nil && remaining.count == 1 ? "One item left" : "Review plans",
+                subtitle: saved.isEmpty ? nothingAdded : [savedLine, "Try \(target) again."].compactMap { $0 }.joined(separator: " "),
                 notice: one.map { "Couldn’t save to \(destination($0))." } ?? "\(failed.count) items couldn’t be saved.",
                 primary: retryable.isEmpty ? dismiss : .retry(ids: retryable),
                 secondary: retryable.isEmpty ? nil : dismiss
@@ -122,7 +135,15 @@ nonisolated struct ReviewGuidance: Equatable {
         }
 
         if !included.isEmpty {
-            return ReviewGuidance(subtitle: savedLine, primary: saveAction)
+            // One item saved, the rest still waiting for a decision (Figma `67:8322`).
+            guard saved.count == 1 else { return ReviewGuidance(subtitle: savedLine, primary: saveAction) }
+            let rest = included.count == 1 ? "Your \(noun(included[0])) is" : "Your other items are"
+            return ReviewGuidance(
+                title: "\(noun(saved[0]).capitalized) added",
+                subtitle: "\(rest) still ready to review.",
+                primary: saveAction,
+                secondary: .skip(included.count == 1 ? "Skip \(noun(included[0]))" : "Skip the rest", ids: included.map(\.id))
+            )
         }
 
         return ReviewGuidance(subtitle: savedLine, primary: .done(enabled: canFinish))

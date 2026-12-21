@@ -97,6 +97,15 @@ struct ActionDetailView: View {
                 }
             }
 
+            if isFailed {
+                ZuvanoNoticeCard(
+                    systemImage: "exclamationmark.triangle",
+                    text: "The \(isEvent ? "event" : "reminder") couldn’t be added. "
+                        + (draft.executionError == .permissionDenied ? "Check \(destinationName) access and try again." : "Try again in a moment."),
+                    isWarning: true
+                )
+            }
+
             if location != nil, isEvent {
                 mapCard
                     .animation(reduceMotion ? nil : ZuvanoMotion.content, value: mapLookup)

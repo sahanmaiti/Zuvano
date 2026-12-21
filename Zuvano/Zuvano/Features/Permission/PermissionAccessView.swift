@@ -1,149 +1,153 @@
 import SwiftUI
 
+/// Shown before the iOS prompts, only for the kinds being saved (Figma `6:259` both, `67:7878` Calendar only,
+/// `67:7940` Reminders only). iOS owns the actual prompts; Continue hands over to them.
 struct PermissionAccessView: View {
     let needsCalendar: Bool
     let needsReminders: Bool
+    /// The drafts waiting on this access, so the screen can say what is being saved.
+    let drafts: [ActionDraftSnapshot]
     let onContinue: () -> Void
     let onCancel: () -> Void
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var both: Bool { needsCalendar && needsReminders }
+
     var body: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(spacing: 28) {
-                    heroIcon
-                        .zuvanoEntrance()
-                        .padding(.top, 24)
+        ScrollView {
+            VStack(spacing: 0) {
+                HStack(spacing: 16) {
+                    if needsCalendar { ZuvanoKindBadge(kind: .calendarEvent, size: 68) }
+                    if needsReminders { ZuvanoKindBadge(kind: .reminder, size: 68) }
+                }
+                .padding(.top, 72)
+                .zuvanoEntrance()
 
-                    VStack(spacing: 10) {
-                        Text("Allow Access\nto Your Data")
-                            .font(.largeTitle.bold())
-                            .foregroundStyle(ZuvanoColors.primaryText)
-                            .multilineTextAlignment(.center)
-                            .accessibilityAddTraits(.isHeader)
+                Text(title)
+                    .zuvanoTextStyle(.heading)
+                    .foregroundStyle(ZuvanoColors.ink)
+                    .multilineTextAlignment(.center)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.top, 36)
+                Text(message)
+                    .zuvanoTextStyle(.copy)
+                    .foregroundStyle(ZuvanoColors.body)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 14)
 
-                        Text("Zuvano needs access to add events and reminders to your apps based on the items you approve.")
-                            .font(.body)
-                            .foregroundStyle(ZuvanoColors.secondaryText)
-                            .multilineTextAlignment(.center)
-                    }
-
-                    VStack(spacing: 12) {
-                        if needsCalendar {
-                            accessRow(
-                                title: "Calendar Access",
-                                subtitle: "Add events directly to your Apple Calendar.",
-                                symbol: "calendar",
-                                tint: ZuvanoColors.calendarTint
-                            )
-                        }
-                        if needsReminders {
-                            accessRow(
-                                title: "Reminders Access",
-                                subtitle: "Add tasks and reminders to your Apple Reminders.",
-                                symbol: "checklist",
-                                tint: ZuvanoColors.reminderTint
-                            )
-                        }
-                    }
+                itemsCard
+                    .padding(.top, 40)
                     .zuvanoEntrance(followsHeader: true)
 
-                    privacyLine
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 24)
-            }
-
-            VStack(spacing: 8) {
-                Button("Continue", action: onContinue)
-                    .buttonStyle(ZuvanoPrimaryButtonStyle())
-                    .accessibilityHint("Shows the system prompts to allow access.")
-
-                Button("Not Now", action: onCancel)
-                    .font(.headline)
-                    .foregroundStyle(ZuvanoColors.secondaryText)
-                    .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
+                if typeSize.isAccessibilitySize { footer.padding(.horizontal, -20).padding(.top, 32) }
             }
             .padding(.horizontal, 20)
-            .padding(.bottom, 8)
-            Spacer(minLength: 8)
-            Image(systemName: "chevron.right")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(ZuvanoColors.tertiaryText)
+            .padding(.bottom, 24)
         }
+        .scrollBounceBehavior(.basedOnSize)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .zuvanoContentBackground()
+        .background(ZuvanoColors.paper)
         .toolbar(.hidden, for: .navigationBar)
         .safeAreaInset(edge: .top) {
-            ZuvanoTopBar(onBack: onCancel)
+            ZuvanoTopBar(onBack: onCancel, backSystemImage: "xmark")
+                .background(ZuvanoColors.paper)
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !typeSize.isAccessibilitySize { footer }
         }
     }
 
-    private var heroIcon: some View {
-        ZStack(alignment: .bottomTrailing) {
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .fill(
-                    LinearGradient(
-                        colors: [ZuvanoColors.LogoGradient.blue, ZuvanoColors.indigo],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .frame(width: 108, height: 108)
-                .overlay(
-                    Image(systemName: "hand.raised.fill")
-                        .font(.system(size: 46, weight: .semibold))
-                        .foregroundStyle(.white)
-                )
-
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(ZuvanoColors.reminderTint)
-                .frame(width: 48, height: 48)
-                .overlay(
-                    Image(systemName: "calendar")
-                        .font(.system(size: 22, weight: .semibold))
-                        .foregroundStyle(.white)
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .strokeBorder(ZuvanoColors.canvas, lineWidth: 4)
-                )
-                .offset(x: 14, y: 14)
-        }
-        .accessibilityHidden(true)
+    private var title: String {
+        both ? "Save your plans" : needsCalendar ? "Add to Calendar?" : "Add to Reminders?"
     }
 
-    private func accessRow(title: String, subtitle: String, symbol: String, tint: Color) -> some View {
-        HStack(spacing: 14) {
-            ZuvanoIconTile(systemImage: symbol, tint: tint)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(ZuvanoColors.primaryText)
-                Text(subtitle)
-                    .font(.subheadline)
-                    .foregroundStyle(ZuvanoColors.secondaryText)
-                    .multilineTextAlignment(.leading)
+    private var message: String {
+        if both { return "Zuvano needs access to add your plans to Calendar and Reminders." }
+        let what = needsCalendar ? "Calendar" : "Reminders"
+        let item = kindDrafts(needsCalendar ? .calendarEvent : .reminder).count == 1
+            ? (needsCalendar ? "your event" : "your reminder")
+            : (needsCalendar ? "your events" : "your reminders")
+        return "Zuvano needs \(what) access to add \(item)."
+    }
+
+    // MARK: Items
+
+    @ViewBuilder
+    private var itemsCard: some View {
+        if both {
+            // One row per destination, naming what goes there.
+            ZuvanoGroupedCard {
+                destinationRow(.calendarEvent)
+                destinationRow(.reminder)
+            }
+        } else {
+            let items = kindDrafts(needsCalendar ? .calendarEvent : .reminder)
+            ZuvanoGroupedCard {
+                ForEach(items) { draft in
+                    HStack(spacing: 14) {
+                        ZuvanoKindBadge(kind: draft.actionKind)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(draft.title.isEmpty ? "Untitled" : draft.title)
+                                .zuvanoTextStyle(.button)
+                                .foregroundStyle(ZuvanoColors.ink)
+                            if let when = ZuvanoDateFormatting.whenLine(for: draft) {
+                                Text(when).zuvanoTextStyle(.small).foregroundStyle(ZuvanoColors.body)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(16)
+                    .accessibilityElement(children: .combine)
+                }
             }
         }
-        .zuvanoCard()
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(title). \(subtitle)")
     }
 
-    private var privacyLine: some View {
-        Label {
-            Text("Extraction happens on your device. Screenshots and text are not uploaded to Zuvano. You decide what gets saved. Items you add can sync with the account for that calendar or reminder list.")
-                .font(.footnote)
-                .foregroundStyle(ZuvanoColors.tertiaryText)
-                .multilineTextAlignment(.center)
-        } icon: {
-            Image(systemName: "lock.fill")
-                .font(.caption2)
-                .foregroundStyle(ZuvanoColors.tertiaryText)
+    private func destinationRow(_ kind: ActionKind) -> some View {
+        let isEvent = kind == .calendarEvent
+        let titles = kindDrafts(kind).map { $0.title.isEmpty ? "Untitled" : $0.title }
+        return HStack(alignment: .firstTextBaseline, spacing: 10) {
+            Image(systemName: isEvent ? "calendar" : "bell")
+                .font(.system(size: 17))
+                .foregroundStyle(isEvent ? ZuvanoColors.event : ZuvanoColors.link)
+                .frame(width: 19)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(isEvent ? "Calendar" : "Reminders")
+                    .zuvanoTextStyle(.medium)
+                    .foregroundStyle(ZuvanoColors.ink)
+                if !titles.isEmpty {
+                    Text(titles.formatted(.list(type: .and)))
+                        .zuvanoTextStyle(.small)
+                        .foregroundStyle(ZuvanoColors.body)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .labelStyle(.titleAndIcon)
-        .frame(maxWidth: .infinity)
+        .padding(16)
         .accessibilityElement(children: .combine)
     }
 
+    private func kindDrafts(_ kind: ActionKind) -> [ActionDraftSnapshot] {
+        drafts.filter { $0.actionKind == kind }
+    }
+
+    // MARK: Footer
+
+    private var footer: some View {
+        VStack(spacing: 16) {
+            Text(both ? "Your iPhone will ask for each permission separately." : "Your iPhone will ask for access next.")
+                .zuvanoTextStyle(.small)
+                .foregroundStyle(ZuvanoColors.body)
+                .multilineTextAlignment(.center)
+            Button("Continue", action: onContinue)
+                .buttonStyle(ZuvanoPrimaryButtonStyle())
+                .accessibilityHint("Shows the iPhone access prompts.")
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(ZuvanoColors.paper)
+    }
 }

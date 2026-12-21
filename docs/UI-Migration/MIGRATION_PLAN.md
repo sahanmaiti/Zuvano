@@ -352,6 +352,37 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
 - **Acceptance:**
   - `DraftExecutionServiceTests`, `NativeEventKitReliabilityTests` and `ExecutionTests` stay green.
   - Visual match for the success, partial and failure states.
+- **M7 Result (2026-12-21):**
+  - **Access (`PermissionAccessView`):**
+    - "Save your plans" with one row per destination naming its items (`6:259`), or "Add to Calendar?"/"Add to Reminders?" with the item cards (`67:7878`, `67:7940`).
+    - Footer: "Your iPhone will ask for each permission separately." / "…for access next." and Continue.
+    - Deviation: an X stays at the top left, because the screen is a full-screen cover and "Not Now" was the only way out. Figma shows no close control.
+    - Kept: same coordinator calls, and only the pending kinds are shown.
+  - **All set (`SavedPlansView`, new):**
+    - Shown in place of Review when every kept item has a native ID and the rest were skipped.
+    - Up to two items: the arrival lake (`AlpineLakeArrival`, Morning/Midnight from `7:228`/`10:1578`), check badge, "All set.", the items, and Done (`6:331`, `8:1153`, `8:1201`).
+    - Three or more: the "Saved plans" list (`98:10410`).
+    - Done calls the same `finishReview` as before.
+    - Q3 decision (presentation only): shown at the end of every review that saved everything, not only the first save.
+  - **Saving states (`ReviewGuidance`):**
+    - "Saving items…" / "You can check the results here." (`67:8213`).
+    - Queued rows read "Waiting for Calendar/Reminders", only while another item is saving.
+    - "Reminder added" / "Your event is still ready to review." with "Skip event" (`67:8322`).
+    - "Couldn’t save" / "Neither item was added." (`67:8439`).
+    - "One item left" was already in M5b (`68:9250`).
+  - **Item detail:** failed items show a warning notice (`68:9305`). It mentions access only when the failure was a permission denial.
+  - **Home:**
+    - After Done, the privacy note is replaced by "Event and reminder saved" / "Event saved to Calendar" / … (`8:1241`, `9:1431`).
+    - It is cleared at the next intake.
+    - The coordinator gained `lastSavedSummary`, a read-only UI state set in `finishReview`.
+  - **Unchanged:** `CreationFeedback` (VoiceOver announcement and haptics), the permission request order, the no-auto-retry rule for unknown outcomes, and serialized creates.
+  - **Verified:**
+    - Full suite on a clean simulator: 186 tests, 185 passed, 1 skipped (4 new unit tests).
+    - Access, All set and Saved plans were rendered with a temporary hosted-window test (not committed) in light, dark and AX5, and compared with the frames above.
+  - **Not verified:**
+    - The real permission prompts and an end-to-end save on the simulator.
+    - Visual checks of the saving, partial and failure states (only their copy is unit-tested).
+    - `96:10289`–`96:10439` (access restored/restricted) are not built: the app has no "restricted" state and no foreground permission refresh (that arrives with M10).
 
 ### M8: Recovery and alerts
 - **Figma:** `9:1637`–`9:1790`, `65:7496`–`65:7720`, `67:8513`, `67:8621`, `67:9217`, `67:9334`, `68:9204`.
