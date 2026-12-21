@@ -102,6 +102,10 @@ struct ReviewGuidanceTests {
         #expect(ReviewGuidance.savedPlans(in: [saved, draft(.reminder)]) == nil)
         #expect(ReviewGuidance.savedPlans(in: [saved, draft(.reminder, state: .confirmed, execution: .failed, error: .reminderFailed)]) == nil)
         #expect(ReviewGuidance.savedPlans(in: [draft(.reminder, state: .rejected)]) == nil)
+        // A failed save the user skipped counts as skipped.
+        let failed = draft(.reminder, state: .confirmed, execution: .failed, error: .reminderFailed)
+        #expect(ReviewGuidance.savedPlans(in: [saved, failed], dismissedFailureIDs: [failed.id]) == [saved])
+        #expect(ReviewGuidance.savedPlans(in: [failed], dismissedFailureIDs: [failed.id]) == nil)
     }
 
     @Test func savedCopyNamesWhatWasSaved() {
