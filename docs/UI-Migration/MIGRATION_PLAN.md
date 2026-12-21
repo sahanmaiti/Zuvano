@@ -417,10 +417,15 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - **Verified:**
     - Full suite on a clean simulator: 186 tests, 185 passed, 1 skipped.
     - The 4 failure states, the empty Review and transcription entry were rendered in light, dark and AX5 with a temporary hosted-window test (not committed) and compared with the frames.
-  - **Not verified:**
-    - The failure-reason → copy mapping stayed private to the view, so it has no unit test (it did not move).
-    - The discard sheets were not rendered (it is an existing component).
-    - `ZuvanoIllustration` is now unused; it is removed in M13.
+  - **Follow-up verification (2026-12-21):**
+    - `PipelineFailureCopyTests` (5 tests) covers the failure-reason → title, symbol, retry and transcription mapping.
+    - The "Discard this input?" and "Discard this text?" sheets were rendered in light, dark and AX5, and match `65:7568`/`68:9204`.
+    - The M7 saving, one-added, couldn’t-save and failed-detail states were rendered and compared with `67:8213`/`67:8322`/`67:8439`/`68:9305`. This found and fixed a bug: queued rows showed a warning icon instead of a spinner.
+    - Accepted differences:
+      - On "Reminder added", the M5b footer keeps the skip link above "Add to Calendar".
+      - "Couldn’t save" shows the generic failure notice unless access was denied.
+      - Failed detail keeps the M6 Edit / Try again bar.
+  - **Not verified:** `ZuvanoIllustration` is now unused; it is removed in M13.
 
 ### M9: Recently saved
 - **Figma:** `9:743`–`9:980`, `9:1164`–`9:1367`, `9:1877`–`9:2077`, `64:5068`–`64:6040`.
@@ -432,6 +437,45 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - Reverting all edits disables Save.
 - **Approach:** a "Recently saved" serif header, TODAY/YESTERDAY overline sections, 72 pt rows, the edit sheet with its lock notice, the clear menu with a confirmation summary (audit M-06), and the empty state.
 - **Acceptance:** `RecentActionStoreTests` and `PurgeTests` stay green, and the frames match.
+- **M9 Result (2026-12-21):** `RecentActionStore` and `RecentActionItem` are unchanged.
+  - **List (`9:743`, `9:1164`, `9:1877`):**
+    - "Recently saved" heading, a Clear link (hint color and disabled when empty), and TODAY/YESTERDAY/date overline sections (`dayName`/`sections`, unit-tested).
+    - 72 pt rows with a divider inset at 60, and the "Only saved details appear here." footer.
+    - Long press or the VoiceOver actions still give Edit and Delete (native context menu).
+  - **Edit (`64:5190`–`64:5575`):**
+    - Sheet bar with Cancel, "Edit saved item" and Save; Save is disabled until something changes, as before.
+    - Lock notice, then stacked Title/When/Location fields.
+    - A blank title shows "Enter a title to save." (red).
+    - Discard: "Discard changes?" / "The saved item in Zuvano won’t change." / Keep editing.
+    - After a save, the footer reads "Updated in Zuvano" (`64:5691`) and VoiceOver announces it.
+    - New: swipe-to-dismiss is blocked while there are unsaved edits, so Cancel always asks first.
+  - **Delete (`64:5770`):** the house sheet "Delete saved item?" / "Remove “…” from Zuvano? The event will stay in Calendar."
+  - **Clear (`64:5858`, `9:2077`, audit M-06):**
+    - One sheet: pick Last 15 minutes / Last hour / Last 24 hours / All time, then confirm with "Clear history?", a summary of the range, and the "stay in Calendar and Reminders" notice.
+    - Same four `RecentActionClearRange` options; Figma wording lives in `RecentClearHistoryCopy`.
+  - **Empty (`64:6040`):** paper boat, "Nothing saved yet", and Back to Home.
+  - **Detail (`9:828`, `9:916`):** "Saved event/reminder" bar, 72 pt badge, serif title, grouped When/Place/Saved to rows, and "Added today/yesterday".
+  - **Deviations:**
+    - One When (or Due) row instead of Date + Time, because the local record stores a single when line and splitting it would mean parsing or a schema change.
+    - No "…" menu on detail: the route passes a value snapshot, so edits there would not show without a route change.
+    - The `9:2077` confirmation is a sheet step instead of a full screen.
+    - The edited-row highlight from `64:5691` is not built.
+  - **Accessibility:**
+    - Row titles wrap at accessibility sizes (they were cut to one line), which also affects Home's recent rows.
+    - The editor bar puts its title under Cancel/Save at accessibility sizes.
+  - **Verified:**
+    - Full suite on a clean simulator: 193 tests, 192 passed, 1 skipped. This includes the 5 `PipelineFailureCopyTests` and 2 `RecentSectionsTests`.
+    - List, empty, both details, edit, blank-title edit, and both clear steps were rendered in light, dark and AX5 with a temporary hosted-window test (not committed). Sheets got the AX5 environment injected directly, because presented sheets don't inherit it in the harness.
+  - **End-to-end check (`RecentlySavedFlowTests`):**
+    - Types one reminder, then goes through "Add to Reminders?" → Continue → the real iOS prompt → Allow → "All set." → Done.
+    - Checks Home's "Reminder saved to Reminders", then Recently saved with the accessibility audit.
+    - Exercises the context menu, Edit (Save disabled until a change), Save → "Updated in Zuvano", Cancel with edits → "Discard changes?" → Discard (no change saved), Clear → range → "Clear history?" → Cancel, and Delete → "Delete saved item?" → Delete (row removed).
+    - This also covers M7’s open items: the real permission prompt and an end-to-end save.
+  - **Bugs found by the end-to-end test, all fixed:**
+    - Delete did nothing. The shared confirmation sheet dismissed (clearing `deletionCandidate`) before running its action. Now the sheet runs `onDiscard` first. This also fixes M5b’s "Skip reminder" confirmation for failed items, which had the same bug.
+    - The audit reported "Dynamic Type partially unsupported" on the TODAY overline. `.textCase(.uppercase)` hides the scalable font from accessibility, so section titles are now uppercased in the string, and VoiceOver reads the normal word.
+    - The audit reported clipped row titles at large sizes, so `RecentActionRow` text now wraps at every size (Home's recent rows too).
+  - **Not verified:** `RecentActionClearRange.title`/`systemImage` are now unused (the store file is unchanged); they are removed in M13.
 
 ### M10: Settings restructure
 - **Figma:** `9:1068`, `9:1825`, `9:2180`, `64:6092`–`64:6340`.
