@@ -85,6 +85,15 @@ final class TourFlowTests: XCTestCase {
         XCTAssertTrue(relaunched.buttons["Add 2 items"].waitForExistence(timeout: 3))
         relaunched.buttons["Skip"].tap()
         XCTAssertTrue(relaunched.buttons["Settings"].waitForExistence(timeout: 3))
+
+        // Home's first visit (nothing saved yet) → Try an example opens the practice.
+        // Other UI tests may have saved items in this install; the link only shows when Recents is empty.
+        if !relaunched.staticTexts["Recently saved"].exists {
+            relaunched.buttons["Try an example"].tap()
+            XCTAssertTrue(relaunched.buttons["Add 2 items"].waitForExistence(timeout: 3))
+            relaunched.buttons["Skip"].tap()
+            XCTAssertTrue(relaunched.buttons["Settings"].waitForExistence(timeout: 3))
+        }
     }
 
     private func row(_ app: XCUIApplication, _ prefix: String) -> XCUIElement {

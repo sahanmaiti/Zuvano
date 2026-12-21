@@ -137,6 +137,7 @@ struct RootView: View {
                     onPaste: { coordinator.handlePastedText($0) },
                     onChoosePhoto: { isPhotoPickerPresented = true },
                     onEnterText: { coordinator.showHomeTextEntry() },
+                    onTryExample: { openTour(practice: true) },
                     recentItems: coordinator.recentStore.items,
                     loadingPhoto: selectedPhotoItem != nil,
                     savedSummary: coordinator.lastSavedSummary

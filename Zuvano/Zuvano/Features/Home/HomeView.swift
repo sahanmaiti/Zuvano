@@ -3,9 +3,12 @@ import SwiftUI
 /// Home (Figma `6:6`, first visit `8:266`): lake header under a paper sheet with the capture actions.
 struct HomeView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     let onPaste: (String) -> Void
     let onChoosePhoto: () -> Void
     let onEnterText: () -> Void
+    /// First visit only: opens the Tour's practice (Figma `8:266` "Try an example").
+    let onTryExample: () -> Void
     let recentItems: [RecentActionItem]
     var loadingPhoto = false
     /// Shown in place of the privacy note right after a review saves (Figma `8:1241`, `9:1431`).
@@ -156,6 +159,15 @@ struct HomeView: View {
 
     private var emptyState: some View {
         VStack(spacing: 0) {
+            emptyMessage
+            Button("Try an example", action: onTryExample)
+                .buttonStyle(ZuvanoTextButtonStyle())
+                .padding(.top, 14)
+        }
+    }
+
+    private var emptyMessage: some View {
+        VStack(spacing: 0) {
             Image(decorative: "PaperBoat")
                 .frame(width: 140, height: 112)
 
@@ -165,10 +177,12 @@ struct HomeView: View {
                 .multilineTextAlignment(.center)
                 .padding(.top, 12)
 
+            // Narrow measure reproduces Figma's line break after "from".
             Text("Paste a conversation or share it from another app to find plans and tasks.")
                 .zuvanoTextStyle(.detail)
                 .foregroundStyle(ZuvanoColors.body)
                 .multilineTextAlignment(.center)
+                .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : 300)
                 .padding(.top, 7)
         }
         .frame(maxWidth: .infinity)
