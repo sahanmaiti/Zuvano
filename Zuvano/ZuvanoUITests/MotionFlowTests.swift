@@ -11,7 +11,7 @@ final class MotionFlowTests: XCTestCase {
 
     func testHapticPreferenceSurvivesNavigation() throws {
         continueAfterFailure = false
-        let app = XCUIApplication()
+        let app = XCUIApplication.zuvano()
         app.launch()
         app.buttons["Settings"].tap()
         app.buttons["Access & feedback"].tap()
@@ -33,7 +33,7 @@ final class MotionFlowTests: XCTestCase {
     /// Dynamic Type, traits).
     func testReviewAccessibilityAudit() throws {
         continueAfterFailure = false
-        let app = XCUIApplication()
+        let app = XCUIApplication.zuvano()
         app.launch()
         let enter = app.buttons["Type text"]
         XCTAssertTrue(enter.waitForExistence(timeout: 5))
@@ -76,7 +76,7 @@ final class MotionFlowTests: XCTestCase {
 
     func testTextReviewAndDiscard() throws {
         continueAfterFailure = false
-        let app = XCUIApplication()
+        let app = XCUIApplication.zuvano()
         app.launch()
         let enter = app.buttons["Type text"]
         XCTAssertTrue(enter.waitForExistence(timeout: 5))

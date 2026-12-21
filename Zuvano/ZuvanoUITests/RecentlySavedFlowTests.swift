@@ -5,7 +5,7 @@ import XCTest
 /// Reminders; deleting it from Zuvano leaves that reminder in place by design.
 @MainActor
 final class RecentlySavedFlowTests: XCTestCase {
-    private let app = XCUIApplication()
+    private let app = XCUIApplication.zuvano()
 
     private func capture(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

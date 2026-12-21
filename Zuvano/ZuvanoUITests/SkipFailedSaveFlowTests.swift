@@ -5,7 +5,7 @@ import XCTest
 /// Writes one real event to the simulator's Calendar.
 @MainActor
 final class SkipFailedSaveFlowTests: XCTestCase {
-    private let app = XCUIApplication()
+    private let app = XCUIApplication.zuvano()
 
     private func capture(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

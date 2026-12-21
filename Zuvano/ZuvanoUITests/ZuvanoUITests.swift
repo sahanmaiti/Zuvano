@@ -25,7 +25,7 @@ final class ZuvanoUITests: XCTestCase {
     @MainActor
     func testExample() throws {
         // UI tests must launch the application that they test.
-        let app = XCUIApplication()
+        let app = XCUIApplication.zuvano()
         app.launch()
 
         // Use XCTAssert and related functions to verify your tests produce the correct results.
@@ -35,7 +35,7 @@ final class ZuvanoUITests: XCTestCase {
 
     @MainActor
     func testSettingsShowsProductionLinksWithoutPermissionPrompts() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.zuvano()
         app.launch()
 
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
@@ -74,7 +74,7 @@ final class ZuvanoUITests: XCTestCase {
     /// Appearance (D4): the menu switches to Midnight and back to System, and the row shows the choice.
     @MainActor
     func testAppearanceOverride() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.zuvano()
         app.launch()
         app.buttons["Settings"].tap()
         let row = app.buttons["Appearance"]
@@ -94,7 +94,7 @@ final class ZuvanoUITests: XCTestCase {
     /// A picked photo waits on "Use this photo?" and is not processed when the user closes it.
     @MainActor
     func testPickedPhotoNeedsConfirmation() throws {
-        let app = XCUIApplication()
+        let app = XCUIApplication.zuvano()
         app.launch()
 
         app.buttons["Photo"].tap()
@@ -133,7 +133,7 @@ final class ZuvanoUITests: XCTestCase {
     func testLaunchPerformance() throws {
         // This measures how long it takes to launch your application.
         measure(metrics: [XCTApplicationLaunchMetric()]) {
-            XCUIApplication().launch()
+            XCUIApplication.zuvano().launch()
         }
     }
 }

@@ -1,0 +1,33 @@
+<svg width="100" height="94" viewBox="0 0 100 94" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Onboarding / Cherries">
+<g id="Generated illustration">
+<g id="sticker-outline">
+<path id="Vector" d="M31 49C33 30 50 32 57 12C57 27 65 32 65 48" stroke-width="10.5" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Vector_2" d="M56 15.9999C45 4.99994 29 5.99994 15 13.9999C24 27.9999 42 30.9999 56 15.9999Z" fill="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Vector_3" d="M32.0001 45C22.0001 39 11.0001 47 10.0001 60C8.0001 75 18.0001 85 31.0001 85C45.0001 85 55.0001 75 54.0001 62C53.0001 49 43.0001 40 32.0001 45Z" fill="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+<path id="Vector_4" d="M65 45.9999C54 40.9999 43 49.9999 43 63.9999C42 77.9999 52 88.9999 66 88.9999C80 88.9999 89 77.9999 88 63.9999C87 49.9999 76 40.9999 65 45.9999Z" fill="white" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke="white"/>
+</g>
+<g id="stems">
+<path id="Vector_5" d="M31 49C33 30 50 32 57 12" stroke-width="2.5" stroke-linecap="round" stroke="#195A35"/>
+<path id="Vector_6" d="M57 12C57 27 65 32 65 48" stroke-width="2.5" stroke-linecap="round" stroke="#195A35"/>
+</g>
+<g id="leaf">
+<path id="Vector_7" d="M56 15.9999C45 4.99994 29 5.99994 15 13.9999C24 27.9999 42 30.9999 56 15.9999Z" fill="#20834A"/>
+<path id="Vector_8" d="M15 14C29 19 43 20 56 16C42 31 24 28 15 14Z" fill="#12633A"/>
+<path id="Vector_9" d="M22 15C32 18 42 18 49 16" stroke-width="1.2" stroke-linecap="round" stroke="#68B45A"/>
+</g>
+<g id="left-cherry">
+<path id="Vector_10" d="M32.0001 45C22.0001 39 11.0001 47 10.0001 60C8.0001 75 18.0001 85 31.0001 85C45.0001 85 55.0001 75 54.0001 62C53.0001 49 43.0001 40 32.0001 45Z" fill="#EE233A"/>
+<path id="Vector_11" d="M10.0002 63C13.0002 74 22.0002 79 32.0002 78C45.0002 77 51.0002 66 51.0002 54C53.0002 57 54.0002 60 54.0002 62C55.0002 75 45.0002 85 31.0002 85C19.0002 85 9.0002 76 10.0002 63Z" fill="#C91032"/>
+<path id="Vector_12" d="M18 53.9999C21 48.9999 26 46.9999 29 48.9999C31 50.9999 26 52.9999 23 55.9999C20 59.9999 16 58.9999 18 53.9999Z" fill="white"/>
+<path id="Vector_13" d="M16.3011 65.3475C17.2195 65.5427 18.1874 64.6499 18.4629 63.3534C18.7385 62.0569 18.2174 60.8476 17.2991 60.6524C16.3807 60.4572 15.4128 61.35 15.1372 62.6465C14.8617 63.943 15.3827 65.1523 16.3011 65.3475Z" fill="white"/>
+</g>
+<g id="right-cherry">
+<path id="Vector_14" d="M65 46C54 41 43 50 43 64C42 78 52 89 66 89C80 89 89 78 88 64C87 50 76 41 65 46Z" fill="#F3293D"/>
+<path id="Vector_15" d="M44 69C48 79 58 83 68 80C80 77 85 66 84 54C87 57 88 61 88 64C89 78 80 89 66 89C54 89 45 81 44 69Z" fill="#CB1034"/>
+<path id="Vector_16" d="M51 54C54 49 59 48 62 50C64 53 59 54 56 58C53 61 49 59 51 54Z" fill="white"/>
+<path id="Vector_17" d="M49.2802 67.4454C50.2526 67.6521 51.2736 66.7248 51.5606 65.3743C51.8477 64.0237 51.2921 62.7613 50.3197 62.5547C49.3474 62.348 48.3264 63.2752 48.0393 64.6258C47.7522 65.9763 48.3078 67.2387 49.2802 67.4454Z" fill="white"/>
+</g>
+</g>
+</g>
+</svg>

@@ -9,20 +9,23 @@ enum ZuvanoElevation {
     case card
     /// Primary and paste actions: 0 5 7.5 #183CD2 @ 18%.
     case primary
+    /// Tour photo prints and message cards: 0 2 2 #172746 @ 5%, then 0 12 13 @ 14%.
+    case print
     case none
 }
 
 extension View {
     /// Figma drop shadow. SwiftUI's radius is about half of Figma's blur.
     func zuvanoShadow(_ elevation: ZuvanoElevation) -> some View {
-        let isCard = elevation == .card
-        return shadow(
-            color: elevation == .none ? .clear : isCard
-                ? Color(red: 0x17 / 255, green: 0x27 / 255, blue: 0x46 / 255).opacity(0.05)
-                : Color(red: 0x18 / 255, green: 0x3C / 255, blue: 0xD2 / 255).opacity(0.18),
-            radius: isCard ? 2.5 : 3.75,
-            y: isCard ? 3 : 5
-        )
+        let ink = Color(red: 0x17 / 255, green: 0x27 / 255, blue: 0x46 / 255)
+        let (color, radius, y): (Color, CGFloat, CGFloat) = switch elevation {
+        case .card: (ink.opacity(0.05), 2.5, 3)
+        case .primary: (Color(red: 0x18 / 255, green: 0x3C / 255, blue: 0xD2 / 255).opacity(0.18), 3.75, 5)
+        case .print: (ink.opacity(0.05), 1, 2)
+        case .none: (.clear, 0, 0)
+        }
+        return shadow(color: color, radius: radius, y: y)
+            .shadow(color: elevation == .print ? ink.opacity(0.14) : .clear, radius: elevation == .print ? 6.5 : 0, y: elevation == .print ? 12 : 0)
     }
 }
 
@@ -216,6 +219,7 @@ struct ZuvanoPrivacyNote: View {
             Text(text).zuvanoTextStyle(.meta).multilineTextAlignment(.center)
         } icon: {
             Image(systemName: "lock").font(.system(size: lockSize, weight: .medium))
+                .accessibilityHidden(true)
         }
         .labelStyle(ZuvanoCompactLabelStyle())
         .foregroundStyle(ZuvanoColors.body)

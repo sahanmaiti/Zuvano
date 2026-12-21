@@ -230,8 +230,10 @@ struct SettingsAboutView: View {
 
 // MARK: - Share guide
 
-/// Share to Zuvano (Figma `9:2180`). "Try an example" opens the Tour, which arrives with M12.
+/// Share to Zuvano (Figma `9:2180`). "Try an example" opens the Tour's practice.
 struct ShareGuideView: View {
+    let onTryExample: () -> Void
+
     var body: some View {
         SettingsPage(title: nil) {
             VStack(spacing: 0) {
@@ -253,6 +255,10 @@ struct ShareGuideView: View {
                 step(3, "Review your plans", "Zuvano opens your shared text or photo for review. Check each item before saving.")
             }
             .padding(.top, 46)
+        } footer: {
+            Button("Try an example", action: onTryExample)
+                .buttonStyle(ZuvanoPrimaryButtonStyle())
+                .accessibilityHint("Practice with an example. Nothing is saved.")
         }
     }
 
