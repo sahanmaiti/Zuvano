@@ -563,6 +563,19 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
 - Remove the dead tokens and components: `LogoGradient`, `indigo`, `ZuvanoLogoMark`, the old `ZuvanoIllustration`, and the unused aliases.
 - Run the full VERIFICATION_PLAN regression and the visual comparison.
 - Update `docs/MOTION_IMPLEMENTATION.md` if the transitions changed.
+- **M13 Result (2026-12-21):**
+  - **Removed (unused):**
+    - `ZuvanoLogoMark` and its `ZuvanoLogo` image, `ZuvanoIllustration`, `ZuvanoIconTile`, and `ZuvanoColors.LogoGradient`.
+    - Legacy colors: `primaryText`, `secondaryText`, `tertiaryText`, `contentBackground`, `rowBackground`, `canvas`, `cardBackground`, `cardBorder`, `neutralFill`, the four tile tints, `indigo`, `success`, `warning`.
+    - `ZuvanoTypography` and its six legacy text modifiers; spacing `emptyStateVertical`, `actionStack`, `footnoteTop` and the `homeActionButtonHeight` alias; radii `captureTile`, `largeTile`, `tile`.
+    - `ZuvanoMotion.dialog`, `ZuvanoDateFormatting.fullDayText`, and `RecentActionClearRange.title`/`systemImage` (the store's behavior is unchanged).
+  - **Kept, still used:** `accent` (now `Color.primary` directly, same look) as the system-control tint, and `error` (system red) for inline validation. The asset catalog's `AccentColor` stays: the build setting names it.
+  - **Re-pointed:** the root background modifier uses `paper` instead of the old warm `canvas`; the increased-contrast and reduce-transparency fallback is unchanged.
+  - **Warnings fixed:** the deprecated `Text +` in `QuickTimeSheet` (now interpolation), an unused tuple in `AppFlowCoordinatorExecutionTests`, an isolated `Equatable` conformance in `EventKitCalendarResolutionTests` (suite is `@MainActor`), and the `@Test` arguments in `DesignTokenTests` (font-name constants are `nonisolated`).
+  - **Left alone:** `nonisolated(unsafe)` on the `Logger` in `Execution/EventKitExecutionStore.swift`, the only remaining warning. `Execution/` is outside UI work.
+  - **Motion doc:** no transitions changed in M13 (`dialog` was never used), so `docs/MOTION_IMPLEMENTATION.md` is unchanged.
+  - **Verified:** build with one warning (above); full suite on a clean install, 197 tests, 196 passed, 1 skipped; Home in light and dark after the background change. No changes under `Intelligence/`, `Extraction/`, `Execution/`, `Persistence/`, `Domain/` or `Orchestration/`.
+  - **Not verified:** a fresh side-by-side of every Figma frame in both appearances (each milestone compared its own frames), and VoiceOver by hand on the critical flows.
 
 ## Out of scope
 - Prototype QA shortcuts (§26).

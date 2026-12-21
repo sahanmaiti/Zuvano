@@ -47,55 +47,6 @@ struct ZuvanoTopBar<Trailing: View>: View {
     }
 }
 
-/// Soft, layered illustration for empty and error states: a glassy symbol card with a
-/// small gradient badge. An SF Symbol substitute for the bespoke 3D art in the mockups.
-struct ZuvanoIllustration: View {
-    let primarySymbol: String
-    let badgeSymbol: String
-    var badgeColors: [Color] = [ZuvanoColors.LogoGradient.violet, ZuvanoColors.indigo]
-
-    var body: some View {
-        ZStack(alignment: .topTrailing) {
-            // Backing bubbles
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(ZuvanoColors.LogoGradient.periwinkle.opacity(0.12))
-                .frame(width: 120, height: 120)
-                .rotationEffect(.degrees(-8))
-                .offset(x: -10, y: 8)
-
-            RoundedRectangle(cornerRadius: 24, style: .continuous)
-                .fill(ZuvanoColors.cardBackground)
-                .frame(width: 120, height: 120)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .strokeBorder(ZuvanoColors.cardBorder, lineWidth: 0.5)
-                )
-                .overlay(
-                    Image(systemName: primarySymbol)
-                        .font(.system(size: 48, weight: .regular))
-                        .foregroundStyle(ZuvanoColors.LogoGradient.periwinkle)
-                        .symbolRenderingMode(.hierarchical)
-                )
-                .shadow(color: .black.opacity(0.06), radius: 12, y: 6)
-
-            Circle()
-                .fill(
-                    LinearGradient(colors: badgeColors, startPoint: .topLeading, endPoint: .bottomTrailing)
-                )
-                .frame(width: 46, height: 46)
-                .overlay(
-                    Image(systemName: badgeSymbol)
-                        .font(.system(size: 20, weight: .bold))
-                        .foregroundStyle(.white)
-                )
-                .offset(x: 18, y: -10)
-        }
-        .frame(width: 150, height: 150)
-        .zuvanoEntrance()
-        .accessibilityHidden(true)
-    }
-}
-
 /// Pill segmented control with a white selected segment on a neutral track.
 struct ZuvanoSegmentedControl: View {
     @Binding var selection: Int

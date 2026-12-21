@@ -30,10 +30,6 @@ enum ZuvanoMotion {
     static func checkmark(reduced: Bool) -> AnyTransition {
         reduced ? .opacity : .opacity.combined(with: .scale(scale: 0.95))
     }
-
-    static func dialog(reduced: Bool) -> AnyTransition {
-        reduced ? .opacity : .opacity.combined(with: .scale(scale: 0.96))
-    }
 }
 
 /// The screen already fades. Offset only the incoming groups, once per screen identity.

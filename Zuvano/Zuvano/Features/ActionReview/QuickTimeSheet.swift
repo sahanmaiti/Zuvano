@@ -77,9 +77,7 @@ struct QuickTimeSheet: View {
             .background(ZuvanoColors.card, in: RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous))
             .padding(.top, 10)
 
-            (Text(isEvent ? "Event  " : "Due at  ").foregroundStyle(ZuvanoColors.body)
-                + Text(ZuvanoDateFormatting.timeRange(start: selected, end: duration.map { selected + $0 }))
-                .foregroundStyle(ZuvanoColors.link))
+            Text("\(Text(isEvent ? "Event  " : "Due at  ").foregroundStyle(ZuvanoColors.body))\(Text(ZuvanoDateFormatting.timeRange(start: selected, end: duration.map { selected + $0 })).foregroundStyle(ZuvanoColors.link))")
                 .zuvanoTextStyle(.medium)
                 .frame(maxWidth: .infinity)
                 .padding(.top, 22)

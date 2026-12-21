@@ -2,6 +2,7 @@ import EventKit
 import Testing
 @testable import Zuvano
 
+@MainActor
 struct EventKitCalendarResolutionTests {
     @Test func eventSourcePreferenceOrder() {
         let order = EventKitCalendarResolution.orderedSourceTypes(for: .event)

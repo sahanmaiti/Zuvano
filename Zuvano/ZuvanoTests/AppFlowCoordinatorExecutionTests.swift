@@ -573,7 +573,7 @@ struct AppFlowCoordinatorExecutionTests {
         async let createAll: Void = coordinator.createAllReady()
         try await Task.sleep(nanoseconds: 20_000_000)
         async let retry: Void = coordinator.retryExecution(id: failedID)
-        await (createAll, retry)
+        _ = await (createAll, retry)
 
         #expect(mock.maxConcurrentSaves == 1)
         #expect(mock.saveEventCallCount == 2)
