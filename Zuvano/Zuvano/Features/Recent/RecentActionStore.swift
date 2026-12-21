@@ -7,32 +7,6 @@ enum RecentActionClearRange: CaseIterable, Hashable, Sendable {
     case last24Hours
     case all
 
-    var title: String {
-        switch self {
-        case .last15Minutes:
-            "Last 15 Minutes"
-        case .lastHour:
-            "Last Hour"
-        case .last24Hours:
-            "Last 24 Hours"
-        case .all:
-            "All"
-        }
-    }
-
-    var systemImage: String {
-        switch self {
-        case .last15Minutes:
-            "clock"
-        case .lastHour:
-            "clock.arrow.circlepath"
-        case .last24Hours:
-            "calendar"
-        case .all:
-            "trash"
-        }
-    }
-
     fileprivate var timeInterval: TimeInterval? {
         switch self {
         case .last15Minutes:

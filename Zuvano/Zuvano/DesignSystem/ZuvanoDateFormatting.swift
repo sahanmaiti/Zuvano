@@ -35,19 +35,6 @@ enum ZuvanoDateFormatting {
         return formatter.string(from: date)
     }
 
-    /// Full day, e.g. "Tomorrow, 22 Sep 2026".
-    nonisolated static func fullDayText(for date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = .autoupdatingCurrent
-        formatter.setLocalizedDateFormatFromTemplate("d MMM yyyy")
-        let full = formatter.string(from: date)
-
-        if Calendar.current.isDateInToday(date) { return "Today, \(full)" }
-        if Calendar.current.isDateInTomorrow(date) { return "Tomorrow, \(full)" }
-        if Calendar.current.isDateInYesterday(date) { return "Yesterday, \(full)" }
-        return full
-    }
-
     nonisolated static func timeRange(start: Date, end: Date?) -> String {
         let formatter = DateFormatter()
         formatter.locale = .autoupdatingCurrent

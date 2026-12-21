@@ -1,14 +1,6 @@
 import SwiftUI
 import UIKit
 
-enum ZuvanoTypography {
-    static let screenHeadline = Font.title2
-    static let screenSubheadline = Font.title3
-    static let meta = Font.subheadline
-    static let footnote = Font.footnote
-    static let button = Font.body
-}
-
 /// Figma text styles (docs/UI-Migration/FIGMA_INVENTORY.md §2). Fonts are bundled static cuts
 /// registered via `UIAppFonts`; `textStyle` drives Dynamic Type scaling.
 struct ZuvanoTextStyle {
@@ -27,11 +19,11 @@ struct ZuvanoTextStyle {
 }
 
 extension ZuvanoTextStyle {
-    static let serifMedium = "Newsreader-Medium"
-    static let serifMediumItalic = "Newsreader-MediumItalic"
-    static let sansRegular = "DMSans-Regular"
-    static let sansMedium = "DMSans-Medium"
-    static let sansSemiBold = "DMSans-SemiBold"
+    nonisolated static let serifMedium = "Newsreader-Medium"
+    nonisolated static let serifMediumItalic = "Newsreader-MediumItalic"
+    nonisolated static let sansRegular = "DMSans-Regular"
+    nonisolated static let sansMedium = "DMSans-Medium"
+    nonisolated static let sansSemiBold = "DMSans-SemiBold"
 
     static let logo = Self(fontName: serifMedium, size: 48, lineHeight: 53, tracking: -2.4, textStyle: .largeTitle)
     static let display = Self(fontName: serifMedium, size: 46, lineHeight: 50, tracking: -1.9, textStyle: .largeTitle)
@@ -78,41 +70,6 @@ extension View {
         modifier(ZuvanoTextStyleModifier(style: style))
     }
 
-    func zuvanoScreenHeadlineStyle() -> some View {
-        font(ZuvanoTypography.screenHeadline)
-            .foregroundStyle(ZuvanoColors.primaryText)
-            .multilineTextAlignment(.center)
-    }
-
-    func zuvanoContentHeadlineStyle() -> some View {
-        font(ZuvanoTypography.screenHeadline)
-            .foregroundStyle(ZuvanoColors.primaryText)
-            .multilineTextAlignment(.leading)
-    }
-
-    func zuvanoMetaStyle() -> some View {
-        font(ZuvanoTypography.meta)
-            .foregroundStyle(ZuvanoColors.secondaryText)
-            .multilineTextAlignment(.center)
-    }
-
-    func zuvanoLeadingMetaStyle() -> some View {
-        font(ZuvanoTypography.meta)
-            .foregroundStyle(ZuvanoColors.secondaryText)
-            .multilineTextAlignment(.leading)
-    }
-
-    func zuvanoFootnoteStyle() -> some View {
-        font(ZuvanoTypography.footnote)
-            .foregroundStyle(ZuvanoColors.tertiaryText)
-            .multilineTextAlignment(.center)
-    }
-
-    func zuvanoLeadingFootnoteStyle() -> some View {
-        font(ZuvanoTypography.footnote)
-            .foregroundStyle(ZuvanoColors.tertiaryText)
-            .multilineTextAlignment(.leading)
-    }
 }
 
 #Preview("Figma tokens") {

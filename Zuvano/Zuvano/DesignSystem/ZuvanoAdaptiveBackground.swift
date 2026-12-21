@@ -12,7 +12,7 @@ struct ZuvanoContentBackgroundModifier: ViewModifier {
         if reduceTransparency || colorSchemeContrast == .increased {
             return Color(.systemBackground)
         }
-        return ZuvanoColors.canvas
+        return ZuvanoColors.paper
     }
 }
 

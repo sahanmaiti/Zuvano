@@ -270,29 +270,6 @@ struct ZuvanoKindBadge: View {
     }
 }
 
-// MARK: - Icon tile
-
-/// Rounded, softly tinted tile holding an SF Symbol. Legacy; replaced screen by screen (removed in M13).
-struct ZuvanoIconTile: View {
-    let systemImage: String
-    var tint: Color = ZuvanoColors.accent
-    var size: CGFloat = 44
-    var cornerRadius: CGFloat = ZuvanoRadius.tile
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-            .fill(tint.opacity(0.16))
-            .frame(width: size, height: size)
-            .overlay(
-                Image(systemName: systemImage)
-                    .font(.system(size: size * 0.44, weight: .semibold))
-                    .foregroundStyle(tint)
-                    .contentTransition(.opacity)
-            )
-            .accessibilityHidden(true)
-    }
-}
-
 // MARK: - Selection
 
 /// Selection circle (Figma "Selection / On|Off"). Callers own the 44 pt hit area and accessibility.
