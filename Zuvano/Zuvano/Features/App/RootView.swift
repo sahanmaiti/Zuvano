@@ -12,6 +12,10 @@ struct RootView: View {
     @State private var pickedPhoto: PickedPhoto?
     @State private var showCancelConfirmation = false
     @State private var path: [ZuvanoRoute] = []
+    @AppStorage(TourView.seenKey) private var tourSeen = false
+    @State private var showTour = false
+    @State private var tourStartsWithPractice = false
+    @State private var tourExit: TourView.Exit?
 
     var body: some View {
         Group {
@@ -42,7 +46,16 @@ struct RootView: View {
                     path.removeAll()
                 }
                 .onOpenURL { url in
+                    // Shares skip the Tour; it stays unseen for the next launch.
+                    showTour = false
                     coordinator.handleHandoffURL(url)
+                }
+                .fullScreenCover(isPresented: $showTour, onDismiss: { finishTour(coordinator: coordinator) }) {
+                    TourView(startsWithPractice: tourStartsWithPractice) { exit in
+                        tourSeen = true
+                        tourExit = exit
+                        showTour = false
+                    }
                 }
                 .photosPicker(
                     isPresented: $isPhotoPickerPresented,
@@ -90,7 +103,11 @@ struct RootView: View {
                     coordinator = initial
                 }
             }
-            Task { await coordinator?.recoverOnLaunch() }
+            Task {
+                await coordinator?.recoverOnLaunch()
+                // First launch only, and only when recovery left the app on Home.
+                if !tourSeen, coordinator?.flow == .home { openTour(practice: false) }
+            }
         }
         .onChange(of: selectedPhotoItem) { _, newItem in
             guard let newItem else { return }
@@ -209,7 +226,7 @@ struct RootView: View {
     private func destination(for route: ZuvanoRoute, coordinator: AppFlowCoordinator) -> some View {
         switch route {
         case .settings:
-            SettingsView()
+            SettingsView(onViewIntroduction: { openTour(practice: false) })
         case .settingsPrivacy:
             SettingsPrivacyView()
         case .settingsAccess:
@@ -217,7 +234,7 @@ struct RootView: View {
         case .settingsAbout:
             SettingsAboutView()
         case .shareGuide:
-            ShareGuideView()
+            ShareGuideView(onTryExample: { openTour(practice: true) })
         case .recents:
             RecentActionItemsView(store: coordinator.recentStore)
         case .recentDetail(let item):
@@ -254,6 +271,24 @@ struct RootView: View {
     }
 
     /// The only path from a picked photo to processing. Clearing first makes repeat taps no-ops.
+    private func openTour(practice: Bool) {
+        tourStartsWithPractice = practice
+        showTour = true
+    }
+
+    /// Runs after the cover closes, so the photo picker or text entry never presents under it.
+    private func finishTour(coordinator: AppFlowCoordinator) {
+        guard let exit = tourExit else { return }
+        tourExit = nil
+        path.removeAll()
+        switch exit {
+        case .home: break
+        case .paste(let text): coordinator.handlePastedText(text)
+        case .photo: isPhotoPickerPresented = true
+        case .typeText: coordinator.showHomeTextEntry()
+        }
+    }
+
     private func confirmPickedPhoto(coordinator: AppFlowCoordinator) {
         guard let photo = pickedPhoto, selectedPhotoItem == nil else { return }
         pickedPhoto = nil

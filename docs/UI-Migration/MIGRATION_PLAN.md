@@ -529,6 +529,22 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
 ### M12: Optional features (each needs approval)
 - **Tour (D3):** frames `8:232`, `31:3380`–`31:4019`, `67:8923`–`67:9163`. A practice flow that never touches EventKit, shown on first launch, skipped for incoming shares, and reachable from Settings via "View introduction".
 - **App icon (D7):** `81:10466`, `81:10473`, `81:10480`.
+- **Approved 2026-12-21:** both. The Tour shows once to every install, existing ones included (Q4), with the full practice editor.
+- **M12 Tour Result (2026-12-21):**
+  - **Flow:** `Features/Tour/` presents as a full-screen cover with its own `NavigationStack`: Welcome (`8:232`) → Pick what to add (`31:3380`, `31:3669` left-out state) → Edit example (`31:3547` event, `31:3612` reminder) → title field (`67:8923`, discard `67:9163`) → Now it's your turn (`31:3478`).
+  - **Isolation:** practice items are in-memory labels (`TourItem`). Nothing reaches the coordinator, EventKit or SwiftData until the user leaves through Paste, Photo or Type text, which run the normal Home actions after the cover closes.
+  - **When it shows:** after launch recovery, only if the app is on Home and `zuvano.tourSeen` is unset. Finishing or skipping sets it. An incoming share closes the Tour without setting it. Settings "View introduction" opens Welcome; Share guide "Try an example" opens Pick (both restored from M10).
+  - **Shared pieces:** Home's Paste/Photo/Type text moved into `CaptureActions` (reused by Your turn). New `ZuvanoElevation.print` (two-layer Figma shadow). Assets `PicnicAtTheLake` (JPEG) and `Cherries` (vector, canvas fill removed).
+  - **Motion:** Welcome's staggered entrance follows the Figma timeline once (fade, rise, settle; cherries pop). Reduce Motion fades only.
+  - **Deviations:** the Edit example options carry no visible selected mark (as in Figma); selection is announced to VoiceOver and shown in the preview card. Body copy uses a 300 pt width to reproduce Figma's hand line breaks.
+  - **Fixes found while verifying:**
+    - The audit flagged the step dots (7 pt node): the group now has Figma's 100 × 44 frame.
+    - Capping Dynamic Type on the tilted cards failed the audit; they now grow with the text, and the monogram circle grows too.
+    - The title field could open with a stale value (the original event title for the reminder). The Tour now sets the typed title each time the field opens; the UI test checks the exact starting value.
+    - `ZuvanoPrivacyNote` hides its lock glyph from accessibility (the text already says it).
+  - **UI tests:** every existing UI test launches with `-zuvano.tourSeen YES` (`XCUIApplication.zuvano()`). New `TourFlowTests` covers first launch, leave-out, both editors, discard, save, Your turn, no permission prompts, shown-once after relaunch, and both Settings entry points, with the accessibility audit on all four Tour screens.
+  - **Verified:** full suite on a clean simulator, 197 tests, 196 passed, 1 skipped. Simulator recordings compared with every Tour frame (light), Welcome in dark and at AX5.
+  - **Not verified:** VoiceOver by hand; Night Tour frames individually (tokens only); a share arriving while the Tour is open on a device.
 
 ### M13: Cleanup and regression
 - Remove the dead tokens and components: `LogoGradient`, `indigo`, `ZuvanoLogoMark`, the old `ZuvanoIllustration`, and the unused aliases.

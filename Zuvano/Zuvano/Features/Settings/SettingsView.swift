@@ -4,6 +4,7 @@ import SwiftUI
 /// Settings root (Figma `9:1068`): preferences, about, then Access & feedback and About & support.
 struct SettingsView: View {
     @AppStorage(ZuvanoAppearance.preferenceKey) private var appearance = ZuvanoAppearance.system
+    let onViewIntroduction: () -> Void
 
     var body: some View {
         SettingsPage(title: "Settings") {
@@ -22,8 +23,12 @@ struct SettingsView: View {
                 SettingsLink(route: .recents, systemImage: "clock.arrow.circlepath", title: "Recently saved")
             }
 
-            // "View introduction" (Figma) opens the Tour, which arrives with M12.
             SettingsGroup(title: "About Zuvano") {
+                Button(action: onViewIntroduction) {
+                    ZuvanoRow(systemImage: "book", title: "View introduction", showsChevron: true)
+                }
+                .buttonStyle(ZuvanoCardButtonStyle())
+                .accessibilityHint("Opens a short practice with an example.")
                 SettingsLink(route: .shareGuide, systemImage: "square.and.arrow.up", title: "Share from other apps")
             }
 
