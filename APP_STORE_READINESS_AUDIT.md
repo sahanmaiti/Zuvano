@@ -274,7 +274,7 @@ The simulator tests use mocks or the simulator's environment. You don't have an 
 
 | ID | Finding | Evidence | Fix (complexity) |
 |---|---|---|---|
-| P3-1 | **The export compliance key is missing.** ASC will ask the encryption questionnaire on every upload. TestFlight builds stay in "Missing Compliance" until it's answered. | No `ITSAppUsesNonExemptEncryption` in the built Info.plist. Apple: "App Store Connect walks you through an export compliance questionnaire every time you upload." The app has no custom crypto; MapKit uses system HTTPS. | Add `ITSAppUsesNonExemptEncryption = NO` (trivial; **Info.plist change, needs approval**), or answer in ASC each time. |
+| P3-1 | **Fixed 2026-12-22:** the key is set to `NO` after confirming no crypto, security or network framework in the source or linked in either binary. Original finding: **the export compliance key is missing.** ASC will ask the encryption questionnaire on every upload. TestFlight builds stay in "Missing Compliance" until it's answered. | No `ITSAppUsesNonExemptEncryption` in the built Info.plist. Apple: "App Store Connect walks you through an export compliance questionnaire every time you upload." The app has no custom crypto; MapKit uses system HTTPS. | Add `ITSAppUsesNonExemptEncryption = NO` (trivial; **Info.plist change, needs approval**), or answer in ASC each time. |
 | P3-2 | **A SwiftData store failure crashes on every launch.** | `ZuvanoApp.swift:13` calls `fatalError`. No `VersionedSchema` or migration plan. | The store holds only in-flight review data and is excluded from backup, so deleting and recreating it on failure is safe. Add a migration plan before the first schema change (low). |
 | P3-3 | **Any `zuvano://` URL that isn't a valid handoff closes an open review.** | `handleHandoffURL` → `showShareHandoffFailure` sets `flow = .home` (`AppFlowCoordinator.swift:97-101, 133-138`), and `RootView` clears the path. The review is restored on the next cold launch. The token is validated as a UUID, so there is no path traversal. | Only reset the flow when no review is active (low). |
 | P3-4 | **The app may create a calendar or list called "Zuvano" without saying so.** | `EventKitCalendarResolution.fallbackCalendarTitle`, `DraftExecutionService.swift:197-210`, when no writable default exists. Not mentioned in the policy or the permission strings. | Add one sentence to the privacy policy or support page (trivial). |
@@ -336,7 +336,7 @@ The simulator tests use mocks or the simulator's environment. You don't have an 
 | 1 | ~~P0-3~~: plist value fixed 2026-12-22. A `/privacy` redirect on the site is optional, for old builds | Trivial | Website: no |
 | 2 | ~~P0-1~~: done 2026-12-22 | — | Approved |
 | 3 | P0-2: App Store signing for both targets | Trivial | Done 2026-12-22 |
-| 4 | P3-1: `ITSAppUsesNonExemptEncryption = NO` | Trivial | Yes (Info.plist) |
+| 4 | P3-1: `ITSAppUsesNonExemptEncryption = NO` | Trivial | Done 2026-12-22 |
 | 5 | P1-1: the compliant design in the P1-1 section (it also covers P2-3) | Medium | Yes (share handoff, flow) |
 | 6 | P2-1: iPad window-control overlap and "iPhone" copy | Low–medium | No (UI) |
 | 7 | P1-2: iOS 26 runtime run (lower the test targets) or raise the minimum to 27 | Low–medium | Yes |
@@ -353,7 +353,7 @@ The simulator tests use mocks or the simulator's environment. You don't have an 
 - [x] In-app Privacy Policy URL is `/privacy-policy` (P0-3, 2026-12-22)
 - [x] Signed Release archive succeeds (P0-2; command line, 2026-12-22)
 - [ ] `CFBundleVersion` bumped for each upload (currently `1`)
-- [ ] `ITSAppUsesNonExemptEncryption` set, or compliance answered (P3-1)
+- [x] `ITSAppUsesNonExemptEncryption` set (P3-1)
 - [ ] Full suite green (baseline 197 / 196 passed / 1 skipped), on iOS 27 and on iOS 26 or a raised minimum (P1-2)
 
 **Device validation (TestFlight internal)**
