@@ -36,7 +36,7 @@ struct PrivacyComplianceTests {
     @Test func releaseInfoPlistShipsThePublishedPrivacyPolicyURL() {
         let raw = appBundle.object(forInfoDictionaryKey: ZuvanoPrivacyPolicy.infoDictionaryKey) as? String
         let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        #expect(trimmed == "https://zuvano.sahanmaiti.workers.dev/privacy")
+        #expect(trimmed == "https://zuvano.pages.dev/privacy-policy/")
         #expect(ZuvanoPrivacyPolicy.url(in: appBundle.infoDictionary)?.absoluteString == trimmed)
     }
 
@@ -45,10 +45,10 @@ struct PrivacyComplianceTests {
         let links = ZuvanoExternalLinks.links(in: info)
         #expect(links.map(\.title) == ["Privacy Policy", "Website", "Terms of Use", "Support", "Email support"])
         #expect(links.map(\.url.absoluteString) == [
-            "https://zuvano.sahanmaiti.workers.dev/privacy",
-            "https://zuvano.sahanmaiti.workers.dev",
-            "https://zuvano.sahanmaiti.workers.dev/terms",
-            "https://zuvano.sahanmaiti.workers.dev/support",
+            "https://zuvano.pages.dev/privacy-policy/",
+            "https://zuvano.pages.dev/",
+            "https://zuvano.pages.dev/terms/",
+            "https://zuvano.pages.dev/support/",
             "mailto:sahanmaiti@gmail.com"
         ])
         let addresses = links.map { $0.url.absoluteString }

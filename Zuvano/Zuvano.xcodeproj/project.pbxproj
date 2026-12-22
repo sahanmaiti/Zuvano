@@ -674,8 +674,10 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = ZuvanoShare/ZuvanoShare.entitlements;
 				CODE_SIGN_IDENTITY = "-";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = X7MF3C43X6;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ZuvanoShare/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Zuvano;
@@ -705,8 +707,10 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = ZuvanoShare/ZuvanoShare.entitlements;
 				CODE_SIGN_IDENTITY = "-";
+				"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = X7MF3C43X6;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = ZuvanoShare/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Zuvano;
