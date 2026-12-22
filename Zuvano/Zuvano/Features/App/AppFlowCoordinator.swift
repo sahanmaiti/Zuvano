@@ -39,6 +39,10 @@ final class AppFlowCoordinator {
     private let handoffStore: ShareHandoffStore
     private var hasShownPermissionPreAlert = false
     private var consumedHandoffTokens: Set<UUID> = []
+    private var deferredHandoffTokens: Set<UUID> = []
+    private var hasRecovered = false
+    /// A share that arrived while a review was open; Root asks the user whether it should replace that review.
+    private(set) var waitingShareToken: UUID?
     private var executingDraftIDs: Set<UUID> = []
     private var runningCreateOperation: Task<Void, Never>?
     private var intakeTask: Task<Void, Never>?
@@ -83,15 +87,23 @@ final class AppFlowCoordinator {
     }
 
     func recoverOnLaunch() async {
+        await recoverExistingSession()
+        hasRecovered = true
+        await importPendingHandoffs()
+    }
+
+    /// Imports the newest share the extension left behind. Run on launch and whenever the app becomes active,
+    /// because a share extension can't reliably open its app.
+    func importPendingHandoffs() async {
+        // Launch recovery decides first whether a review is open; otherwise a share would replace it unasked.
+        guard hasRecovered else { return }
         handoffStore.deleteStale()
 
-        let pendingHandoffs = handoffStore.pendingTokens()
-        if let token = pendingHandoffs.last {
-            let ingested = await ingestHandoff(token: token)
-            if ingested { return }
-        }
-
-        await recoverExistingSession()
+        let pending = handoffStore.pendingTokens().filter { !consumedHandoffTokens.contains($0) }
+        guard let newest = pending.last else { return }
+        // The newest share supersedes older ones; dropping them stops them resurfacing on a later activation.
+        for older in pending.dropLast() { handoffStore.delete(token: older) }
+        await receiveHandoff(token: newest)
     }
 
     func handleHandoffURL(_ url: URL) {
@@ -101,8 +113,40 @@ final class AppFlowCoordinator {
         }
 
         Task {
-            await ingestHandoff(token: token)
+            await receiveHandoff(token: token)
         }
+    }
+
+    /// "Review it now" on the waiting-share alert. Clears the token synchronously so the alert's dismissal can't defer it.
+    func reviewWaitingShare() {
+        guard let token = waitingShareToken else { return }
+        waitingShareToken = nil
+        Task { await ingestHandoff(token: token) }
+    }
+
+    /// "Later": keep the share on disk (it expires after `handoffMaxAge`) but stop asking until the next launch.
+    func deferWaitingShare() {
+        guard let token = waitingShareToken else { return }
+        waitingShareToken = nil
+        deferredHandoffTokens.insert(token)
+    }
+
+    /// Whether a review, processing run or recoverable failure is on screen that a new share would discard.
+    private var hasWorkInProgress: Bool {
+        switch flow {
+        case .processing, .actionReview, .pipelineFailure, .manualTextEntry: true
+        case .home, .homeTextEntry: false
+        }
+    }
+
+    private func receiveHandoff(token: UUID) async {
+        guard !consumedHandoffTokens.contains(token) else { return }
+        guard hasWorkInProgress else {
+            await ingestHandoff(token: token)
+            return
+        }
+        guard !deferredHandoffTokens.contains(token) else { return }
+        waitingShareToken = token
     }
 
     func dismissFailedDraft(id: UUID) {
@@ -132,7 +176,8 @@ final class AppFlowCoordinator {
 
     private func showShareHandoffFailure() {
         feedback = ZuvanoFeedback(haptic: .error)
-        flow = .home
+        // A broken share must not knock the user out of a review they have open.
+        if !hasWorkInProgress { flow = .home }
         alertTitle = "Couldn't open that share"
         alertMessage = "Try pasting the text instead."
     }

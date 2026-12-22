@@ -6,8 +6,10 @@ final class ShareViewController: UIViewController {
     private let artView = UIImageView()
     private let titleLabel = UILabel()
     private let bodyLabel = UILabel()
-    private var didResolveOpen = false
-    private var isShowingFailure = false
+    private let doneButton = UIButton(type: .system)
+    private var phase = Phase.opening
+
+    private enum Phase { case opening, ready, failed }
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -22,11 +24,22 @@ final class ShareViewController: UIViewController {
         }
         titleLabel.accessibilityTraits = .header
 
-        let stack = UIStackView(arrangedSubviews: [artView, titleLabel, bodyLabel])
+        var done = UIButton.Configuration.filled()
+        done.title = "Done"
+        done.baseBackgroundColor = ShareStyle.ink
+        done.baseForegroundColor = ShareStyle.paper
+        done.cornerStyle = .capsule
+        done.contentInsets = NSDirectionalEdgeInsets(top: 14, leading: 40, bottom: 14, trailing: 40)
+        doneButton.configuration = done
+        doneButton.addAction(UIAction { [weak self] _ in self?.finish() }, for: .touchUpInside)
+        doneButton.isHidden = true
+
+        let stack = UIStackView(arrangedSubviews: [artView, titleLabel, bodyLabel, doneButton])
         stack.axis = .vertical
         stack.alignment = .center
         stack.setCustomSpacing(27, after: artView)
         stack.setCustomSpacing(21, after: titleLabel)
+        stack.setCustomSpacing(28, after: bodyLabel)
         stack.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(stack)
 
@@ -45,12 +58,18 @@ final class ShareViewController: UIViewController {
     }
 
     private func render() {
-        if isShowingFailure {
+        doneButton.isHidden = phase != .ready
+        switch phase {
+        case .failed:
             // Drawn as a bitmap, so resolve the tile's colors in this view's appearance.
             traitCollection.performAsCurrent { artView.image = ShareStyle.warningTile() }
-            titleLabel.attributedText = ShareStyle.title("Couldn’t open that share")
+            titleLabel.attributedText = ShareStyle.title("Couldn’t save that share")
             bodyLabel.attributedText = ShareStyle.body("Try pasting the text instead.")
-        } else {
+        case .ready:
+            artView.image = UIImage(named: "PaperBoat")
+            titleLabel.attributedText = ShareStyle.title("Ready in Zuvano")
+            bodyLabel.attributedText = ShareStyle.body("Open Zuvano to review your plans.")
+        case .opening:
             artView.image = UIImage(named: "PaperBoat")
             titleLabel.attributedText = ShareStyle.title("Opening Zuvano…")
             bodyLabel.attributedText = ShareStyle.body("Your message is ready to review in Zuvano.")
@@ -73,61 +92,43 @@ final class ShareViewController: UIViewController {
             let result = try await writeHandoff(from: extensionContext)
             openContainingApp(with: result.openURL)
         } catch {
-            showHandoffFailure()
+            show(.failed)
         }
     }
 
+    /// Share extensions aren't a supported host for `open`, so this usually reports `false` (and the saved share
+    /// is picked up when the user opens Zuvano). If a host does open the app, the sheet just closes.
     @MainActor
     private func openContainingApp(with url: URL) {
-        guard let application = applicationFromResponderChain() else {
-            showHandoffFailure()
+        guard let extensionContext else {
+            show(.ready)
             return
         }
 
-        application.open(url, options: [:]) { [weak self] success in
+        extensionContext.open(url) { [weak self] success in
             Task { @MainActor in
-                self?.resolveOpen(success: success)
+                if success { self?.finish() } else { self?.show(.ready) }
             }
         }
 
+        // shortcut: some hosts never call back; show the ready card after 1.5 s, upgrade if the host's behavior changes.
         Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(2))
-            self?.resolveOpen(success: false)
+            try? await Task.sleep(for: .seconds(1.5))
+            if self?.phase == .opening { self?.show(.ready) }
         }
     }
 
     @MainActor
-    private func resolveOpen(success: Bool) {
-        guard !didResolveOpen else { return }
-        didResolveOpen = true
-
-        if success {
-            finish()
-        } else {
-            showHandoffFailure()
-        }
-    }
-
-    @MainActor
-    private func applicationFromResponderChain() -> UIApplication? {
-        var responder: UIResponder? = self
-        while let current = responder {
-            if let application = current as? UIApplication {
-                return application
-            }
-            responder = current.next
-        }
-        return nil
-    }
-
-    @MainActor
-    private func showHandoffFailure() {
-        isShowingFailure = true
+    private func show(_ next: Phase) {
+        guard phase == .opening else { return }
+        phase = next
         UIView.transition(with: view, duration: 0.2, options: .transitionCrossDissolve) { self.render() }
         UIAccessibility.post(notification: .screenChanged, argument: titleLabel)
-        Task {
-            try? await Task.sleep(for: .seconds(2))
-            finish()
+        if next == .failed {
+            Task {
+                try? await Task.sleep(for: .seconds(2))
+                finish()
+            }
         }
     }
 
