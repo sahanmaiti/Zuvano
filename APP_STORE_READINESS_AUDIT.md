@@ -14,12 +14,19 @@
 |---|---|---|---|
 | P0-1: extension signing config | **Fixed** | `project.pbxproj`: the `ZuvanoShare` Debug and Release configurations gain `DEVELOPMENT_TEAM = X7MF3C43X6` and `"CODE_SIGN_IDENTITY[sdk=iphoneos*]" = "Apple Development"` (same as the app target). Kept unchanged: `CODE_SIGN_STYLE = Automatic`, the bundle ID `com.zuvano.app.ZuvanoShare`, the entitlements file (App Group `group.com.zuvano.app`, same as the app) and the deployment target. | `-showBuildSettings -sdk iphoneos` now gives identical signing for both targets (team, `Apple Development`, Automatic, each with its own entitlements). The signed archive no longer reports the "requires signing with a development certificate" error. |
 | P0-3: privacy policy URL | **Fixed in app** | `AppInfo.plist` `ZuvanoPrivacyPolicyURL` → `/privacy-policy`. Then, at your request, all four site URLs (website, privacy, terms, support) moved from `zuvano.sahanmaiti.workers.dev` to `https://zuvano.pages.dev`. `PrivacyComplianceTests` expectations updated to match. The audit's original 404 and 200 checks were against the old workers.dev host. | The built archive's Info.plist contains `/privacy-policy`. `/privacy-policy` returned 200 at the start of this pass. A later recheck of every URL failed with curl exit 35 for all hosts, **including apple.com**, so the machine had lost network access. The app now uses the exact canonical addresses you gave (trailing slash, no redirect): `https://zuvano.pages.dev/`, `/privacy-policy/`, `/terms/` and `/support/`. Verified 2026-12-22 with `curl`: all return 200, as does `/contact/`. `/privacy` (no `-policy`) still returns 404, so use `…/privacy-policy/` in App Store Connect. |
-| P0-2: provisioning | **Still blocked, needs you** | None. Creating certificates or profiles is an account change, which you excluded. | The signed archive (`xcodebuild archive`, no `-allowProvisioningUpdates`) fails **only** with `No profiles for 'com.zuvano.app'` and `No profiles for 'com.zuvano.app.ZuvanoShare'`. Both targets now fail the same way, which shows the project configuration is consistent. |
+| P0-2: signing and provisioning | **Fixed 2026-12-22** | Both targets' Release configs use manual signing with their App Store profiles. Debug stays automatic. | A plain `xcodebuild archive` and a local App Store export both succeed (see "P0-2 recheck"). |
 | Release build | Passes | — | Unsigned Release archive (`CODE_SIGNING_ALLOWED=NO`): **ARCHIVE SUCCEEDED**, 0 compiler warnings. |
 | Tests | Pass | — | `ZuvanoTests`: 186 total, 185 passed, 0 failed, 1 skipped (the opt-in native EventKit test). The UI tests were not rerun because no UI or flow code changed. The last full run (2026-12-21) was 197 / 196 / 1. |
-| P1-1: share open mechanism | **Proposal only** (§P1-1, "Proposed compliant design") | Not implemented. | SDK and doc check below. |
+| P1-1: share open mechanism | **Implemented 2026-12-22** (§P1-1, "Implementation") | The extension no longer drives `UIApplication`. The app imports shares on activation and asks before replacing an open review. | Unit tests, simulator run, Release archive and UI tests. Real share sheet run on the simulator. Not tried on a device. |
 
-### Manual steps to clear P0-2 (yours)
+### P0-2 recheck (2026-12-22, evening)
+
+- **Now in place:** an *Apple Distribution* certificate for `X7MF3C43X6`, plus the profiles "Zuvano AppStore Distribution" and "ZuvanoShare AppStore Distribution". Both have the right bundle ID, team and `group.com.zuvano.app`, and expire 2027-12-22.
+- **Project gap, now fixed:** the app's Release configuration had been switched to manual signing with its profile, but `ZuvanoShare` Release was still automatic, so the archive failed with `No profiles for 'com.zuvano.app.ZuvanoShare' were found`. `ZuvanoShare` Release now mirrors the app.
+- **Result:** a plain Release archive (no overrides, no `-allowProvisioningUpdates`) gives ARCHIVE SUCCEEDED with 0 compiler warnings, and a local `app-store-connect` export gives EXPORT SUCCEEDED (not uploaded). Both bundles pass `codesign --verify --strict`. The exported entitlements were inspected on an identically signed build: App Group present, `get-task-allow = false`.
+- **Not checked:** the App Store Connect app record, and Apple's server-side validation of the IPA.
+
+### Manual steps to clear P0-2 (original; the certificate and profiles are done)
 
 1. Xcode › Settings › Accounts: sign in with the Apple ID for team **X7MF3C43X6**. The account role must be allowed to create certificates (Account Holder or Admin).
 2. Open `Zuvano.xcodeproj`. Under Signing & Capabilities, check both targets **Zuvano** and **ZuvanoShare**:
@@ -33,17 +40,17 @@
 5. Product › Archive in Xcode, then Distribute App › App Store Connect. Xcode creates the Apple Distribution certificate and the App Store profiles if they're missing.
 6. Optional CLI check after step 2: `xcodebuild archive -scheme Zuvano -configuration Release -destination 'generic/platform=iOS' -archivePath /tmp/Zuvano.xcarchive` should succeed without `-allowProvisioningUpdates`.
 
-## Verdict: NO-GO until P0-2 is done (updated 2026-12-22)
+## Verdict: CONDITIONAL GO (updated 2026-12-22)
 
 On 2026-12-21, three P0 items blocked a TestFlight upload or a review submission:
 
 - The share extension couldn't be code-signed for a device. **Fixed 2026-12-22.**
-- This Mac has no provisioning profiles or App Store signing identity for the project's team. **Still open; needs you.**
+- This Mac has no provisioning profiles or App Store signing identity for the project's team. **Fixed 2026-12-22.**
 - The in-app Privacy Policy link returned HTTP 404. **Fixed in app on 2026-12-22.**
 
-**After P0-2 is fixed, the verdict becomes CONDITIONAL GO.** The conditions are:
+**All three are fixed, so the verdict is CONDITIONAL GO.** The conditions are:
 
-- Resolve or accept the share extension's app-opening mechanism (P1-1).
+- Confirm the new share flow on a real iPhone in a TestFlight build (P1-1, implemented; works on the simulator).
 - Verify on iOS 26, the declared minimum (P1-2).
 - Do one TestFlight pass on a real iPhone that has Apple Intelligence (P1-3).
 
@@ -96,7 +103,7 @@ Each finding is labeled with one of:
 - **Impact:** no device build, archive or TestFlight upload is possible while the extension (with its App Group entitlement) is embedded.
 - **Fix:** in Signing & Capabilities for `ZuvanoShare`, pick team `X7MF3C43X6` with automatic signing. Complexity: trivial. **This is a signing change, so it needs your approval.**
 
-#### P0-2 · No App Store signing assets for team X7MF3C43X6 on this Mac. Confirmed (local); account state unverified. **Still open; manual steps in §0.**
+#### P0-2 · No App Store signing assets for team X7MF3C43X6 on this Mac. Confirmed (local); account state unverified. **Fixed 2026-12-22 (§0).**
 
 - **Evidence:**
   - The signed archive also fails with `No profiles for 'com.zuvano.app' were found`.
@@ -151,7 +158,7 @@ Each finding is labeled with one of:
   - `NSExtensionContext.openURL:completionHandler:` is the only public "open" API for extensions. The header says "Asks the host to open a URL on the extension's behalf." Apple's documentation limits support to **Today and iMessage** extension points (quoted in P1-1). There is no newer public API in the 27.2 SDK (searched UIKit, Foundation, AppIntents and ExtensionFoundation) that lets a share extension open its containing app.
 - **A second gap in the app** (code-confirmed): pending handoffs are imported only from `recoverOnLaunch()`, which `RootView.swift:107` calls once per cold launch. If Zuvano is suspended in the background when the open fails, the user returns to it and nothing appears until the app is relaunched.
 
-##### Proposed compliant design (not implemented)
+##### Proposed compliant design (implemented 2026-12-22, see "Implementation" below)
 
 This keeps the existing workflow (share → App Group handoff → review in Zuvano) and uses only documented behavior.
 
@@ -176,6 +183,31 @@ This keeps the existing workflow (share → App Group handoff → review in Zuva
   - Universal Links or `openURL` via `SFSafariViewController`: same restriction, plus a web dependency.
   - App Intents with `openAppWhenRun`: these run from Shortcuts or Siri, not from the share sheet, so they don't replace the extension.
 - **Scope:** `ZuvanoShare/ShareViewController.swift`, `Features/App/RootView.swift` and `AppFlowCoordinator` (handoff ingest only), plus tests. Complexity: **medium** (about half a day, including tests).
+
+##### Implementation (2026-12-22)
+
+- **Extension** (`ZuvanoShare/ShareViewController.swift`): removed `applicationFromResponderChain()` and the `UIApplication.open` call. It now calls the public `extensionContext.open(url)`.
+  - On `true` the sheet closes.
+  - On `false`, or after 1.5 s with no callback, it shows "Ready in Zuvano / Open Zuvano to review your plans." with a **Done** button.
+  - The 1.5 s fallback is a `shortcut:` comment in the code. Without it the sheet could sit on "Opening Zuvano…" if a host never calls back. It shows the benign ready card, never an error.
+  - The failure card now says "Couldn't save that share" and shows only when writing the handoff fails. It used to also appear when the open failed, even though the share was saved.
+- **App** (`AppFlowCoordinator`, `RootView`):
+  - `importPendingHandoffs()` runs on launch (after session recovery) and on every `scenePhase` change to `.active`. It imports the newest pending share and deletes older ones.
+  - If a review, processing run or failure screen is open, the share waits and a native alert asks "New share waiting. Reviewing it will replace the plans you have open." with **Later** and **Review it now**. **Later** keeps the file until it expires (24 h) and stops asking for this run.
+  - A broken share no longer pushes the user out of an open review.
+  - Cold launch now recovers the saved session first, then offers the share. Before, a pending share silently replaced it.
+- **Tests:** 7 new unit tests in `ShareHandoffImportTests` (import on activate, not before recovery, newest wins and older are dropped, waits during a review, accept replaces, Later keeps, broken share keeps the review). `failedShareHandoffRecoversExistingIntake` now asserts the new contract: the share waits, and the review survives accepting a broken one.
+- **Evidence:**
+  - Unit tests: 193 total, 192 passed, 0 failed, 1 skipped (the opt-in EventKit test).
+  - UI tests: 11 of 11 passed.
+  - Unsigned Release archive: ARCHIVE SUCCEEDED, 0 compiler warnings.
+  - Simulator run: a handoff file was written into the app-group container while Zuvano was in the background. Foregrounding it opened "Review plans" with no relaunch. A second file written while that review was open produced the "New share waiting" alert, and the review stayed untouched.
+  - Real share sheet (iPhone 17 simulator, iOS 27.2, temporary UI test, since deleted): Photos › Share › Zuvano showed the "Ready in Zuvano" card, **Done** closed it, and opening Zuvano imported the photo. The photo had no text, so "Hard to read" was the correct result.
+- **Not verified:**
+  - What `extensionContext.open` returns from a share extension on iOS 26 or on a device. Both outcomes are handled.
+  - VoiceOver on the new card and the alert.
+  - No new UI test: an extension-free UI test would need a test-only launch hook or an entitled runner, which I judged more code than it was worth.
+- **Review Notes text to paste into App Store Connect:** "The Share extension saves the shared text or image on the device. Zuvano shows it for review the next time it is opened. Nothing leaves the device, and nothing is added to Calendar or Reminders until the user confirms."
 - **Approval needed** for: the share handoff (repo rule), the flow behavior change (P2-3 part) and the extension copy.
 
 #### P1-2 · The declared minimum is iOS 26.0, but nothing has run on iOS 26. Confirmed.
@@ -294,7 +326,7 @@ The simulator tests use mocks or the simulator's environment. You don't have an 
 ## 5. TestFlight blockers
 
 - ~~P0-1: extension signing.~~ Fixed 2026-12-22.
-- **P0-2: certificates, profiles, App IDs and App Group in the account.** This is the only remaining blocker; steps are in §0.
+- None known locally. P0-2 was fixed on 2026-12-22 (§0). The App Store Connect record and Apple's upload validation are unchecked.
 - Not a blocker but adds friction: P3-1, the export compliance questionnaire on every build.
 
 ## 6. Remediation plan (in order)
@@ -303,7 +335,7 @@ The simulator tests use mocks or the simulator's environment. You don't have an 
 |---|---|---|---|
 | 1 | ~~P0-3~~: plist value fixed 2026-12-22. A `/privacy` redirect on the site is optional, for old builds | Trivial | Website: no |
 | 2 | ~~P0-1~~: done 2026-12-22 | — | Approved |
-| 3 | P0-2: Xcode account sign-in; register App IDs, the App Group and profiles | Low | Your action |
+| 3 | P0-2: App Store signing for both targets | Trivial | Done 2026-12-22 |
 | 4 | P3-1: `ITSAppUsesNonExemptEncryption = NO` | Trivial | Yes (Info.plist) |
 | 5 | P1-1: the compliant design in the P1-1 section (it also covers P2-3) | Medium | Yes (share handoff, flow) |
 | 6 | P2-1: iPad window-control overlap and "iPhone" copy | Low–medium | No (UI) |
@@ -319,7 +351,7 @@ The simulator tests use mocks or the simulator's environment. You don't have an 
 **Project and build**
 - [x] `ZuvanoShare` configured for team X7MF3C43X6, Apple Development, Automatic (P0-1, 2026-12-22)
 - [x] In-app Privacy Policy URL is `/privacy-policy` (P0-3, 2026-12-22)
-- [ ] Signed Release archive succeeds from Xcode (P0-2)
+- [x] Signed Release archive succeeds (P0-2; command line, 2026-12-22)
 - [ ] `CFBundleVersion` bumped for each upload (currently `1`)
 - [ ] `ITSAppUsesNonExemptEncryption` set, or compliance answered (P3-1)
 - [ ] Full suite green (baseline 197 / 196 passed / 1 skipped), on iOS 27 and on iOS 26 or a raised minimum (P1-2)
