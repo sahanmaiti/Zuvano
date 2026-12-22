@@ -50,6 +50,29 @@ struct RootView: View {
                     showTour = false
                     coordinator.handleHandoffURL(url)
                 }
+                .onChange(of: scenePhase) { _, phase in
+                    // The share extension can't reliably open Zuvano, so pick up its handoff on return.
+                    guard phase == .active else { return }
+                    Task {
+                        await coordinator.importPendingHandoffs()
+                        // Like a share opened by URL, an imported one skips the Tour.
+                        if coordinator.flow != .home { showTour = false }
+                    }
+                }
+                .alert(
+                    "New share waiting",
+                    isPresented: Binding(
+                        get: { coordinator.waitingShareToken != nil },
+                        set: { if !$0 { coordinator.deferWaitingShare() } }
+                    ),
+                    actions: {
+                        Button("Review it now") { showTour = false; coordinator.reviewWaitingShare() }
+                        Button("Later", role: .cancel) { coordinator.deferWaitingShare() }
+                    },
+                    message: {
+                        Text("Reviewing it will replace the plans you have open.")
+                    }
+                )
                 .fullScreenCover(isPresented: $showTour, onDismiss: { finishTour(coordinator: coordinator) }) {
                     TourView(startsWithPractice: tourStartsWithPractice) { exit in
                         tourSeen = true

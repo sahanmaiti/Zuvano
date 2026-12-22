@@ -426,9 +426,19 @@ struct AppFlowCoordinatorExecutionTests {
 
         await coordinator.recoverOnLaunch()
 
-        #expect(coordinator.alertMessage != nil)
+        // The share waits behind the open review; nothing is discarded or replaced unasked.
+        #expect(coordinator.waitingShareToken == token)
         #expect(coordinator.activeIntake?.id == previous.id)
         #expect(coordinator.activeIntake?.extractedText == "Saved conversation.")
+        #expect(coordinator.flow == .actionReview)
+
+        // Accepting the broken share reports the failure and still leaves the review in place.
+        coordinator.reviewWaitingShare()
+        for _ in 0..<100 where coordinator.alertMessage == nil {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        #expect(coordinator.alertMessage != nil)
+        #expect(coordinator.activeIntake?.id == previous.id)
         #expect(coordinator.flow == .actionReview)
     }
 
