@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>ZuvanoPrivacyPolicyURL</key>
-	<string>https://zuvano.sahanmaiti.workers.dev/privacy</string>
+	<string>https://zuvano.pages.dev/privacy-policy/</string>
 	<key>ZuvanoWebsiteURL</key>
-	<string>https://zuvano.sahanmaiti.workers.dev</string>
+	<string>https://zuvano.pages.dev/</string>
 	<key>ZuvanoTermsOfUseURL</key>
-	<string>https://zuvano.sahanmaiti.workers.dev/terms</string>
+	<string>https://zuvano.pages.dev/terms/</string>
 	<key>ZuvanoSupportURL</key>
-	<string>https://zuvano.sahanmaiti.workers.dev/support</string>
+	<string>https://zuvano.pages.dev/support/</string>
 	<key>ZuvanoSupportEmail</key>
 	<string>sahanmaiti@gmail.com</string>
 	<key>CFBundleURLTypes</key>
