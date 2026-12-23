@@ -1,5 +1,6 @@
 import EventKit
 import Foundation
+import Observation
 import SwiftData
 import Testing
 @testable import Zuvano
@@ -125,6 +126,53 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(coordinator.savingDraftIDs.isEmpty)
     }
 
+    @Test func deselectingEverythingIsOneUpdateWithOneHaptic() async throws {
+        let (coordinator, store) = try makeCoordinator(executionService: DraftExecutionService(store: MockEventKitExecutionStore()))
+        let intakeID = try await seedReview(coordinator: coordinator, store: store) { intake in
+            [sampleDraft(intakeID: intake), sampleDraft(intakeID: intake, actionKind: .reminder)]
+        }
+        let ids = coordinator.drafts.map(\.id)
+        let changes = ChangeCounter()
+        changes.track { _ = coordinator.feedback }
+
+        await coordinator.skipDrafts(ids: ids)
+
+        #expect(coordinator.drafts.allSatisfy { $0.confirmationState == .rejected })
+        #expect(coordinator.feedback?.haptic == .selection)
+        #expect(changes.count == 1)
+        #expect(try await store.fetchDrafts(for: intakeID).allSatisfy { $0.confirmationState == .rejected })
+
+        await coordinator.restoreDrafts(ids: ids)
+        #expect(coordinator.drafts.allSatisfy { $0.confirmationState == .pending })
+        #expect(changes.count == 2)
+    }
+
+    @Test func retryingSeveralFailuresIsOneSaveWithOneResult() async throws {
+        let mock = MockEventKitExecutionStore()
+        mock.saveEventError = NSError(domain: "EKErrorDomain", code: 1)
+        mock.saveReminderError = NSError(domain: "EKErrorDomain", code: 1)
+        let (coordinator, store) = try makeCoordinator(executionService: DraftExecutionService(store: mock))
+        try await seedReview(coordinator: coordinator, store: store) { intake in
+            [sampleDraft(intakeID: intake), sampleDraft(intakeID: intake, actionKind: .reminder)]
+        }
+        await coordinator.createAllReady()
+        let ids = coordinator.drafts.filter { $0.executionState == .failed }.map(\.id)
+        #expect(ids.count == 2)
+
+        mock.saveEventError = nil
+        mock.saveReminderError = nil
+        var seen: [Set<UUID>] = []
+        coordinator.updateDraftOverride = { draft in
+            seen.append(coordinator.savingDraftIDs)
+            return try await store.updateDraft(draft)
+        }
+        await coordinator.retryExecution(ids: ids)
+
+        #expect(!seen.isEmpty && seen.allSatisfy { $0 == Set(ids) })
+        #expect(coordinator.savingDraftIDs.isEmpty)
+        #expect(coordinator.feedback?.announcement == "Added 1 event to Calendar. Added 1 reminder to Reminders.")
+    }
+
     @Test func partialBatchWarnsThenOnlyRetriesFailedItem() async throws {
         let mock = MockEventKitExecutionStore()
         mock.saveReminderError = NSError(domain: "EKErrorDomain", code: 1)
@@ -140,11 +188,11 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(result.announcement?.contains("Added 1 reminder") == false)
         let failed = try #require(coordinator.drafts.first { $0.executionState == .failed })
         mock.saveReminderError = nil
-        await coordinator.retryExecution(id: failed.id)
+        await coordinator.retryExecution(ids: [failed.id])
         let retry = try #require(coordinator.feedback)
         #expect(retry.haptic == .success)
         #expect(retry.announcement == "Added 1 reminder to Reminders.")
-        await coordinator.retryExecution(id: failed.id)
+        await coordinator.retryExecution(ids: [failed.id])
         #expect(coordinator.feedback == retry)
         #expect(mock.saveEventCallCount == 1)
         #expect(mock.saveReminderCallCount == 2)
@@ -157,12 +205,12 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(coordinator.flow == .actionReview)
         #expect(coordinator.feedback?.haptic == .imported)
         let draft = try #require(coordinator.drafts.first)
-        await coordinator.skipDraft(id: draft.id)
+        await coordinator.skipDrafts(ids: [draft.id])
         let excluded = try #require(coordinator.feedback)
         #expect(excluded.haptic == .selection)
-        await coordinator.skipDraft(id: draft.id)
+        await coordinator.skipDrafts(ids: [draft.id])
         #expect(coordinator.feedback == excluded)
-        await coordinator.restoreDraft(id: draft.id)
+        await coordinator.restoreDrafts(ids: [draft.id])
         #expect(coordinator.feedback?.haptic == .selection)
         #expect(coordinator.feedback != excluded)
         #expect(mock.saveReminderCallCount == 0)
@@ -342,8 +390,8 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(coordinator.drafts[0].executionState == .failed)
         #expect(coordinator.drafts[0].executionError == .interrupted)
         #expect(coordinator.canFinishReview)
-        await coordinator.retryExecution(id: draft.id)
-        await coordinator.retryExecution(id: draft.id)
+        await coordinator.retryExecution(ids: [draft.id])
+        await coordinator.retryExecution(ids: [draft.id])
         #expect(eventKit.saveEventCallCount + eventKit.saveReminderCallCount == 1)
         #expect(coordinator.feedback == nil)
     }
@@ -564,7 +612,7 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(coordinator.feedback?.haptic == .error)
         #expect(coordinator.drafts[0].executionError == .persistenceFailed)
 
-        await coordinator.retryExecution(id: draftID)
+        await coordinator.retryExecution(ids: [draftID])
 
         #expect(mock.saveEventCallCount == 1)
         let loaded = try await store.fetchDrafts(for: intakeID)[0]
@@ -602,7 +650,7 @@ struct AppFlowCoordinatorExecutionTests {
 
         async let createAll: Void = coordinator.createAllReady()
         try await Task.sleep(nanoseconds: 20_000_000)
-        async let retry: Void = coordinator.retryExecution(id: failedID)
+        async let retry: Void = coordinator.retryExecution(ids: [failedID])
         _ = await (createAll, retry)
 
         #expect(mock.maxConcurrentSaves == 1)
@@ -660,5 +708,20 @@ private struct BlockingUnderstandingEngine: UnderstandingEngine {
         await gate.markUnderstandingStarted()
         await gate.waitForRelease()
         return UnderstandingResult(intents: [], engine: .fallback)
+    }
+}
+
+/// Counts how often an observed value changes, re-arming after each change.
+@MainActor
+private final class ChangeCounter {
+    private(set) var count = 0
+
+    func track(_ read: @escaping @MainActor () -> Void) {
+        withObservationTracking(read) {
+            MainActor.assumeIsolated {
+                self.count += 1
+                Task { self.track(read) }
+            }
+        }
     }
 }

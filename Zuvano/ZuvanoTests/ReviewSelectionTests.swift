@@ -42,6 +42,12 @@ struct ReviewSelectionTests {
         #expect(ReviewSelection.ids(for: .selectAll, in: drafts) == [excluded.id])
     }
 
+    @Test func movingTheStartKeepsTheLengthUnlessTheEndWasWrong() {
+        let start = Date(timeIntervalSince1970: 1_800_000_000)
+        #expect(EditDraftView.endDate(start + 3600, movedWithStartFrom: start, to: start + 86_400) == start + 90_000)
+        #expect(EditDraftView.endDate(start - 3600, movedWithStartFrom: start, to: start - 7200) == start - 3600)
+    }
+
     @Test func nothingToToggleHasNoBulkAction() {
         #expect(ReviewSelection.bulkAction(for: [draft(.calendarEvent, start: nil)]) == nil)
     }

@@ -5,8 +5,11 @@ import SwiftUI
 struct QuickTimeSheet: View {
     let draft: ActionDraftSnapshot
     let onApply: (ActionDraftSnapshot) -> Void
+    /// Opens the full editor for any time the three choices don't cover.
+    let onOtherTime: () -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected: Date
 
     private let start: Date
@@ -16,9 +19,10 @@ struct QuickTimeSheet: View {
         return end.timeIntervalSince(start)
     }
 
-    init(draft: ActionDraftSnapshot, onApply: @escaping (ActionDraftSnapshot) -> Void) {
+    init(draft: ActionDraftSnapshot, onApply: @escaping (ActionDraftSnapshot) -> Void, onOtherTime: @escaping () -> Void) {
         self.draft = draft
         self.onApply = onApply
+        self.onOtherTime = onOtherTime
         let start = draft.when?.startDate ?? .now
         self.start = start
         _selected = State(initialValue: start)
@@ -64,7 +68,10 @@ struct QuickTimeSheet: View {
                                 .zuvanoTextStyle(.medium)
                                 .foregroundStyle(ZuvanoColors.ink)
                             Spacer()
-                            if option == selected { ZuvanoSelectionMark(isSelected: true) }
+                            if option == selected {
+                                ZuvanoSelectionMark(isSelected: true)
+                                    .transition(ZuvanoMotion.checkmark(reduced: reduceMotion))
+                            }
                         }
                         .padding(.horizontal, 20)
                         .frame(minHeight: 54)
@@ -73,12 +80,32 @@ struct QuickTimeSheet: View {
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(option == selected ? .isSelected : [])
                 }
+                Divider().overlay(ZuvanoColors.line).padding(.leading, 20)
+                Button {
+                    onOtherTime()
+                    dismiss()
+                } label: {
+                    HStack {
+                        Text("Other time…").zuvanoTextStyle(.medium).foregroundStyle(ZuvanoColors.link)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(ZuvanoColors.hint)
+                            .accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 20)
+                    .frame(minHeight: 54)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(ZuvanoCardButtonStyle())
+                .accessibilityHint("Opens the editor.")
             }
             .background(ZuvanoColors.card, in: RoundedRectangle(cornerRadius: ZuvanoRadius.card, style: .continuous))
             .padding(.top, 10)
 
             Text("\(Text(isEvent ? "Event  " : "Due at  ").foregroundStyle(ZuvanoColors.body))\(Text(ZuvanoDateFormatting.timeRange(start: selected, end: duration.map { selected + $0 })).foregroundStyle(ZuvanoColors.link))")
                 .zuvanoTextStyle(.medium)
+                .contentTransition(reduceMotion ? .opacity : .numericText(value: selected.timeIntervalSinceReferenceDate))
                 .frame(maxWidth: .infinity)
                 .padding(.top, 22)
 
@@ -97,6 +124,8 @@ struct QuickTimeSheet: View {
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 24)
         .padding(.top, 28)
+        .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.selection, value: selected)
+        .zuvanoFeedback(.selection, trigger: selected)
         .zuvanoFittedSheet()
     }
 

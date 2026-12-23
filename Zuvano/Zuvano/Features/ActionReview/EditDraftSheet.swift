@@ -25,6 +25,7 @@ struct EditDraftView: View {
     @State private var notes: String
     @State private var isAmbiguous: Bool
     @State private var showDiscardConfirmation = false
+    @FocusState private var isTyping: Bool
 
     init(draft: ActionDraftSnapshot, hasSourceText: Bool, onSave: @escaping (ActionDraftSnapshot) -> Void) {
         self.draft = draft
@@ -34,7 +35,7 @@ struct EditDraftView: View {
         _actionKind = State(initialValue: draft.actionKind)
         _startDate = State(initialValue: draft.when?.startDate ?? .now)
         _hasStartDate = State(initialValue: draft.when?.startDate != nil)
-        _endDate = State(initialValue: draft.when?.endDate ?? Date.now.addingTimeInterval(3600))
+        _endDate = State(initialValue: draft.when?.endDate ?? (draft.when?.startDate ?? .now).addingTimeInterval(3600))
         _hasEndDate = State(initialValue: draft.when?.endDate != nil)
         _dueDate = State(initialValue: draft.when?.startDate ?? .now)
         _hasDueDate = State(initialValue: draft.when?.startDate != nil)
@@ -104,6 +105,7 @@ struct EditDraftView: View {
                     .zuvanoTextStyle(.medium)
                     .foregroundStyle(ZuvanoColors.ink)
                     .submitLabel(.done)
+                    .focused($isTyping)
                     .accessibilityLabel("Title")
             }
             .padding(16)
@@ -131,6 +133,9 @@ struct EditDraftView: View {
             .animation(reduceMotion ? nil : ZuvanoMotion.content, value: hasStartDate)
             .animation(reduceMotion ? nil : ZuvanoMotion.content, value: hasEndDate)
             .animation(reduceMotion ? nil : ZuvanoMotion.content, value: hasDueDate)
+            .onChange(of: startDate) { old, new in
+                endDate = Self.endDate(endDate, movedWithStartFrom: old, to: new)
+            }
 
             if let notice {
                 ZuvanoNoticeCard(systemImage: notice.isWarning ? "exclamationmark.triangle" : "info.circle",
@@ -153,6 +158,7 @@ struct EditDraftView: View {
                     .lineLimit(2...6)
                     .zuvanoTextStyle(.detail)
                     .foregroundStyle(ZuvanoColors.ink)
+                    .focused($isTyping)
                     .accessibilityLabel("Notes")
             }
             .padding(16)
@@ -282,6 +288,7 @@ struct EditDraftView: View {
                 .zuvanoTextStyle(.small)
                 .foregroundStyle(ZuvanoColors.body)
                 .multilineTextAlignment(.trailing)
+                .focused($isTyping)
                 .accessibilityLabel(title)
         }
     }
@@ -302,13 +309,24 @@ struct EditDraftView: View {
                 .buttonStyle(ZuvanoPrimaryButtonStyle(isEnabled: hasUnsavedChanges))
                 .disabled(!hasUnsavedChanges)
                 .accessibilityHint(hasUnsavedChanges ? "" : "Change something to save.")
-            Button("Cancel", action: handleCancel)
-                .buttonStyle(ZuvanoTextButtonStyle(color: ZuvanoColors.ink))
-                .frame(minHeight: 44)
+            // Above the keyboard there is little room, and the close button at the top does the same.
+            if !isTyping || typeSize.isAccessibilitySize {
+                Button("Cancel", action: handleCancel)
+                    .buttonStyle(ZuvanoTextButtonStyle(color: ZuvanoColors.ink))
+                    .frame(minHeight: 44)
+                    .transition(ZuvanoMotion.replacement)
+            }
         }
         .padding(.horizontal, 24)
         .padding(.top, 12)
+        .padding(.bottom, isTyping ? 8 : 0)
         .background(ZuvanoColors.paper)
+        .animation(reduceMotion ? nil : ZuvanoMotion.content, value: isTyping)
+    }
+
+    /// Moving the start keeps the event's length. An end that was already wrong stays put, so moving the start can fix it.
+    nonisolated static func endDate(_ end: Date, movedWithStartFrom old: Date, to new: Date) -> Date {
+        end > old ? end.addingTimeInterval(new.timeIntervalSince(old)) : end
     }
 
     private func handleCancel() {

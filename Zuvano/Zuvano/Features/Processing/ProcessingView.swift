@@ -7,7 +7,12 @@ struct ProcessingView: View {
     var isWorking = true
     let onCancel: () -> Void
 
+    /// Long enough that a normal run never shows the note.
+    private static let longWait = Duration.seconds(8)
+    private static let longWaitNote = "Still working. This can take a moment."
+
     @State private var announcedPhase: ProcessingState?
+    @State private var showsLongWaitNote = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
@@ -46,6 +51,15 @@ struct ProcessingView: View {
 
                 ZuvanoPrivacyNote()
                     .padding(.top, 23)
+
+                if showsLongWaitNote {
+                    Text(Self.longWaitNote)
+                        .zuvanoTextStyle(.small)
+                        .foregroundStyle(ZuvanoColors.body)
+                        .multilineTextAlignment(.center)
+                        .padding(.top, 12)
+                        .transition(ZuvanoMotion.reveal(reduced: reduceMotion))
+                }
             }
             .padding(.horizontal, 24)
             .padding(.bottom, 16)
@@ -67,6 +81,12 @@ struct ProcessingView: View {
         .animation(reduceMotion || typeSize.isAccessibilitySize ? nil : ZuvanoMotion.content, value: activeIndex)
         .onChange(of: activeIndex, initial: true) { _, _ in
             announcePhaseIfNeeded(processingState)
+        }
+        .task {
+            try? await Task.sleep(for: Self.longWait)
+            guard !Task.isCancelled, isSpinning else { return }
+            withAnimation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.content) { showsLongWaitNote = true }
+            AccessibilityNotification.Announcement(Self.longWaitNote).post()
         }
     }
 

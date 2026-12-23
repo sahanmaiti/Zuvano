@@ -29,7 +29,7 @@ nonisolated enum ReviewSelection {
         return nil
     }
 
-    /// The ids to send to `restoreDraft` (select all) or `skipDraft` (deselect all). Never touches
+    /// The ids to send to `restoreDrafts` (select all) or `skipDrafts` (deselect all). Never touches
     /// drafts that are incomplete or already confirmed.
     static func ids(for action: BulkAction, in drafts: [ActionDraftSnapshot]) -> [UUID] {
         switch action {

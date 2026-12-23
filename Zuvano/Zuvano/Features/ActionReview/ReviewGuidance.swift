@@ -20,7 +20,7 @@ nonisolated struct ReviewGuidance: Equatable {
         /// Disabled while drafts are being written.
         case saving
         case openSettings
-        /// `createDraft` for drafts already confirmed but not written (e.g. after access was off).
+        /// `resumeDrafts` for drafts already confirmed but not written (e.g. after access was off).
         case resume(String, ids: [UUID])
         /// `retryExecution` for failed writes that are safe to retry.
         case retry(ids: [UUID])
@@ -28,7 +28,7 @@ nonisolated struct ReviewGuidance: Equatable {
         case edit(String, id: UUID)
         /// Opens the quick time sheet for one draft.
         case adjustTime(String, id: UUID)
-        /// `skipDraft` for drafts that were never written.
+        /// `skipDrafts` for drafts that were never written.
         case skip(String, ids: [UUID])
         /// Confirm, then `dismissFailedDraft`.
         case dismissFailures(String, ids: [UUID], prompt: Prompt)
