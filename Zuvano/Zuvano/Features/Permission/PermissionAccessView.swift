@@ -1,18 +1,23 @@
 import SwiftUI
 
 /// Shown before the iOS prompts, only for the kinds being saved (Figma `6:259` both, `67:7878` Calendar only,
-/// `67:7940` Reminders only). iOS owns the actual prompts; Continue hands over to them.
+/// `67:7940` Reminders only). iOS owns the actual prompts; Continue hands over to them. iOS never asks twice,
+/// so access that was already refused points to Settings instead.
 struct PermissionAccessView: View {
     let needsCalendar: Bool
     let needsReminders: Bool
+    let refusedKinds: Set<PermissionKind>
     /// The drafts waiting on this access, so the screen can say what is being saved.
     let drafts: [ActionDraftSnapshot]
     let onContinue: () -> Void
+    let onOpenSettings: () -> Void
     let onCancel: () -> Void
 
     @Environment(\.dynamicTypeSize) private var typeSize
 
     private var both: Bool { needsCalendar && needsReminders }
+    /// Nothing here can be saved until access is turned on in Settings.
+    private var allRefused: Bool { !refusedKinds.isEmpty && refusedKinds.count == (both ? 2 : 1) }
 
     var body: some View {
         ScrollView {
@@ -135,15 +140,37 @@ struct PermissionAccessView: View {
 
     // MARK: Footer
 
+    private var footnote: String {
+        if refusedKinds.isEmpty {
+            return both ? "Your iPhone will ask for each permission separately." : "Your iPhone will ask for access next."
+        }
+        if allRefused, both { return "Calendar and Reminders access is off. Turn it on in Settings, then come back." }
+        let refused = refusedKinds.contains(.calendar) ? "Calendar" : "Reminders"
+        return allRefused
+            ? "\(refused) access is off. Turn it on in Settings, then come back."
+            : "\(refused) access is off. Turn it on in Settings, or continue with the rest."
+    }
+
     private var footer: some View {
         VStack(spacing: 16) {
-            Text(both ? "Your iPhone will ask for each permission separately." : "Your iPhone will ask for access next.")
+            Text(footnote)
                 .zuvanoTextStyle(.small)
                 .foregroundStyle(ZuvanoColors.body)
                 .multilineTextAlignment(.center)
-            Button("Continue", action: onContinue)
-                .buttonStyle(ZuvanoPrimaryButtonStyle())
-                .accessibilityHint("Shows the iPhone access prompts.")
+            if allRefused {
+                Button("Open Settings", action: onOpenSettings)
+                    .buttonStyle(ZuvanoPrimaryButtonStyle())
+                    .accessibilityHint("Opens Zuvano in the Settings app.")
+            } else {
+                Button("Continue", action: onContinue)
+                    .buttonStyle(ZuvanoPrimaryButtonStyle())
+                    .accessibilityHint(refusedKinds.isEmpty ? "Shows the iPhone access prompts." : "Saves what Zuvano has access to.")
+                if !refusedKinds.isEmpty {
+                    Button("Open Settings", action: onOpenSettings)
+                        .buttonStyle(ZuvanoTextButtonStyle())
+                        .accessibilityHint("Opens Zuvano in the Settings app.")
+                }
+            }
         }
         .padding(.horizontal, 20)
         .padding(.top, 12)

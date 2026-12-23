@@ -102,17 +102,38 @@ final class RecentlySavedFlowTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Recently saved"].waitForExistence(timeout: 3))
         XCTAssertFalse(row(containing: "Ana!").exists)
 
-        // Clear: pick a range, see the confirmation, then back out.
+        // The item's own page edits the same copy and shows the change at once.
+        row(containing: "and Ana").tap()
+        XCTAssertTrue(app.staticTexts["Saved reminder"].waitForExistence(timeout: 3))
+        app.buttons["More"].tap()
+        XCTAssertTrue(app.buttons["Delete"].waitForExistence(timeout: 3))
+        capture("Saved item menu")
+        app.buttons["Edit"].tap()
+        let onPage = titleField()
+        XCTAssertTrue(onPage.waitForExistence(timeout: 3))
+        onPage.coordinate(withNormalizedOffset: CGVector(dx: 0.97, dy: 0.5)).tap()
+        onPage.typeText(" too")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'and Ana too'")).firstMatch.waitForExistence(timeout: 3))
+        capture("Saved item edited")
+        app.buttons["Back"].tap()
+        XCTAssertTrue(row(containing: "and Ana too").waitForExistence(timeout: 3))
+
+        // Clear: pick a range, see the confirmation, go back to the ranges, then back out.
         app.buttons["Clear history"].tap()
         XCTAssertTrue(app.buttons["Last 15 minutes"].waitForExistence(timeout: 3))
         app.buttons["Last 15 minutes"].tap()
         XCTAssertTrue(app.staticTexts["Clear history?"].waitForExistence(timeout: 3))
         capture("Clear confirmation")
+        app.buttons["Choose another range"].tap()
+        XCTAssertTrue(app.buttons["Last hour"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Clear history?"].exists)
         app.buttons["Cancel"].tap()
         XCTAssertTrue(row(containing: "and Ana").waitForExistence(timeout: 3))
 
-        // Context menu → Delete → confirmation removes it from Zuvano only.
-        row(containing: "and Ana").press(forDuration: 1.2)
+        // Page menu → Delete → confirmation removes it from Zuvano only, and returns to the list.
+        row(containing: "and Ana").tap()
+        app.buttons["More"].tap()
         app.buttons["Delete"].tap()
         XCTAssertTrue(app.staticTexts["Delete saved item?"].waitForExistence(timeout: 3))
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'will stay in Reminders'")).firstMatch.exists)
@@ -121,6 +142,8 @@ final class RecentlySavedFlowTests: XCTestCase {
         let gone = NSPredicate(format: "exists == false")
         expectation(for: gone, evaluatedWith: row(containing: "and Ana"))
         waitForExpectations(timeout: 3)
+        XCTAssertTrue(app.staticTexts["Recently saved"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.staticTexts["Saved reminder"].exists)
         capture("After delete")
     }
 }
