@@ -56,11 +56,21 @@ nonisolated struct ReviewGuidance: Equatable {
         drafts: [ActionDraftSnapshot],
         deniedKinds: Set<PermissionKind>,
         dismissedFailureIDs: Set<UUID>,
+        savingIDs: Set<UUID> = [],
         canFinish: Bool
     ) -> ReviewGuidance {
         let included = drafts.filter(ReviewSelection.isIncluded)
         let needsFix = drafts.filter { $0.confirmationState == .pending && !DraftValidator.canCreate($0) }
         let saveAction = Action.save(ReviewSelection.saveTitle(for: drafts))
+
+        let saving = drafts.filter { savingIDs.contains($0.id) || ($0.confirmationState == .confirmed && $0.executionState == .executing) }
+        if !saving.isEmpty {
+            // Figma `67:8213`; with an incomplete item left behind, `72:9806` says what is saving first.
+            let subtitle = needsFix.isEmpty
+                ? "You can check the results here."
+                : "Saving the \(saving.count == 1 ? noun(saving[0]) : "other items") first."
+            return ReviewGuidance(title: "Saving items…", subtitle: subtitle, primary: .saving)
+        }
 
         if ReviewSelection.isSelecting(drafts) {
             return selecting(drafts: drafts, included: included, needsFix: needsFix, saveAction: saveAction)
@@ -69,15 +79,6 @@ nonisolated struct ReviewGuidance: Equatable {
         let confirmed = drafts.filter { $0.confirmationState == .confirmed }
         let saved = confirmed.filter { $0.executionState == .executed }
         let savedLine = savedSentence(saved)
-
-        let executing = confirmed.filter { $0.executionState == .executing }
-        if !executing.isEmpty {
-            // Figma `67:8213`; with an incomplete item left behind, `72:9806` says what is saving first.
-            let subtitle = needsFix.isEmpty
-                ? "You can check the results here."
-                : "Saving the \(executing.count == 1 ? noun(executing[0]) : "other items") first."
-            return ReviewGuidance(title: "Saving items…", subtitle: subtitle, primary: .saving)
-        }
 
         let failed = confirmed.filter {
             $0.executionState == .failed

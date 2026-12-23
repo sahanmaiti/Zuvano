@@ -71,6 +71,7 @@ struct EditDraftView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ZuvanoColors.paper)
         .toolbar(.hidden, for: .navigationBar)
+        .zuvanoSwipeBack(isEnabled: !hasUnsavedChanges)
         .safeAreaInset(edge: .top) {
             ZuvanoTopBar(title: isEvent ? "Edit event" : "Edit reminder", onBack: handleCancel, backSystemImage: "xmark")
                 .background(ZuvanoColors.paper)

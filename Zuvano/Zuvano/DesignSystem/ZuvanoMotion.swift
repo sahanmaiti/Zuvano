@@ -12,6 +12,8 @@ enum ZuvanoMotion {
     static let fade = easeOut(0.12)
     static let entrance = easeOut(0.22)
     static let confirmation = easeOut(0.25)
+    /// How long the last saved checkmark stays before "All set".
+    static let finalCheckHold = Duration.milliseconds(350)
 
     private static func easeOut(_ duration: Double) -> Animation {
         .timingCurve(0.23, 1, 0.32, 1, duration: duration)

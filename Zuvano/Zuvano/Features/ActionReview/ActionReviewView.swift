@@ -9,6 +9,7 @@ struct ActionReviewView: View {
     let deniedPermissionKinds: Set<PermissionKind>
     let canFinish: Bool
     let dismissedFailureIDs: Set<UUID>
+    let savingIDs: Set<UUID>
     let onSkip: (UUID) -> Void
     let onRestore: (UUID) -> Void
     let onUpdateDraft: (ActionDraftSnapshot) -> Void
@@ -28,16 +29,24 @@ struct ActionReviewView: View {
     /// Kept after the sheet closes so its text doesn't blank out while it slides away.
     @State private var skipPrompt: (prompt: ReviewGuidance.Prompt, ids: [UUID])?
     @State private var showSkipPrompt = false
+    /// Set while saving, and for a beat after, so the last item's checkmark is seen before "All set".
+    @State private var holdsFinalCheck = false
 
     private var includableCount: Int {
         drafts.filter { DraftValidator.canCreate($0) }.count
     }
 
     private var guidance: ReviewGuidance {
-        ReviewGuidance.make(drafts: drafts, deniedKinds: deniedPermissionKinds, dismissedFailureIDs: dismissedFailureIDs, canFinish: canFinish)
+        ReviewGuidance.make(drafts: drafts, deniedKinds: deniedPermissionKinds, dismissedFailureIDs: dismissedFailureIDs, savingIDs: isHoldingFinalCheck ? Set(drafts.map(\.id)) : savingIDs, canFinish: canFinish)
     }
 
-    private var isSelecting: Bool { ReviewSelection.isSelecting(drafts) }
+    private var isSaving: Bool { !savingIDs.isEmpty || drafts.contains { $0.executionState == .executing } }
+    private var savedPlans: [ActionDraftSnapshot]? {
+        canFinish && !isSaving ? ReviewGuidance.savedPlans(in: drafts, dismissedFailureIDs: dismissedFailureIDs) : nil
+    }
+    private var isHoldingFinalCheck: Bool { holdsFinalCheck && savedPlans != nil }
+
+    private var isSelecting: Bool { !isSaving && ReviewSelection.isSelecting(drafts) }
 
     /// Two drafts fit as full destination cards; longer lists and saved outcomes use compact rows.
     private var cardStyle: FoundItemCard.Style {
@@ -45,10 +54,10 @@ struct ActionReviewView: View {
     }
 
     var body: some View {
-        Group {
+        ZStack {
             if drafts.isEmpty {
                 emptyState
-            } else if canFinish, let saved = ReviewGuidance.savedPlans(in: drafts, dismissedFailureIDs: dismissedFailureIDs) {
+            } else if let saved = savedPlans, !holdsFinalCheck {
                 SavedPlansView(saved: saved, onDone: onDone)
                     .transition(.opacity)
             } else {
@@ -66,6 +75,15 @@ struct ActionReviewView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(ZuvanoColors.paper)
         .toolbar(.hidden, for: .navigationBar)
+        .onChange(of: isSaving) { _, saving in
+            if saving { holdsFinalCheck = true }
+        }
+        .task(id: isSaving) {
+            guard !isSaving, holdsFinalCheck else { return }
+            try? await Task.sleep(for: ZuvanoMotion.finalCheckHold)
+            guard !Task.isCancelled else { return }
+            withAnimation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.screen) { holdsFinalCheck = false }
+        }
         .discardConversationConfirmation(
             isPresented: $showDiscardConfirmation,
             title: "Discard these plans?",
@@ -133,7 +151,7 @@ struct ActionReviewView: View {
 
                 // One item has nothing to choose between (Figma `9:2120`, `43:5382`).
                 if isSelecting && drafts.count > 1 {
-                    selectionBar.padding(.top, 6)
+                    selectionBar.padding(.top, 6).transition(ZuvanoMotion.replacement)
                 }
 
                 VStack(spacing: 14) {
@@ -142,7 +160,7 @@ struct ActionReviewView: View {
                             draft: draft,
                             style: cardStyle,
                             accessDenied: deniedPermissionKinds.contains(draft.actionKind == .calendarEvent ? .calendar : .reminders),
-                            batchSaving: drafts.contains { $0.executionState == .executing },
+                            isQueued: isQueued(draft),
                             failureDismissed: dismissedFailureIDs.contains(draft.id),
                             onSkip: { onSkip(draft.id) },
                             onRestore: { onRestore(draft.id) },
@@ -174,6 +192,12 @@ struct ActionReviewView: View {
         .safeAreaInset(edge: .bottom) {
             if !typeSize.isAccessibilitySize { footer }
         }
+    }
+
+    private func isQueued(_ draft: ActionDraftSnapshot) -> Bool {
+        guard draft.executionState == .notStarted else { return false }
+        // A resumed item isn't in `savingIDs` yet; it is already confirmed and waits behind the one being written.
+        return savingIDs.contains(draft.id) || (isSaving && draft.confirmationState == .confirmed)
     }
 
     @ViewBuilder
@@ -208,11 +232,12 @@ struct ActionReviewView: View {
 
             let guidance = guidance
             if let secondary = guidance.secondary, guidance.primary.isSave {
-                actionButton(secondary, primary: false)
+                actionButton(secondary, primary: false).transition(ZuvanoMotion.replacement)
             }
-            actionButton(guidance.primary, primary: true)
+            // Swaps in place, so the footer is never without its main button.
+            actionButton(guidance.primary, primary: true).transition(.identity)
             if let secondary = guidance.secondary, !guidance.primary.isSave {
-                actionButton(secondary, primary: false)
+                actionButton(secondary, primary: false).transition(ZuvanoMotion.replacement)
             }
 
             if let summary = guidance.footnote ?? (isSelecting || guidance.primary.isSave ? ReviewSelection.summary(for: drafts) : nil) {
@@ -221,6 +246,7 @@ struct ActionReviewView: View {
                     .foregroundStyle(ZuvanoColors.body)
                     .multilineTextAlignment(.center)
                     .contentTransition(.opacity)
+                    .transition(ZuvanoMotion.replacement)
             }
         }
         .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.selection, value: includableCount)

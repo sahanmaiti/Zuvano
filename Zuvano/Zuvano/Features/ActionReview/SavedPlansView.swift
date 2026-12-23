@@ -91,7 +91,7 @@ struct SavedPlansView: View {
             .background(Circle().fill(ZuvanoColors.paper))
             .scaleEffect(appeared || reduceMotion ? 1 : 0.6)
             .opacity(appeared ? 1 : 0)
-            .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.completion, value: appeared)
+            .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.completion.delay(0.16), value: appeared)
             .accessibilityHidden(true)
     }
 

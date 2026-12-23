@@ -29,7 +29,12 @@ struct RootView: View {
                     .zuvanoContentBackground()
                     .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.screen, value: coordinator.flow)
                     .navigationDestination(for: ZuvanoRoute.self) { route in
-                        destination(for: route, coordinator: coordinator)
+                        // The editor sets its own, to block the swipe while it has unsaved changes.
+                        if case .editDraft = route {
+                            destination(for: route, coordinator: coordinator)
+                        } else {
+                            destination(for: route, coordinator: coordinator).zuvanoSwipeBack()
+                        }
                     }
                 }
                 .tint(ZuvanoColors.accent)
@@ -174,22 +179,13 @@ struct RootView: View {
                 onCancel: { coordinator.cancelHomeTextEntry() }
             )
         case .processing:
-            Group {
-                // Stay through `readyForReview`: the last progress update lands before the flow moves to review.
-                if let intake = coordinator.activeIntake,
-                   intake.processingState.isInProgress || intake.processingState == .readyForReview {
-                    ProcessingView(intake: intake, isWorking: coordinator.isWorking) {
-                        showCancelConfirmation = true
-                    }
-                } else {
-                    processingPlaceholder
-                        .safeAreaInset(edge: .top, alignment: .leading) {
-                            Button("Cancel") { showCancelConfirmation = true }
-                                .frame(minHeight: 44)
-                                .padding(.horizontal, 20)
-                        }
-                }
-            }
+            // The intake doesn't exist for the first moments, so start on the first step rather than a placeholder.
+            ProcessingView(
+                processingState: coordinator.activeIntake?.displayedProcessingState ?? .importing,
+                sourceType: coordinator.activeIntake?.sourceType ?? coordinator.incomingSourceType,
+                isWorking: coordinator.isWorking,
+                onCancel: { showCancelConfirmation = true }
+            )
             .discardConversationConfirmation(
                 isPresented: $showCancelConfirmation,
                 title: "Stop processing?",
@@ -205,6 +201,7 @@ struct RootView: View {
                     deniedPermissionKinds: coordinator.deniedPermissionKinds,
                     canFinish: coordinator.canFinishReview,
                     dismissedFailureIDs: coordinator.dismissedFailedDraftIDs,
+                    savingIDs: coordinator.savingDraftIDs,
                     onSkip: { id in Task { await coordinator.skipDraft(id: id) } },
                     onRestore: { id in Task { await coordinator.restoreDraft(id: id) } },
                     onUpdateDraft: { draft in Task { await coordinator.updateDraft(draft) } },
