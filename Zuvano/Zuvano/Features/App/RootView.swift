@@ -98,8 +98,10 @@ struct RootView: View {
                     PermissionAccessView(
                         needsCalendar: coordinator.pendingPermissionActionKinds.contains(.calendarEvent),
                         needsReminders: coordinator.pendingPermissionActionKinds.contains(.reminder),
+                        refusedKinds: coordinator.refusedPermissionKinds,
                         drafts: coordinator.drafts.filter { coordinator.pendingCreateDraftIDs.contains($0.id) },
                         onContinue: { Task { await coordinator.continueAfterPermissionPreAlert() } },
+                        onOpenSettings: { coordinator.openSystemSettings() },
                         onCancel: { coordinator.cancelPermissionPreAlert() }
                     )
                 }
@@ -262,7 +264,7 @@ struct RootView: View {
         case .recents:
             RecentActionItemsView(store: coordinator.recentStore)
         case .recentDetail(let item):
-            RecentActionDetailView(item: item)
+            RecentActionDetailView(store: coordinator.recentStore, savedItem: item)
         case .actionDetail(let id):
             if let draft = coordinator.drafts.first(where: { $0.id == id }) {
                 ActionDetailView(
@@ -331,10 +333,11 @@ struct RootView: View {
                 coordinator.showPhotoImportError()
                 return
             }
+            let photo = await PickedPhoto.load(data)
             selectedPhotoItem = nil
             // A share handoff may have started processing while the photo loaded.
             guard coordinator.flow == .home else { return }
-            setPickedPhoto(PickedPhoto(data: data))
+            setPickedPhoto(photo)
         } catch {
             selectedPhotoItem = nil
             coordinator.showPhotoImportError()

@@ -306,6 +306,26 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(loaded.confirmationState == .confirmed)
     }
 
+    @Test @MainActor func accessScreenKnowsWhichKindsWereRefused() async throws {
+        let mock = MockEventKitExecutionStore()
+        mock.eventAuthorization = .denied
+        mock.reminderAuthorization = .notDetermined
+        let (coordinator, store) = try makeCoordinator(executionService: DraftExecutionService(store: mock))
+        try await seedReview(coordinator: coordinator, store: store) { intake in
+            [sampleDraft(intakeID: intake), sampleDraft(intakeID: intake, actionKind: .reminder)]
+        }
+
+        await coordinator.createAllReady()
+        #expect(coordinator.showPermissionPreAlert)
+        #expect(coordinator.refusedPermissionKinds == [.calendar])
+
+        // Limited access can still be upgraded by an iOS prompt; turning it on in Settings clears the refusal.
+        mock.eventAuthorization = .writeOnly
+        #expect(coordinator.refusedPermissionKinds.isEmpty)
+        mock.reminderAuthorization = .restricted
+        #expect(coordinator.refusedPermissionKinds == [.reminders])
+    }
+
     @Test @MainActor func overlappingCreateAllRunsSeriallyWithoutExecutingStuckState() async throws {
         let mock = MockEventKitExecutionStore()
         mock.saveEventDelayNanoseconds = 100_000_000

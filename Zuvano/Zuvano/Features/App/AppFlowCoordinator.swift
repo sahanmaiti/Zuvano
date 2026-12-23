@@ -580,6 +580,11 @@ final class AppFlowCoordinator {
         }
     }
 
+    /// Read when the access screen draws, so it is current after a trip to Settings.
+    var refusedPermissionKinds: Set<PermissionKind> {
+        executionService.refusedKinds(for: pendingPermissionActionKinds)
+    }
+
     func cancelPermissionPreAlert() {
         showPermissionPreAlert = false
         pendingCreateDraftIDs = []

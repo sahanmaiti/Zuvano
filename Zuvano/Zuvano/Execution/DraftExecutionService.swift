@@ -76,6 +76,14 @@ final class DraftExecutionService {
         return denied
     }
 
+    /// The kinds iOS won't ask about again; only the Settings app can turn them on.
+    func refusedKinds(for actionKinds: Set<ActionKind>) -> Set<PermissionKind> {
+        Set(actionKinds.filter {
+            let status = store.authorizationStatus(for: $0 == .calendarEvent ? .event : .reminder)
+            return status == .denied || status == .restricted
+        }.map(Self.permissionKind))
+    }
+
     func persistableFailureReason(for error: Error, actionKind: ActionKind) -> FailureReason {
         DraftExecutionFailureMapping.persistableFailureReason(for: error, actionKind: actionKind)
     }

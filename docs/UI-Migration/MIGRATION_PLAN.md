@@ -457,7 +457,7 @@ Each milestone is one commit (or a small series) and has to leave the app buildi
   - **Detail (`9:828`, `9:916`):** "Saved event/reminder" bar, 72 pt badge, serif title, grouped When/Place/Saved to rows, and "Added today/yesterday".
   - **Deviations:**
     - One When (or Due) row instead of Date + Time, because the local record stores a single when line and splitting it would mean parsing or a schema change.
-    - No "…" menu on detail: the route passes a value snapshot, so edits there would not show without a route change.
+    - No "…" menu on detail: the route passes a value snapshot, so edits there would not show without a route change. (Added 2026-12-23: the page now reads the live item from the store.)
     - The `9:2077` confirmation is a sheet step instead of a full screen.
     - The edited-row highlight from `64:5691` is not built.
   - **Accessibility:**

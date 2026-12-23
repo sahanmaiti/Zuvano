@@ -78,9 +78,7 @@ struct RecentActionItemsView: View {
         .discardConversationConfirmation(
             isPresented: $showDeletion,
             title: "Delete saved item?",
-            message: deletionCandidate.map {
-                "Remove “\($0.title)” from Zuvano? The \($0.actionKind == .calendarEvent ? "event" : "reminder") will stay in \($0.destinationName)."
-            },
+            message: deletionCandidate.map(Self.deletionMessage),
             confirmTitle: "Delete",
             cancelTitle: "Cancel",
             onDiscard: {
@@ -162,6 +160,10 @@ struct RecentActionItemsView: View {
         if items.count < previous { removalCount += 1 }
     }
 
+    static func deletionMessage(for item: RecentActionItem) -> String {
+        "Remove “\(item.title)” from Zuvano? The \(item.actionKind == .calendarEvent ? "event" : "reminder") will stay in \(item.destinationName)."
+    }
+
     // MARK: Day sections
 
     /// "Today", "Yesterday", or the day ("May 12").
@@ -199,18 +201,19 @@ struct RecentClearHistorySheet: View {
     @State var chosen: RecentActionClearRange?
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: 0) {
             if let chosen {
                 confirmation(chosen)
-                    .transition(.opacity)
+                    .transition(ZuvanoMotion.replacement)
             } else {
                 rangePicker
-                    .transition(.opacity)
+                    .transition(ZuvanoMotion.replacement)
             }
         }
-        .animation(ZuvanoMotion.content, value: chosen)
+        .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.content, value: chosen)
         .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 24)
         .padding(.top, 34)
@@ -276,6 +279,10 @@ struct RecentClearHistorySheet: View {
             Button("Cancel") { dismiss() }
                 .buttonStyle(ZuvanoTextButtonStyle())
                 .padding(.top, 12)
+        }
+        .overlay(alignment: .topLeading) {
+            ZuvanoCircularButton(systemImage: "chevron.left") { chosen = nil }
+                .accessibilityLabel("Choose another range")
         }
     }
 }

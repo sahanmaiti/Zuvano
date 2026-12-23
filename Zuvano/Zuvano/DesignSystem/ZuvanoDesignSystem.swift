@@ -354,7 +354,7 @@ struct ZuvanoTextButtonStyle: ButtonStyle {
             .foregroundStyle(color)
             .frame(minHeight: ZuvanoSpacing.minimumTouchTarget)
             .contentShape(Rectangle())
-            .opacity(configuration.isPressed ? 0.6 : 1)
+            .animation(ZuvanoMotion.press) { $0.opacity(configuration.isPressed ? 0.6 : 1) }
     }
 }
 
