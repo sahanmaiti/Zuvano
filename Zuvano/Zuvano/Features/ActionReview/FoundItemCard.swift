@@ -9,8 +9,8 @@ struct FoundItemCard: View {
     let draft: ActionDraftSnapshot
     let style: Style
     var accessDenied = false
-    /// Another item in this batch is saving, so a confirmed, unstarted one is queued behind it.
-    var batchSaving = false
+    /// Part of the running save but not written yet, so it waits behind another item (Figma `67:8213`).
+    var isQueued = false
     /// A failed save the user chose to skip ("Skip reminder").
     var failureDismissed = false
     let onSkip: () -> Void
@@ -20,8 +20,9 @@ struct FoundItemCard: View {
     var body: some View {
         Group {
             switch style {
-            case .detailed: detailed
-            case .compact: compact
+            // Swap, then fade in: a cross-fade would draw both layouts on top of each other.
+            case .detailed: detailed.transition(ZuvanoMotion.replacement)
+            case .compact: compact.transition(ZuvanoMotion.replacement)
             }
         }
         .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.selection, value: isExcluded)
@@ -180,7 +181,6 @@ struct FoundItemCard: View {
     private var compactSubtitle: String {
         if let statusLine { return statusLine }
         if accessDenied, !isExecuted { return "\(isEvent ? "Calendar" : "Reminders") access needed" }
-        // Confirmed and queued behind another save (Figma `67:8213`).
         if isQueued {
             return "Waiting for \(isEvent ? "Calendar" : "Reminders")"
         }
@@ -249,11 +249,6 @@ struct FoundItemCard: View {
 
     private var isExecuting: Bool {
         draft.confirmationState == .confirmed && draft.executionState == .executing
-    }
-
-    /// Confirmed and waiting behind another save in this batch (Figma `67:8213`).
-    private var isQueued: Bool {
-        batchSaving && draft.confirmationState == .confirmed && draft.executionState == .notStarted
     }
 
     private var isFailed: Bool {

@@ -43,6 +43,18 @@ struct ReviewGuidanceTests {
         #expect(g.secondary == nil)
     }
 
+    /// Between two writes one item is done and the next is still pending; the footer must not offer to save or skip it.
+    @Test func runningBatchStaysOnSavingBetweenItems() {
+        let next = draft(.reminder)
+        let done = draft(.calendarEvent, state: .confirmed, execution: .executed)
+        for drafts in [[draft(.calendarEvent), next], [done, next]] {
+            let g = ReviewGuidance.make(drafts: drafts, deniedKinds: [], dismissedFailureIDs: [], savingIDs: Set(drafts.map(\.id)), canFinish: false)
+            #expect(g.title == "Saving items…")
+            #expect(g.primary == .saving)
+            #expect(g.secondary == nil)
+        }
+    }
+
     @Test func singleEventWithoutTimeAsksForOne() {
         let event = draft(.calendarEvent, start: .some(nil))
         let g = guide([event])

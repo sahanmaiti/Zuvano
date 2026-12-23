@@ -105,6 +105,26 @@ struct AppFlowCoordinatorExecutionTests {
         #expect(mock.saveReminderCallCount == 1)
     }
 
+    /// The whole batch counts as saving through every write, and stops counting once it ends.
+    @Test func batchStaysMarkedAsSavingUntilTheLastWrite() async throws {
+        let (coordinator, store) = try makeCoordinator(executionService: DraftExecutionService(store: MockEventKitExecutionStore()))
+        try await seedReview(coordinator: coordinator, store: store) { intake in
+            [sampleDraft(intakeID: intake), sampleDraft(intakeID: intake, actionKind: .reminder)]
+        }
+        let ids = Set(coordinator.drafts.map(\.id))
+        var seen: [Set<UUID>] = []
+        coordinator.updateDraftOverride = { draft in
+            seen.append(coordinator.savingDraftIDs)
+            return try await store.updateDraft(draft)
+        }
+
+        await coordinator.createAllReady()
+
+        #expect(seen.count >= 4)
+        #expect(seen.allSatisfy { $0 == ids })
+        #expect(coordinator.savingDraftIDs.isEmpty)
+    }
+
     @Test func partialBatchWarnsThenOnlyRetriesFailedItem() async throws {
         let mock = MockEventKitExecutionStore()
         mock.saveReminderError = NSError(domain: "EKErrorDomain", code: 1)

@@ -25,6 +25,11 @@ final class AppFlowCoordinator {
     var showPermissionPreAlert = false
     var pendingPermissionActionKinds: Set<ActionKind> = []
     var pendingCreateDraftIDs: [UUID] = []
+    /// Every draft in the running save, from before the first write until after the last, so Review
+    /// shows one steady saving state instead of flipping back to its buttons between items.
+    private(set) var savingDraftIDs: Set<UUID> = []
+    /// Lets Processing name the right first step before the intake exists.
+    private(set) var incomingSourceType: SourceType = .text
     private(set) var feedback: ZuvanoFeedback?
     private(set) var lastExecutionAnnouncement: String?
     @ObservationIgnored private var creationFeedback = CreationFeedback()
@@ -229,6 +234,7 @@ final class AppFlowCoordinator {
         guard intakeEpoch == epoch else { return }
 
         isWorking = true
+        incomingSourceType = source.type
         flow = .processing
         activeIntake = nil
         drafts = []
@@ -620,6 +626,12 @@ final class AppFlowCoordinator {
         let permissionOutcome = await executionService.ensurePermissions(for: actionKinds)
         deniedPermissionKinds = permissionOutcome.deniedKinds
         refreshDeniedPermissions()
+
+        savingDraftIDs = Set(drafts.filter {
+            draftIDs.contains($0.id)
+                && !permissionOutcome.deniedKinds.contains(DraftExecutionService.permissionKind(for: $0.actionKind))
+        }.map(\.id))
+        defer { savingDraftIDs = [] }
 
         for id in draftIDs {
             guard let index = drafts.firstIndex(where: { $0.id == id }),

@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// Processing (Figma `65:7182`–`65:7353`, Night `10:1844`). Steps advance only from `intake.processingState`.
+/// Processing (Figma `65:7182`–`65:7353`, Night `10:1844`). Steps advance only from `processingState`.
 struct ProcessingView: View {
-    let intake: IntakeSnapshot
+    let processingState: ProcessingState
+    let sourceType: SourceType
     var isWorking = true
     let onCancel: () -> Void
 
@@ -10,7 +11,7 @@ struct ProcessingView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    private var isSpinning: Bool { isWorking && intake.processingState.isInProgress }
+    private var isSpinning: Bool { isWorking && processingState.isInProgress }
 
     var body: some View {
         ScrollView {
@@ -23,9 +24,9 @@ struct ProcessingView: View {
                     .foregroundStyle(ZuvanoColors.ink)
                     .multilineTextAlignment(.center)
                     .accessibilityAddTraits(.isHeader)
-                    // A cross-fade between two headlines draws both at once; swap, then fade in the new one.
-                    .id(headline)
-                    .transition(ZuvanoMotion.replacement)
+                    // Swap at once: steps can pass faster than a fade, which would leave the headline blank.
+                    .contentTransition(.identity)
+                    .animation(nil, value: headline)
                     .padding(.top, 26)
 
                 VStack(spacing: 0) {
@@ -62,9 +63,10 @@ struct ProcessingView: View {
                 .background(ZuvanoColors.paper)
                 .accessibilityHint("Stops processing and discards this conversation.")
         }
-        .animation(reduceMotion ? nil : ZuvanoMotion.content, value: activeIndex)
+        // At accessibility sizes a headline that gains a line would slide the card over its own text.
+        .animation(reduceMotion || typeSize.isAccessibilitySize ? nil : ZuvanoMotion.content, value: activeIndex)
         .onChange(of: activeIndex, initial: true) { _, _ in
-            announcePhaseIfNeeded(intake.processingState)
+            announcePhaseIfNeeded(processingState)
         }
     }
 
@@ -72,14 +74,14 @@ struct ProcessingView: View {
         HStack(spacing: 14) {
             ProcessingStepIcon(state: state, isSpinning: isSpinning && !reduceMotion)
 
-            Text(phase.label(for: intake.sourceType))
+            Text(phase.label(for: sourceType))
                 .zuvanoTextStyle(state == .active ? .medium : .detail)
                 .foregroundStyle(rowColor(state))
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
         .frame(minHeight: 49)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(phase.label(for: intake.sourceType)). \(state.accessibilityWord)")
+        .accessibilityLabel("\(phase.label(for: sourceType)). \(state.accessibilityWord)")
     }
 
     private func rowColor(_ state: PhaseRowState) -> Color {
@@ -91,7 +93,7 @@ struct ProcessingView: View {
     }
 
     private var headline: String {
-        switch intake.processingState {
+        switch processingState {
         case .importing, .extracting: return "Reading…"
         case .understanding: return "Finding plans…"
         default: return "Almost ready…"
@@ -99,7 +101,7 @@ struct ProcessingView: View {
     }
 
     private var activeIndex: Int {
-        Self.activeIndex(for: intake.processingState)
+        Self.activeIndex(for: processingState)
     }
 
     private static func activeIndex(for state: ProcessingState) -> Int {
@@ -125,12 +127,24 @@ struct ProcessingView: View {
     }
 
     private var statusCopy: String {
-        switch intake.processingState {
-        case .importing, .extracting: return intake.sourceType.isImage ? "Reading the screenshot." : "Reading your message."
+        switch processingState {
+        case .importing, .extracting: return sourceType.isImage ? "Reading the screenshot." : "Reading your message."
         case .understanding: return "Finding dates and tasks."
         case .generatingDrafts: return "Preparing suggestions."
         case .readyForReview: return "Your suggestions are ready to review."
         default: return "Finishing up."
+        }
+    }
+}
+
+extension IntakeSnapshot {
+    /// The step to show while work runs. A retry starts from a failed snapshot, so show the stage it is redoing.
+    var displayedProcessingState: ProcessingState {
+        guard !processingState.isInProgress, processingState != .readyForReview else { return processingState }
+        switch failedStage {
+        case .understanding: return .understanding
+        case .draftGeneration: return .generatingDrafts
+        case .extraction, .none: return .extracting
         }
     }
 }
@@ -179,54 +193,15 @@ enum ProcessingPhase: CaseIterable, Hashable {
 }
 
 #Preview("Text input") {
-    ProcessingView(
-        intake: IntakeSnapshot(
-            id: UUID(),
-            sourceType: .text,
-            extractedText: nil,
-            temporaryImageRef: nil,
-            processingState: .understanding,
-            failedStage: nil,
-            failureReason: nil,
-            createdAt: .now,
-            updatedAt: .now
-        ),
-        onCancel: {}
-    )
+    ProcessingView(processingState: .understanding, sourceType: .text, onCancel: {})
 }
 
 #Preview("Screenshot, dark") {
-    ProcessingView(
-        intake: IntakeSnapshot(
-            id: UUID(),
-            sourceType: .image,
-            extractedText: nil,
-            temporaryImageRef: nil,
-            processingState: .generatingDrafts,
-            failedStage: nil,
-            failureReason: nil,
-            createdAt: .now,
-            updatedAt: .now
-        ),
-        onCancel: {}
-    )
+    ProcessingView(processingState: .generatingDrafts, sourceType: .image, onCancel: {})
     .preferredColorScheme(.dark)
 }
 
 #Preview("Large type") {
-    ProcessingView(
-        intake: IntakeSnapshot(
-            id: UUID(),
-            sourceType: .text,
-            extractedText: nil,
-            temporaryImageRef: nil,
-            processingState: .extracting,
-            failedStage: nil,
-            failureReason: nil,
-            createdAt: .now,
-            updatedAt: .now
-        ),
-        onCancel: {}
-    )
+    ProcessingView(processingState: .extracting, sourceType: .text, onCancel: {})
     .dynamicTypeSize(.accessibility3)
 }
