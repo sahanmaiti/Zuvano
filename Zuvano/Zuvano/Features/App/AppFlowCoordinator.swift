@@ -454,26 +454,48 @@ final class AppFlowCoordinator {
             }
             refreshDeniedPermissions()
         } catch {
-            alertTitle = "Couldn't save changes"
-            alertMessage = "Try editing again."
-            feedback = ZuvanoFeedback(haptic: .error)
+            showDraftUpdateFailure()
         }
     }
 
-    func skipDraft(id: UUID) async {
-        guard let index = drafts.firstIndex(where: { $0.id == id }) else { return }
-        let draft = drafts[index]
-        guard draft.confirmationState == .pending
-            || (draft.confirmationState == .confirmed && draft.executionState == .notStarted) else {
-            return
-        }
-        await updateDraft(draft.updating(confirmationState: .rejected))
+    func skipDrafts(ids: [UUID]) async {
+        await updateSelection(drafts.filter { draft in
+            ids.contains(draft.id) && (draft.confirmationState == .pending
+                || (draft.confirmationState == .confirmed && draft.executionState == .notStarted))
+        }.map { $0.updating(confirmationState: .rejected) })
     }
 
-    func restoreDraft(id: UUID) async {
-        guard let index = drafts.firstIndex(where: { $0.id == id }) else { return }
-        let draft = drafts[index]
-        await updateDraft(draft.updating(confirmationState: .pending))
+    func restoreDrafts(ids: [UUID]) async {
+        await updateSelection(drafts.filter { ids.contains($0.id) }.map { $0.updating(confirmationState: .pending) })
+    }
+
+    /// Stores every change first, then shows them together, so "Select all" is one update and one haptic.
+    private func updateSelection(_ changes: [ActionDraftSnapshot]) async {
+        let before = drafts
+        var stored: [ActionDraftSnapshot] = []
+        var failed = false
+        for change in changes {
+            do { stored.append(try await pipeline.updateDraft(change)) } catch { failed = true }
+        }
+        var changedSelection = false
+        for draft in stored {
+            // A save that started meanwhile has newer state; keep it.
+            guard let index = drafts.firstIndex(where: { $0.id == draft.id }), before.contains(drafts[index]) else { continue }
+            if drafts[index].confirmationState != draft.confirmationState { changedSelection = true }
+            drafts[index] = draft
+        }
+        refreshDeniedPermissions()
+        if failed {
+            showDraftUpdateFailure()
+        } else if changedSelection {
+            feedback = ZuvanoFeedback(haptic: .selection)
+        }
+    }
+
+    private func showDraftUpdateFailure() {
+        alertTitle = "Couldn't save changes"
+        alertMessage = "Try editing again."
+        feedback = ZuvanoFeedback(haptic: .error)
     }
 
     func createDraft(id: UUID) async {
@@ -481,10 +503,17 @@ final class AppFlowCoordinator {
             if let draft = self.drafts.first(where: { $0.id == id }),
                draft.confirmationState == .confirmed,
                draft.executionState == .notStarted {
-                await self.resumeExecution(id: id)
+                await self.resumeExecution(ids: [id])
                 return
             }
             await self.createDrafts(ids: [id])
+        }
+    }
+
+    /// "Finish saving": writes drafts that were confirmed but never started, as one save.
+    func resumeDrafts(ids: [UUID]) async {
+        await serializedCreateOperation { [self] in
+            await self.resumeExecution(ids: ids)
         }
     }
 
@@ -501,32 +530,35 @@ final class AppFlowCoordinator {
         }
     }
 
-    func retryExecution(id: UUID) async {
+    func retryExecution(ids: [UUID]) async {
         await serializedCreateOperation { [self] in
-            self.dismissedFailedDraftIDs.remove(id)
-            guard let draft = self.drafts.first(where: { $0.id == id }) else { return }
-            if DraftExecutionEligibility.canRetry(draft) || self.canResumeExecution(draft) {
-                await self.executeDraft(draft)
-            }
+            self.dismissedFailedDraftIDs.subtract(ids)
+            await self.executeBatch(self.drafts.filter {
+                ids.contains($0.id) && (DraftExecutionEligibility.canRetry($0) || self.canResumeExecution($0))
+            })
         }
     }
 
-    private func resumeExecution(id: UUID) async {
-        guard let draft = drafts.first(where: { $0.id == id }),
-              canResumeExecution(draft) else {
-            return
-        }
+    private func resumeExecution(ids: [UUID]) async {
+        let resumable = drafts.filter { ids.contains($0.id) && canResumeExecution($0) }
+        guard !resumable.isEmpty else { return }
 
-        let permissionKind = DraftExecutionService.permissionKind(for: draft.actionKind)
-        let outcome = await executionService.ensurePermissions(for: [draft.actionKind])
+        let outcome = await executionService.ensurePermissions(for: Set(resumable.map(\.actionKind)))
         deniedPermissionKinds = outcome.deniedKinds
         refreshDeniedPermissions()
 
-        guard !outcome.deniedKinds.contains(permissionKind) else {
-            creationFeedback.denied = true
-            return
+        let allowed = resumable.filter {
+            !outcome.deniedKinds.contains(DraftExecutionService.permissionKind(for: $0.actionKind))
         }
-        await executeDraft(draft)
+        if allowed.count < resumable.count { creationFeedback.denied = true }
+        await executeBatch(allowed)
+    }
+
+    /// Writes one at a time, counted as a single save on screen.
+    private func executeBatch(_ batch: [ActionDraftSnapshot]) async {
+        savingDraftIDs = Set(batch.map(\.id))
+        defer { savingDraftIDs = [] }
+        for draft in batch { await executeDraft(draft) }
     }
 
     private func canResumeExecution(_ draft: ActionDraftSnapshot) -> Bool {

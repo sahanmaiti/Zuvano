@@ -10,12 +10,13 @@ struct ActionReviewView: View {
     let canFinish: Bool
     let dismissedFailureIDs: Set<UUID>
     let savingIDs: Set<UUID>
-    let onSkip: (UUID) -> Void
-    let onRestore: (UUID) -> Void
+    let onSkip: ([UUID]) -> Void
+    let onRestore: ([UUID]) -> Void
     let onUpdateDraft: (ActionDraftSnapshot) -> Void
+    let onEdit: (UUID) -> Void
     let onCreateAllReady: () -> Void
-    let onResume: (UUID) -> Void
-    let onRetry: (UUID) -> Void
+    let onResume: ([UUID]) -> Void
+    let onRetry: ([UUID]) -> Void
     let onDismissFailure: (UUID) -> Void
     let onOpenSettings: () -> Void
     let onDone: () -> Void
@@ -96,7 +97,8 @@ struct ActionReviewView: View {
             get: { timeDraftID.flatMap { id in drafts.first { $0.id == id } } },
             set: { timeDraftID = $0?.id }
         )) { draft in
-            QuickTimeSheet(draft: draft, onApply: onUpdateDraft)
+            // The editor is pushed under the closing sheet, so there is no wait between the two.
+            QuickTimeSheet(draft: draft, onApply: onUpdateDraft, onOtherTime: { onEdit(draft.id) })
         }
         .discardConversationConfirmation(
             isPresented: $showSkipPrompt,
@@ -162,8 +164,8 @@ struct ActionReviewView: View {
                             accessDenied: deniedPermissionKinds.contains(draft.actionKind == .calendarEvent ? .calendar : .reminders),
                             isQueued: isQueued(draft),
                             failureDismissed: dismissedFailureIDs.contains(draft.id),
-                            onSkip: { onSkip(draft.id) },
-                            onRestore: { onRestore(draft.id) },
+                            onSkip: { onSkip([draft.id]) },
+                            onRestore: { onRestore([draft.id]) },
                             onAdjustTime: { timeDraftID = draft.id }
                         )
                     }
@@ -195,9 +197,7 @@ struct ActionReviewView: View {
     }
 
     private func isQueued(_ draft: ActionDraftSnapshot) -> Bool {
-        guard draft.executionState == .notStarted else { return false }
-        // A resumed item isn't in `savingIDs` yet; it is already confirmed and waits behind the one being written.
-        return savingIDs.contains(draft.id) || (isSaving && draft.confirmationState == .confirmed)
+        savingIDs.contains(draft.id) && draft.executionState == .notStarted
     }
 
     @ViewBuilder
@@ -212,9 +212,8 @@ struct ActionReviewView: View {
             if !typeSize.isAccessibilitySize { Spacer() }
             if let action = ReviewSelection.bulkAction(for: drafts) {
                 Button(action.title) {
-                    for id in ReviewSelection.ids(for: action, in: drafts) {
-                        action == .selectAll ? onRestore(id) : onSkip(id)
-                    }
+                    let ids = ReviewSelection.ids(for: action, in: drafts)
+                    action == .selectAll ? onRestore(ids) : onSkip(ids)
                 }
                 .buttonStyle(ZuvanoTextButtonStyle())
             }
@@ -320,9 +319,9 @@ struct ActionReviewView: View {
             button("Open Settings", primary: primary, action: onOpenSettings)
                 .accessibilityHint("Opens Zuvano in the Settings app.")
         case .resume(let title, let ids):
-            button(title, primary: primary) { ids.forEach(onResume) }
+            button(title, primary: primary) { onResume(ids) }
         case .retry(let ids):
-            button("Try again", primary: primary) { ids.forEach(onRetry) }
+            button("Try again", primary: primary) { onRetry(ids) }
         case .edit(let title, let id):
             if primary {
                 NavigationLink(title, value: ZuvanoRoute.editDraft(id)).buttonStyle(style)
@@ -332,7 +331,7 @@ struct ActionReviewView: View {
         case .adjustTime(let title, let id):
             button(title, primary: primary) { timeDraftID = id }
         case .skip(let title, let ids):
-            button(title, primary: primary) { ids.forEach(onSkip) }
+            button(title, primary: primary) { onSkip(ids) }
         case .dismissFailures(let title, let ids, let prompt):
             button(title, primary: primary) {
                 skipPrompt = (prompt, ids)

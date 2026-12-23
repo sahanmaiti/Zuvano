@@ -266,17 +266,22 @@ struct ActionDetailView: View {
     @ViewBuilder
     private var primaryAction: some View {
         if isExecuted {
-            Label {
-                Text("Added to \(destinationName)")
-                    .zuvanoTextStyle(.button)
-                    .foregroundStyle(ZuvanoColors.ink)
-            } icon: {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(ZuvanoColors.green)
+            VStack(spacing: 4) {
+                Label {
+                    Text("Added to \(destinationName)")
+                        .zuvanoTextStyle(.button)
+                        .foregroundStyle(ZuvanoColors.ink)
+                } icon: {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(ZuvanoColors.green)
+                }
+                .frame(maxWidth: .infinity, minHeight: 44)
+                Button("Done") { dismiss() }
+                    .buttonStyle(ZuvanoPrimaryButtonStyle())
+                    .accessibilityHint("Returns to your plans.")
             }
             .transition(ZuvanoMotion.checkmark(reduced: reduceMotion)
                 .animation(reduceMotion ? ZuvanoMotion.fade : ZuvanoMotion.completion))
-            .frame(maxWidth: .infinity, minHeight: 56)
         } else if isExecuting {
             Button("Adding…") {}
                 .buttonStyle(ZuvanoPrimaryButtonStyle(isEnabled: false))

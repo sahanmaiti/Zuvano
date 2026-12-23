@@ -69,8 +69,8 @@ struct NativeEventKitReliabilityTests {
         await coordinator.recoverOnLaunch()
         #expect(coordinator.drafts.first?.executionError == .interrupted)
         #expect(coordinator.canFinishReview)
-        await coordinator.retryExecution(id: executing.id)
-        await coordinator.retryExecution(id: executing.id)
+        await coordinator.retryExecution(ids: [executing.id])
+        await coordinator.retryExecution(ids: [executing.id])
 
         switch kind {
         case .calendarEvent:

@@ -202,12 +202,13 @@ struct RootView: View {
                     canFinish: coordinator.canFinishReview,
                     dismissedFailureIDs: coordinator.dismissedFailedDraftIDs,
                     savingIDs: coordinator.savingDraftIDs,
-                    onSkip: { id in Task { await coordinator.skipDraft(id: id) } },
-                    onRestore: { id in Task { await coordinator.restoreDraft(id: id) } },
+                    onSkip: { ids in Task { await coordinator.skipDrafts(ids: ids) } },
+                    onRestore: { ids in Task { await coordinator.restoreDrafts(ids: ids) } },
                     onUpdateDraft: { draft in Task { await coordinator.updateDraft(draft) } },
+                    onEdit: { id in path.append(.editDraft(id)) },
                     onCreateAllReady: { Task { await coordinator.createAllReady() } },
-                    onResume: { id in Task { await coordinator.createDraft(id: id) } },
-                    onRetry: { id in Task { await coordinator.retryExecution(id: id) } },
+                    onResume: { ids in Task { await coordinator.resumeDrafts(ids: ids) } },
+                    onRetry: { ids in Task { await coordinator.retryExecution(ids: ids) } },
                     onDismissFailure: { id in coordinator.dismissFailedDraft(id: id) },
                     onOpenSettings: { coordinator.openSystemSettings() },
                     onDone: { Task { await coordinator.finishReview() } },
@@ -268,7 +269,7 @@ struct RootView: View {
                     draft: draft,
                     hasSourceText: coordinator.activeIntake?.extractedText != nil,
                     onCreate: { Task { await coordinator.createDraft(id: id) } },
-                    onRetry: { Task { await coordinator.retryExecution(id: id) } }
+                    onRetry: { Task { await coordinator.retryExecution(ids: [id]) } }
                 )
             }
         case .editDraft(let id):
