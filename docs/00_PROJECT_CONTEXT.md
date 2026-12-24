@@ -18,7 +18,6 @@
 | Language | Swift |
 | UI framework | SwiftUI |
 | Type | Native iOS application |
-| Context | ACoding Hackathon 2026 |
 | Category | On-device conversation → intent → native action |
 
 ## 2. One-Sentence Definition
@@ -195,14 +194,13 @@ Zuvano is NOT: a chatbot, messaging client, notes app, generic task manager, cal
 
 ## 21. Key Assumptions
 
-- **ASSUMPTION:** Foundation Models (iOS 26+) is the primary on-device understanding engine; availability is hardware/Apple-Intelligence gated and must be checked at runtime using the **installed SDK's** availability API. (*REQUIRES SDK VALIDATION* for the exact API name.
-- **ASSUMPTION:** Vision/VisionKit OCR is sufficient for conversational screenshots. (*REQUIRES DEVICE VALIDATION* for real-world screenshot quality.
-- **ASSUMPTION:** EventKit Calendar/Reminder write access is grantable at runtime with standard permission prompts. Write-only variants if present. (*REQUIRES SDK VALIDATION.*
-- **ASSUMPTION:** A small on-device model can extract structured intents with prompting + structured output. (*REQUIRES DEVICE VALIDATION.*
+- **ASSUMPTION:** Foundation Models (iOS 26+) is the primary on-device understanding engine; availability is hardware/Apple-Intelligence gated and is checked at runtime through `SystemLanguageModel.default.availability`.
+- **ASSUMPTION:** Vision/VisionKit OCR is sufficient for conversational screenshots. (*REQUIRES DEVICE VALIDATION* for real-world screenshot quality.)
+- **ASSUMPTION:** EventKit Calendar/Reminder write access is grantable at runtime with standard permission prompts. The app asks for full access: Reminders has no write-only variant, and choosing a destination calendar needs calendar metadata.
+- **ASSUMPTION:** A small on-device model can extract structured intents with prompting + structured output. (*REQUIRES DEVICE VALIDATION.*)
 
 ## 22. Open Questions
 
-- Exact Foundation Models structured-output schema & token limits (*REQUIRES SDK VALIDATION.*
 - Best OCR strategy for low-quality / cropped screenshots.
 - Whether a heuristic (non-AI) fallback produces useful results, or only a degraded "manual entry" experience. MVP default: do not fabricate intents; prefer a low-confidence scaffold or empty actionable result over invented actions.
 - Share Extension memory; in-extension inference is **out of MVP**; handoff only. *REQUIRES DEVICE VALIDATION* for handoff UX.

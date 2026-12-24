@@ -247,7 +247,7 @@
 - **Dependencies:** F1.
 - **Permissions:** none.
 - **Errors:** `unsupportedInput`.
-- **Edge cases:** extension memory limits; leftover files if the app never opens; delete stale handoff files on next launch. (*REQUIRES DEVICE VALIDATION* for handoff UX.
+- **Edge cases:** extension memory limits; leftover files if the app never opens; delete stale handoff files on next launch. (*REQUIRES DEVICE VALIDATION* for handoff UX.)
 - **Offline:** works offline.
 - **Acceptance:** Sharing text or an image from another app produces reviewable drafts (or "nothing actionable") in the main app.
 

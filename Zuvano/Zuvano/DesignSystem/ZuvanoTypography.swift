@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// Figma text styles (docs/UI-Migration/FIGMA_INVENTORY.md §2). Fonts are bundled static cuts
+/// Figma text styles (docs/design/FIGMA_INVENTORY.md §2). Fonts are bundled static cuts
 /// registered via `UIAppFonts`; `textStyle` drives Dynamic Type scaling.
 struct ZuvanoTextStyle {
     let fontName: String

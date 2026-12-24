@@ -11,7 +11,7 @@
 - Implement the conversation→action loop cleanly and safely.
 - Keep the human in the loop: AI proposes, user confirms, system executes.
 - On-device, local-first, offline-capable.
-- Buildable in a hackathon: one orchestrator, focused services, native APIs, no DI framework, no event bus, no extra Clean Architecture layers.
+- Small and focused: one orchestrator, focused services, native APIs, no DI framework, no event bus, no extra Clean Architecture layers.
 - Testable without live AI or real Calendar access.
 - Extensible later (App Intents, new action kinds) without rewriting the loop.
 
@@ -147,7 +147,7 @@ Domain types have **no outward dependencies**. Concrete implementations (Foundat
 
 ## 9. OCR Layer
 
-**Where:** `TextExtractor` using **Vision** (text recognition). VisionKit may be used for capture UX where appropriate. *REQUIRES SDK VALIDATION* for exact API choices.
+**Where:** `TextExtractor` using **Vision** (text recognition).
 
 - Input: image. Output: `ExtractedText` (string + confidence signal where available).
 - On OCR failure or empty result → `ocrFailed`, `failedStage = extraction`; retain temp image for retry or manual entry.
@@ -234,7 +234,7 @@ protocol ActionExecutor {
 
 `ReminderService` uses **EventKit** to create `EKReminder`s (title, optional due date/time, notes). Same permission and identifier rules.
 
-> EventKit API specifics (including write-only access variants) to be confirmed against the installed SDK. *REQUIRES SDK VALIDATION.*
+> Both request full access. EventKit has no write-only access for reminders, and write-only calendar access can't read the calendars needed to pick a destination.
 
 ## 20. Share Sheet
 
@@ -298,7 +298,7 @@ Typed errors per stage may map to `FailureReason`. Orchestrator sets Intake `fai
 
 ## 28. Permissions
 
-`PermissionManager` requests Calendar/Reminder access lazily at first execution, only for the action kinds being executed, with a purpose explanation. Denial → presentation `permissionRequired`; drafts remain intact. Prefer write-only APIs if present. *REQUIRES SDK VALIDATION.*
+`PermissionManager` requests Calendar/Reminder access lazily at first execution, only for the action kinds being executed, with a purpose explanation. Denial → presentation `permissionRequired`; drafts remain intact.
 
 ## 29. Security / Privacy
 

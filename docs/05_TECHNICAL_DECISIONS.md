@@ -2,14 +2,14 @@
 
 > Records of major architecture/technology decisions. Rationale and alternatives are documented so a coding agent can implement without guessing. Architecture: [System Architecture](./02_SYSTEM_ARCHITECTURE.md). Data: [Data Model](./03_DATA_MODEL.md).
 >
-> Capability claims marked **REQUIRES SDK VALIDATION** or **REQUIRES DEVICE VALIDATION** must be verified against the installed Xcode SDK / real hardware before relying on them. Do not treat unverified Foundation Models type or method names as facts.
+> Capability claims marked **REQUIRES DEVICE VALIDATION** must be verified on real hardware before relying on them.
 
 ---
 
 ## TD-01: UI Framework: SwiftUI
 
 - **Status:** Accepted
-- **Context:** Native iOS app for a hackathon; speed and modern APIs matter.
+- **Context:** Native iOS app; development speed and modern APIs matter.
 - **Decision:** Use SwiftUI for all UI.
 - **Alternatives:** UIKit; UIKit+SwiftUI hybrid.
 - **Why:** Fastest path to a native, modern iPhone UI; integrates with Observation and Swift Concurrency. UI is designed later, so SwiftUI keeps layout flexible.
@@ -42,9 +42,9 @@
 - **Context:** Need clear boundaries without enterprise over-engineering.
 - **Decision:** Focused modules (ingestion, extraction, intelligence, normalization, execution, permissions, persistence, domain types) coordinated by one pipeline orchestrator. The orchestrator owns the user-actionable filter and ActionDraft creation. Unidirectional dependencies. No DI framework, no event bus, no use-case-per-feature layer.
 - **Alternatives:** MVVM-only; heavy Clean Architecture; event bus.
-- **Why:** Matches the linear conversation→action loop; keeps it hackathon-buildable and testable.
+- **Why:** Matches the linear conversation→action loop; keeps it small and testable.
 - **Consequences:** One place owns pipeline lifecycle; draft confirmation/execution stay on ActionDraft.
-- **Revisit when:** feature scope grows substantially post-hackathon.
+- **Revisit when:** feature scope grows substantially.
 
 ## TD-05: Dependency Injection: Manual constructor injection, no framework
 
@@ -60,8 +60,8 @@
 
 - **Status:** Accepted
 - **Context:** Privacy + offline requirements demand on-device intelligence.
-- **Decision:** Use Apple Foundation Models (iOS 26+) as the primary understanding engine, runtime-gated on availability using the **installed SDK**. **REQUIRES SDK VALIDATION** for the exact availability API, structured-output/tool API, and token limits. Do not freeze unverified type names in architecture or code until validated.
-- **Alternatives:** External LLM API (rejected (violates privacy/offline)/offline); NaturalLanguage-only (insufficient semantics; also out of MVP).
+- **Decision:** Use Apple Foundation Models (iOS 26+) as the primary understanding engine, gated at runtime on `SystemLanguageModel` availability.
+- **Alternatives:** External LLM API (rejected: violates the privacy and offline requirements); NaturalLanguage-only (insufficient semantics; also out of MVP).
 - **Why:** On-device, private, offline, no API keys; matches the product thesis.
 - **Consequences:** Must handle unavailability and limited context; prompts must be compact; structured output must be validated; fallback required.
 - **Revisit when:** Foundation Models proves unreliable for extraction on device.
@@ -90,7 +90,7 @@
 
 - **Status:** Accepted
 - **Context:** Screenshots of conversations need text extraction.
-- **Decision:** Use Vision text recognition for OCR. VisionKit where it helps capture UX. **REQUIRES SDK VALIDATION** for exact API choice. Retain a temp image only until OCR succeeds; retry OCR from that file; later stages use `extractedText`.
+- **Decision:** Use Vision text recognition for OCR. VisionKit where it helps capture UX. Retain a temp image only until OCR succeeds; retry OCR from that file; later stages use `extractedText`.
 - **Alternatives:** Third-party OCR; no OCR (text-only MVP).
 - **Why:** Native, on-device, private, offline.
 - **Consequences:** Quality depends on image quality; handle empty/failed OCR without dropping retry artifacts.
@@ -102,7 +102,7 @@
 - **Context:** May assist entity/date detection as a signal.
 - **Decision:** Do not implement NaturalLanguage in MVP. Optionally consider later as a supporting signal inside normalization, not as the primary understanding engine.
 - **Alternatives:** Rely solely on Foundation Models (MVP choice).
-- **Why:** Avoid a second NLP path during the hackathon.
+- **Why:** Avoid maintaining a second NLP path.
 - **Consequences:** Normalization uses explicit rules + model-provided expressions.
 - **Revisit when:** normalization accuracy is evaluated on device post-MVP.
 
@@ -110,7 +110,7 @@
 
 - **Status:** Accepted
 - **Context:** Free-form AI text is unreliable to parse and hard to validate.
-- **Decision:** Instruct Foundation Models to return structured intents/entities (via whatever structured-output/tool mechanism the **installed SDK** provides), then validate against the schema. Treat malformed output as `malformedOutput` and fall back. **REQUIRES SDK VALIDATION** for the exact mechanism.
+- **Decision:** Instruct Foundation Models to return structured intents/entities through `@Generable` types, then validate against the schema. Treat malformed output as `malformedOutput` and fall back.
 - **Alternatives:** Parse free-form text with regex/heuristics.
 - **Why:** Reliability and testability of intent extraction.
 - **Consequences:** Must validate and handle schema violations; fallback must not fabricate.
@@ -140,7 +140,7 @@
 
 - **Status:** Accepted
 - **Context:** Confirmed Action Drafts must become real Calendar events / Reminders.
-- **Decision:** Use EventKit. `CalendarService` creates `EKEvent`s; `ReminderService` creates `EKReminder`s; both behind `ActionExecutor`. Persist `executing` before the save; persist `nativeIdentifier` after success. Launch recovery must not auto-execute `executing` without an id. Do not read existing items for duplicates. Confirm access-request APIs against the SDK. **REQUIRES SDK VALIDATION.**
+- **Decision:** Use EventKit. `CalendarService` creates `EKEvent`s; `ReminderService` creates `EKReminder`s; both behind `ActionExecutor`. Persist `executing` before the save; persist `nativeIdentifier` after success. Launch recovery must not auto-execute `executing` without an id. Do not read existing items for duplicates.
 - **Alternatives:** Open the Calendar/Reminders apps with URLs (no programmatic creation); third-party.
 - **Why:** Native programmatic creation is the product's point.
 - **Consequences:** An interrupted draft is not retried on launch. The user checks the destination. If the item is missing, they can add it again from the detail. A crash before the native write does not require a new intake.
@@ -209,7 +209,7 @@
 ## TD-21: Third-Party Dependencies
 
 - **Status:** Accepted
-- **Context:** Hackathon; reliability and native fit.
+- **Context:** Reliability and native fit.
 - **Decision:** Zero third-party dependencies for the MVP. Use only Apple frameworks.
 - **Alternatives:** Add libraries for OCR/parsing/DI.
 - **Why:** Native APIs cover the needs; avoids integration risk.
