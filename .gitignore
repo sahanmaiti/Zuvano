@@ -65,7 +65,12 @@ AuthKey_*.p8
 coverage/
 TestResults/
 
-# IDE / editor (keep .cursor/ and .agents/ — project rules and skills are committed)
+# IDE / editor and local AI tooling
+.agents/
+.cursor/
+.claude/
+skills-lock.json
+buildServer.json
 .idea/
 *.swp
 *.swo
@@ -78,9 +83,8 @@ TestResults/
 # SourceKit-LSP / xcode-build-server (machine-local compile flags cache)
 .compile
 
-# Cursor local/cache (if generated)
-.cursor/**/*.log
-.cursor/cache/
+# Private working notes
+docs/internal/
 
 # Temporary / scratch files
 tmp/

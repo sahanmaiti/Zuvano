@@ -7,7 +7,7 @@ enum ZuvanoColors {
     /// Inline validation text and icons.
     static let error = Color(.systemRed)
 
-    // Figma "A little lighter" palette, Morning / Midnight (docs/UI-Migration/FIGMA_INVENTORY.md §2).
+    // Figma "A little lighter" palette, Morning / Midnight (docs/design/FIGMA_INVENTORY.md §2).
     static let paper = dynamic(light: 0xF8F7F2, dark: 0x101623)
     static let card = dynamic(light: 0xFFFFFF, dark: 0x1B2435)
     static let ink = dynamic(light: 0x141E35, dark: 0xF7F7F1)

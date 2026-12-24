@@ -178,11 +178,11 @@ Zuvano is not a chatbot, messaging app, notes app, generic task manager, calenda
 | ID | Requirement |
 |---|---|
 | NFR-1 | On-device processing for the core loop |
-| NFR-2 | Offline-capable core loop (Airplane Mode demo) |
+| NFR-2 | Offline-capable core loop (works in Airplane Mode) |
 | NFR-3 | Zuvano does not transmit conversation content to a backend |
 | NFR-4 | No logging of personal content |
 | NFR-5 | Responsive UI during processing (async pipeline) |
-| NFR-6 | Hackathon-buildable: minimal dependencies, native APIs |
+| NFR-6 | Minimal dependencies, native APIs |
 | NFR-7 | Testable without live AI (protocol boundaries) |
 
 ## 21. Privacy Requirements
@@ -220,20 +220,19 @@ Zuvano is not a chatbot, messaging app, notes app, generic task manager, calenda
 
 ## 25. Assumptions
 
-- Foundation Models (iOS 26+) is the primary on-device engine; runtime-gated via the installed SDK. Exact API names *REQUIRE SDK VALIDATION.*
+- Foundation Models (iOS 26+) is the primary on-device engine; gated at runtime on model availability.
 - Vision OCR handles conversational screenshots.
 - EventKit grants write access at runtime.
-- On-device structured extraction is reliable enough with good prompting. (*REQUIRES DEVICE VALIDATION.*
+- On-device structured extraction is reliable enough with good prompting. (*REQUIRES DEVICE VALIDATION.*)
 
 ## 26. Open Questions
 
-- Exact Foundation Models structured-output API and token limits (*REQUIRES SDK VALIDATION.*
 - How capable is a non-AI heuristic fallback? Default: do not fabricate intents.
-- Share Extension handoff UX (*REQUIRES DEVICE VALIDATION.* In-extension inference is out of MVP.
+- Share Extension handoff UX (*REQUIRES DEVICE VALIDATION*). In-extension inference is out of MVP.
 
 ## 27. Success Criteria
 
-- A judge can understand the product within seconds of the demo.
+- A new user understands the product within seconds.
 - One shared conversation yields multiple correct, reviewable action drafts **for the user**.
 - Confirmed drafts appear as real Calendar events / Reminders.
 - The core loop works in Airplane Mode.

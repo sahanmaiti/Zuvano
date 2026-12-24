@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Components follow the Figma design kit (node 4:2); see docs/UI-Migration/FIGMA_INVENTORY.md §3.
+// Components follow the Figma design kit (node 4:2); see docs/design/FIGMA_INVENTORY.md §3.
 
 // MARK: - Elevation
 
