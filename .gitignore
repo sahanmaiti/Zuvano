@@ -69,6 +69,7 @@ TestResults/
 .agents/
 .cursor/
 .claude/
+CLAUDE.md
 skills-lock.json
 buildServer.json
 .idea/
