@@ -44,6 +44,37 @@ struct ModelGroundingTests {
         #expect(intent.confidence == .high)
     }
 
+    @Test(arguments: [
+        ("Can you book the table for Friday at 7 PM?", "table", false),
+        ("Book the table for Friday.", "the table", false),
+        ("Fix the sink tomorrow.", "sink", false),
+        ("Remind me to buy milk.", "milk", false),
+        ("Also remind me to buy peaches tomorrow at 6 PM.", "tomorrow at 6 PM", false),
+        ("Put the bins out in the evening.", "the evening", false),
+        ("Meet on December 8, 2026 at noon.", "December 8, 2026 at noon", false),
+        ("Meet at Sunday Market tomorrow.", "Sunday Market", true),
+        ("Your hearing is Friday in Room 4.", "Room 4", true),
+        ("Book a table at the grill on Friday.", "grill", true),
+        ("Book a table downtown on Friday.", "downtown", true),
+        ("Book Maple Studio for Friday.", "Maple Studio", true),
+        ("Book The Ivy for Friday.", "The Ivy", true),
+        ("Meet at the table Friday at 3 PM.", "the table", true),
+        ("Call me from the studio Friday.", "studio", true)
+    ])
+    func tasksAndTimesAreNotPlaces(source: String, location: String, isPlace: Bool) throws {
+        let candidate = GenerableIntentCandidate(
+            kind: .task, sourcePhrase: source, actionTitle: nil,
+            attribution: .userAction, confidence: .high, ambiguous: false,
+            entities: [GenerableIntentEntity(kind: .location, rawExpression: location, ambiguous: false)]
+        )
+        let intent = try #require(try FoundationModelsUnderstandingEngine.groundedIntents(
+            from: GenerableIntentExtraction(intents: [candidate]), source: source
+        ).first)
+        #expect(intent.entities.map(\.rawExpression) == (isPlace ? [location] : []))
+        #expect(!intent.ambiguous)
+        #expect(intent.confidence == .high)
+    }
+
     @Test func rejectsInventedSpansAndWordFragments() throws {
         let candidate = GenerableIntentCandidate(
             kind: .task, sourcePhrase: "pay rent", actionTitle: nil,

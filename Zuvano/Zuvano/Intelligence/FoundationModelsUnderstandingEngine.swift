@@ -101,7 +101,13 @@ struct FoundationModelsUnderstandingEngine: UnderstandingEngine {
                 let kind: EntityKind
                 switch entity.kind {
                 case .dateTime: kind = .dateTime
-                case .location: kind = .location
+                case .location:
+                    // "Book the table" names the thing to book, not where to be.
+                    // The model also files times here ("tomorrow at 6 PM"); the schedule is read from the phrase.
+                    let place = String(phrase[entityRange])
+                    if ScheduleParser.isOnlySchedule(place)
+                        || isTaskObject(place, after: String(phrase[..<entityRange.lowerBound])) { return nil }
+                    kind = .location
                 case .person: kind = .person
                 }
                 return IntentEntity(kind: kind, rawExpression: String(phrase[entityRange]), ambiguous: entity.ambiguous)
@@ -133,6 +139,14 @@ struct FoundationModelsUnderstandingEngine: UnderstandingEngine {
         }
         if intents.isEmpty && !extraction.intents.isEmpty { throw UnderstandingError.malformedOutput }
         return intents.sorted { $0.index < $1.index }.map(\.intent)
+    }
+
+    /// A lowercase noun directly after a task verb. Proper names ("Book Maple Studio") stay places.
+    nonisolated private static func isTaskObject(_ location: String, after prefix: String) -> Bool {
+        let determiner = #"(?i:(?:the|a|an|my|our|your|this|that|some)\s+)?"#
+        let verb = #"(?i:\b(?:book|reserve|order|buy|get|pack|bring|return|renew|collect|call|phone|email|text|message|contact|fix|repair|clean|wash|tidy|clear|set|lay|open|close|lock|check|pay|archive|move|cancel|send|finish)(?:e?d)?\s+)"#
+        return location.range(of: "^" + determiner + #"\p{Ll}"#, options: .regularExpression) != nil
+            && prefix.range(of: verb + determiner + "$", options: .regularExpression) != nil
     }
 
     nonisolated private static func canonicalText(_ text: String) -> String {

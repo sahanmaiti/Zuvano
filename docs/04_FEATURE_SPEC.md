@@ -168,7 +168,7 @@
 - **Processing:** Validate required fields **first**. If invalid, stay `pending` and show the error. If valid, set `confirmationState = confirmed`. Request needed permissions **before** persisting `executing`. If denied, the draft stays `confirmed` + `notStarted`; presentation shows `permissionRequired`; Intake stays `readyForReview`. If granted, hand **that draft** (or each selected valid draft) to execution independently. Confirming an ambiguous draft is allowed **only if** required values are present and visible (e.g. ~7:00 PM shown).
 - **Outputs:** confirmed drafts eligible for execution.
 - **State changes:** per-draft `confirmationState → confirmed`. Intake stays `readyForReview`. There is no Intake `confirmed` or Intake `executing`.
-- **Dependencies:** F6/F7, PermissionManager, F10/F11.
+- **Dependencies:** F6/F7, DraftExecutionService, F10/F11.
 - **Permissions:** Calendar and/or Reminder access as required for the confirmed action kinds only.
 - **Errors:** validation errors (no confirm). `permissionDenied` does not mark `executing` and does not auto-retry EventKit.
 - **Edge cases:** confirming one of three drafts; double-confirm (idempotent: already confirmed + notStarted still eligible once); mixed approximations and missing dates.
@@ -183,10 +183,10 @@
 - **User goal:** "Put this meeting in my Calendar."
 - **Preconditions:** Draft confirmed; `actionKind == calendarEvent`; required fields valid; Calendar permission granted; `nativeIdentifier == nil`; `executionState ∈ {notStarted, failed}`.
 - **Inputs:** confirmed `ActionDraft`.
-- **Processing:** Persist `executionState = executing` **first**. `CalendarService` builds an `EKEvent` (title, start/end, location, notes) and saves it. On success, persist `executed` + `nativeIdentifier`. On failure, persist `failed` + `executionError`. Missing end time: default duration. Do not read other events to detect duplicates.
+- **Processing:** Persist `executionState = executing` **first**. `DraftExecutionService` builds an `EKEvent` (title, start/end, location, notes) and saves it. On success, persist `executed` + `nativeIdentifier`. On failure, persist `failed` + `executionError`. Missing end time: default duration. Do not read other events to detect duplicates.
 - **Outputs:** `ExecutionResult` with `nativeIdentifier` or error.
 - **State changes:** that draft `executing → executed | failed`. Intake unchanged. Other drafts unchanged.
-- **Dependencies:** EventKit, PermissionManager.
+- **Dependencies:** EventKit, DraftExecutionService.
 - **Permissions:** Calendar write access (prefer write-only if the SDK provides it).
 - **Errors:** `permissionDenied`, `calendarFailed`. Missing start date is a **validation** error in F9, not an EventKit surprise.
 - **Edge cases:** retry after failure (explicit); interrupt recovery (F12); default duration.
@@ -201,10 +201,10 @@
 - **User goal:** "Put this in my Reminders."
 - **Preconditions:** Draft confirmed; `actionKind == reminder`; title valid; Reminder permission granted; `nativeIdentifier == nil`; `executionState ∈ {notStarted, failed}`.
 - **Inputs:** confirmed `ActionDraft`.
-- **Processing:** Persist `executing` first. `ReminderService` builds an `EKReminder` (title, optional due date/time, notes) and saves it. Persist `executed` + id or `failed`.
+- **Processing:** Persist `executing` first. `DraftExecutionService` builds an `EKReminder` (title, optional due date/time, notes) and saves it. Persist `executed` + id or `failed`.
 - **Outputs:** `ExecutionResult` with `nativeIdentifier` or error.
 - **State changes:** that draft only.
-- **Dependencies:** EventKit, PermissionManager.
+- **Dependencies:** EventKit, DraftExecutionService.
 - **Permissions:** Reminders write access (prefer write-only if the SDK provides it).
 - **Errors:** `permissionDenied`, `reminderFailed`.
 - **Edge cases:** no due date (allowed); retry/idempotency; interrupt recovery.

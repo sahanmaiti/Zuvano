@@ -140,7 +140,7 @@
 
 - **Status:** Accepted
 - **Context:** Confirmed Action Drafts must become real Calendar events / Reminders.
-- **Decision:** Use EventKit. `CalendarService` creates `EKEvent`s; `ReminderService` creates `EKReminder`s; both behind `ActionExecutor`. Persist `executing` before the save; persist `nativeIdentifier` after success. Launch recovery must not auto-execute `executing` without an id. Do not read existing items for duplicates.
+- **Decision:** Use EventKit. `DraftExecutionService` creates `EKEvent`s and `EKReminder`s behind the `EventKitExecutionStore` protocol. Persist `executing` before the save; persist `nativeIdentifier` after success. Launch recovery must not auto-execute `executing` without an id. Do not read existing items for duplicates.
 - **Alternatives:** Open the Calendar/Reminders apps with URLs (no programmatic creation); third-party.
 - **Why:** Native programmatic creation is the product's point.
 - **Consequences:** An interrupted draft is not retried on launch. The user checks the destination. If the item is missing, they can add it again from the detail. A crash before the native write does not require a new intake.
@@ -150,7 +150,7 @@
 
 - **Status:** Accepted
 - **Context:** Calendar/Reminder access needs user consent.
-- **Decision:** `PermissionManager` requests access at first execution need, only for needed action kinds, with explanation; denial leaves drafts intact (`readyForReview`). Provide Info.plist usage descriptions. Prefer write-only variants if the SDK has them.
+- **Decision:** `DraftExecutionService` requests access at first execution need, only for needed action kinds, with explanation; denial leaves drafts intact (`readyForReview`). Provide Info.plist usage descriptions. Prefer write-only variants if the SDK has them.
 - **Alternatives:** Request all permissions at launch; full calendar read for "smart" duplicates (rejected).
 - **Why:** Better UX and trust; request only what's needed.
 - **Consequences:** Execution may pause waiting on permission.
@@ -200,7 +200,7 @@
 
 - **Status:** Accepted
 - **Context:** Must be testable without live AI or real Calendar.
-- **Decision:** Use protocol seams to mock `UnderstandingEngine`, `ActionExecutor`, and an in-memory SwiftData store. Focus tests on the core loop including **user-actionable filter**, confirmation gating, per-stage retry, validation before confirm, and interrupt recovery (stale `executing` without native id must **not** auto-execute).
+- **Decision:** Use protocol seams to mock `UnderstandingEngine`, `EventKitExecutionStore`, and an in-memory SwiftData store. Focus tests on the core loop including **user-actionable filter**, confirmation gating, per-stage retry, validation before confirm, and interrupt recovery (stale `executing` without native id must **not** auto-execute).
 - **Alternatives:** UI-only testing; skip tests.
 - **Why:** Reliability and safety guarantees are the product.
 - **Consequences:** Requires keeping seams clean.

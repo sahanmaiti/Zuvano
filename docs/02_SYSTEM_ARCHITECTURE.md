@@ -21,11 +21,11 @@
 2. **No business logic in SwiftUI views.** Views render state and forward user actions.
 3. **SwiftUI never talks to EventKit/Vision/Foundation Models directly.** It goes through the orchestrator.
 4. **AI is behind a protocol** so it can be mocked, replaced, or made to fail deterministically.
-5. **Proposals are not executions.** Only confirmed ActionDrafts may reach `ActionExecutor`.
+5. **Proposals are not executions.** Only confirmed ActionDrafts may reach `DraftExecutionService`.
 6. **An Intent is not an ActionDraft.** The orchestrator filters for user-actionable intents, then creates drafts.
 7. **Intake does not execute.** Confirmation and EventKit state live on ActionDrafts.
 8. **Fail safe.** Any failure leaves needed content intact and retryable from the failed stage.
-9. **Do not over-engineer.** Protocol seams only where they earn their keep (`UnderstandingEngine`, `ActionExecutor`).
+9. **Do not over-engineer.** Protocol seams only where they earn their keep (`UnderstandingEngine`, `EventKitExecutionStore`).
 
 ## 3. High-Level Architecture
 
@@ -36,39 +36,39 @@ flowchart TB
     end
 
     subgraph App["Application / Orchestration"]
-        ORCH[IntakePipeline Coordinator]
-        PERM[PermissionManager]
+        COORD[AppFlowCoordinator]
+        ORCH[IntakePipeline]
     end
 
     subgraph Intelligence["Intelligence & Extraction"]
         UNDER[UnderstandingEngine protocol]
         FM[FoundationModelsUnderstandingEngine]
         HEUR[FallbackUnderstandingEngine]
-        OCR[TextExtractor Vision/OCR]
+        OCR[VisionTextExtractor Vision/OCR]
         NORM[IntentNormalizer date/time/entity]
     end
 
     subgraph Execution["System Execution"]
-        EXEC[ActionExecutor protocol]
-        CAL[CalendarService EventKit]
-        REM[ReminderService EventKit]
+        EXEC[DraftExecutionService permission + save]
+        EKSTORE[EventKitExecutionStore protocol]
+        LIVE[LiveEventKitExecutionStore EventKit]
     end
 
     subgraph Infra["Persistence"]
         STORE[ActionStore SwiftData]
     end
 
-    UI -->|forwards user actions| ORCH
+    UI -->|forwards user actions| COORD
+    COORD --> ORCH
     ORCH --> UNDER
     ORCH --> OCR
     ORCH --> NORM
-    ORCH --> EXEC
-    ORCH --> PERM
+    COORD -->|confirmed drafts| EXEC
     ORCH <--> STORE
     UNDER -.implemented by.-> FM
     UNDER -.fallback.-> HEUR
-    EXEC -.implemented by.-> CAL
-    EXEC -.implemented by.-> REM
+    EXEC --> EKSTORE
+    EKSTORE -.implemented by.-> LIVE
 ```
 
 ## 4. Architecture Diagram (Core Loop)
@@ -78,11 +78,11 @@ sequenceDiagram
     participant U as User
     participant V as Presentation
     participant O as Orchestrator
-    participant T as TextExtractor
+    participant T as VisionTextExtractor
     participant E as UnderstandingEngine
     participant N as Normalizer
     participant S as ActionStore
-    participant X as ActionExecutor
+    participant X as DraftExecutionService
 
     U->>V: provide content
     V->>O: start intake(source)
@@ -116,7 +116,7 @@ sequenceDiagram
 | **Text Extraction** | OCR images; pass through text |
 | **Intelligence** | Understand text, extract candidate intents & entities (`UnderstandingEngine`) |
 | **Normalization** | Convert relative dates/entities → structured values + ambiguity. **Does not create ActionDrafts.** |
-| **Execution** | Create Calendar events / Reminders via EventKit (`ActionExecutor`) |
+| **Execution** | Create Calendar events / Reminders via EventKit (`DraftExecutionService`) |
 | **Permissions** | Request/report Calendar/Reminder access |
 | **Persistence** | Persist in-flight Intake & ActionDrafts (SwiftData) + temp files |
 | **Domain** | Value types, enums, state machines (no framework deps) |
@@ -139,7 +139,7 @@ Domain types have **no outward dependencies**. Concrete implementations (Foundat
 
 ## 8. Content Extraction Layer
 
-**Where:** `TextExtractor`.
+**Where:** `VisionTextExtractor`.
 
 - Text source → passes text through unchanged.
 - Image source → routes to OCR.
@@ -147,7 +147,7 @@ Domain types have **no outward dependencies**. Concrete implementations (Foundat
 
 ## 9. OCR Layer
 
-**Where:** `TextExtractor` using **Vision** (text recognition).
+**Where:** `VisionTextExtractor` using **Vision** (text recognition).
 
 - Input: image. Output: `ExtractedText` (string + confidence signal where available).
 - On OCR failure or empty result → `ocrFailed`, `failedStage = extraction`; retain temp image for retry or manual entry.
@@ -212,27 +212,26 @@ The orchestrator exposes Intake `readyForReview` plus each draft's confirmation/
 
 ## 17. Native Action Execution
 
-**Where:** `ActionExecutor` protocol, implemented by `CalendarService` and `ReminderService`.
+**Where:** `DraftExecutionService`, called by `AppFlowCoordinator`. It reaches EventKit through the `EventKitExecutionStore` protocol, which `LiveEventKitExecutionStore` implements.
 
-```
-protocol ActionExecutor {
-    func execute(_ draft: ActionDraft) async throws -> ExecutionResult
-}
+```swift
+func ensurePermissions(for actionKinds: Set<ActionKind>) async -> PermissionOutcome
+func execute(_ draft: ActionDraftSnapshot) async throws -> ExecutionResult
 ```
 
-- Orchestrator calls the executor only for eligible drafts ([Data Model §7](./03_DATA_MODEL.md)).
+- `AppFlowCoordinator` calls the service only for eligible drafts ([Data Model §7](./03_DATA_MODEL.md)).
 - Persist `executing` **before** the call; persist `executed` + `nativeIdentifier` or `failed` after.
-- Executors never run on unconfirmed drafts and never run because Intake "looks done."
+- The service never runs on unconfirmed drafts and never runs because Intake "looks done."
 - One in-flight EventKit call per `draft.id`.
 - Launch recovery: [Data Model §15](./03_DATA_MODEL.md); never auto-execute `executing` without a native id.
 
 ## 18. Calendar Integration
 
-`CalendarService` uses **EventKit** to create `EKEvent`s (title, start/end, location, notes). Requests Calendar write access via `PermissionManager` at first need. Reports the created event identifier. Does not read the user's calendar for duplicate detection.
+`DraftExecutionService` uses **EventKit** to create `EKEvent`s (title, start/end, location, notes). Requests Calendar access at first need. Reports the created event identifier. Does not read the user's calendar for duplicate detection.
 
 ## 19. Reminder Integration
 
-`ReminderService` uses **EventKit** to create `EKReminder`s (title, optional due date/time, notes). Same permission and identifier rules.
+`DraftExecutionService` uses **EventKit** to create `EKReminder`s (title, optional due date/time, notes). Same permission and identifier rules.
 
 > Both request full access. EventKit has no write-only access for reminders, and write-only calendar access can't read the calendars needed to pick a destination.
 
@@ -298,7 +297,7 @@ Typed errors per stage may map to `FailureReason`. Orchestrator sets Intake `fai
 
 ## 28. Permissions
 
-`PermissionManager` requests Calendar/Reminder access lazily at first execution, only for the action kinds being executed, with a purpose explanation. Denial → presentation `permissionRequired`; drafts remain intact.
+`DraftExecutionService.ensurePermissions` requests Calendar/Reminder access lazily at first execution, only for the action kinds being executed, with a purpose explanation. Denial → presentation `permissionRequired`; drafts remain intact.
 
 ## 29. Security / Privacy
 
@@ -314,14 +313,14 @@ Protocol seams make the core pipeline testable without live AI or EventKit:
 
 - `UnderstandingEngine` → mock candidate intents; test filter, drafts, ambiguity.
 - `IntentNormalizer` → pure date/time tests (approximation vs missing).
-- `ActionExecutor` → mock to verify confirmation gating, persist-before-execute, and **no** auto-execute on recovered `executing` without id.
+- `EventKitExecutionStore` → mock to verify confirmation gating, persist-before-execute, and **no** auto-execute on recovered `executing` without id.
 - `ActionStore` → in-memory SwiftData container.
 - Focus: input → extraction → intent → filter → draft → review → confirm → execute.
 
 ## 31. Extensibility
 
 - **New input source:** producer yields a `Source`; pipeline unchanged.
-- **New action type:** `ActionKind` + `ActionExecutor`; review/confirmation unchanged.
+- **New action type:** `ActionKind` + `DraftExecutionService`; review/confirmation unchanged.
 - **New AI engine:** implement `UnderstandingEngine`.
 - **App Intents/Siri:** wrap the pipeline entry point later.
 - Do not add use-case classes, event buses, or extra layers for MVP.

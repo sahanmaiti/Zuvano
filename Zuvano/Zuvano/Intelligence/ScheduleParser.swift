@@ -47,6 +47,16 @@ enum ScheduleParser {
             || !matches(numericDate, in: lower).isEmpty
     }
 
+    /// True when nothing but dates, times and their connecting words remain: "tomorrow at 6 PM", not "Sunday Market".
+    nonisolated static func isOnlySchedule(_ text: String) -> Bool {
+        var rest = text.lowercased().replacingOccurrences(of: #"\b([ap])\.\s*m\b\.?"#, with: "$1m", options: .regularExpression)
+        for pattern in [absolutePattern, numericDate, durationPattern, openTimePattern, unresolvedPattern, dayPattern,
+                        #"\b"# + clock + #"\b"#, #"\b(?:at|on|in|by|from|to|until|around|about|the)\b"#] {
+            rest = rest.replacingOccurrences(of: pattern, with: " ", options: .regularExpression)
+        }
+        return rest.rangeOfCharacter(from: .alphanumerics) == nil
+    }
+
     nonisolated static func resolve(
         _ expressions: [String],
         kind: IntentKind,

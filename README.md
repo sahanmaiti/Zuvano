@@ -103,7 +103,7 @@ xcodebuild test -project Zuvano.xcodeproj -scheme Zuvano \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 ```
 
-The suite has 201 unit tests and 15 UI tests, including accessibility audits. See [Testing](docs/TESTING.md).
+The suite has 202 unit tests and 15 UI tests, including accessibility audits. See [Testing](docs/TESTING.md).
 
 ## Project layout
 
