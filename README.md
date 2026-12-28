@@ -4,7 +4,7 @@
 
 **Turn messages and screenshots into Calendar events and Reminders, privately on your iPhone.**
 
-[Website](https://zuvano.pages.dev/) · [Privacy](https://zuvano.pages.dev/privacy-policy/) · [Support](https://zuvano.pages.dev/support/)
+[Website](https://zuvano.app/) · [Privacy](https://zuvano.app/privacy-policy/) · [Support](https://zuvano.app/support/)
 
 ![iOS 26+](https://img.shields.io/badge/iOS-26%2B-141E35?style=flat-square&logo=apple)
 ![Swift 6](https://img.shields.io/badge/Swift-6-F15A3C?style=flat-square&logo=swift&logoColor=white)
